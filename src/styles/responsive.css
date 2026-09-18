@@ -523,7 +523,7 @@
   box-shadow: var(--shadow-2xl);
   width: 100%;
   max-width: 600px;
-  max-height: calc(100vh - var(--spacing-2xl));
+  max-height: calc(100 * var(--sa-vh) - var(--spacing-2xl));
   display: flex;
   flex-direction: column;
   animation: scaleIn var(--transition-normal) ease-out;
@@ -543,7 +543,7 @@
 
 .modal--fullscreen {
   max-width: 100%;
-  max-height: 100vh;
+  max-height: calc(100 * var(--sa-vh));
   height: 100%;
   border-radius: 0;
 }
@@ -606,7 +606,7 @@
 
   .modal {
     max-width: 100%;
-    max-height: 90vh;
+    max-height: calc(90 * var(--sa-vh));
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     animation: slideUp var(--transition-normal) ease-out;
   }

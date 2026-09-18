@@ -70,7 +70,7 @@
   border-radius: 12px;
   width: 100%;
   max-width: 800px;
-  max-height: 98vh;
+  max-height: calc(98 * var(--sa-vh));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -1637,7 +1637,8 @@
 @media (max-width: 768px) {
   .delivery-modal {
     max-width: 100%;
-    max-height: 100vh;
+    /* 100% y no 100vh: el overlay ya reserva el área segura del sistema. */
+    max-height: 100%;
     border-radius: 0;
   }
 

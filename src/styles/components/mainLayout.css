@@ -55,12 +55,16 @@
   width: var(--sidebar-collapsed-width);
 }
 
-/* === LOGO === */
+/* === LOGO ===
+   En móvil el sidebar es fixed a pantalla completa: el bloque del logo
+   absorbe la barra de estado (--sa-top). */
 .main-layout__logo {
+  --logo-pad-y: var(--spacing-lg);
+  --logo-pad-x: var(--spacing-md);
   display: flex;
   align-items: center;
   gap: var(--spacing-md);
-  padding: var(--spacing-lg) var(--spacing-md);
+  padding: calc(var(--logo-pad-y) + var(--sa-top)) var(--logo-pad-x) var(--logo-pad-y);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   min-height: var(--header-height);
   position: relative;
@@ -130,7 +134,7 @@
 /* === NAVEGACIÓN === */
 .main-layout__nav {
   flex: 1;
-  padding: var(--spacing-md) 0;
+  padding: var(--spacing-md) 0 calc(var(--spacing-md) + var(--sa-bottom)) var(--sa-left);
   overflow-y: auto;
   overflow-x: hidden;
 }
@@ -291,15 +295,24 @@
   transition: margin-left var(--transition-normal);
 }
 
-/* === HEADER === */
+/* === HEADER ===
+   Se prolonga bajo la barra de estado (--sa-top) para que en el APK los
+   iconos del sistema queden sobre fondo claro y no encima de los controles.
+   Los breakpoints sólo redefinen --header-pad-* / --header-min-h. */
 .main-layout__header {
+  --header-pad-y: var(--spacing-md);
+  --header-pad-x: var(--spacing-lg);
+  --header-min-h: var(--header-height);
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: var(--spacing-md) var(--spacing-lg);
+  padding: calc(var(--header-pad-y) + var(--sa-top))
+           calc(var(--header-pad-x) + var(--sa-right))
+           var(--header-pad-y)
+           calc(var(--header-pad-x) + var(--sa-left));
   background-color: var(--color-neutral-100);
   border-bottom: 1px solid var(--color-neutral-200);
-  min-height: var(--header-height);
+  min-height: calc(var(--header-min-h) + var(--sa-top));
   position: sticky;
   top: 0;
   z-index: var(--z-sticky);
@@ -593,11 +606,11 @@
 @media (max-width: 767px) {
   .notif-bell__dropdown {
     position: fixed;
-    top: var(--header-height-mobile, 56px);
-    right: 8px;
-    left: 8px;
+    top: calc(var(--header-height-mobile, 56px) + var(--sa-top, 0px));
+    right: calc(8px + var(--sa-right, 0px));
+    left: calc(8px + var(--sa-left, 0px));
     width: auto;
-    max-height: calc(100vh - var(--header-height-mobile, 56px) - 16px);
+    max-height: calc(100dvh - var(--header-height-mobile, 56px) - var(--sa-top, 0px) - var(--sa-bottom, 0px) - 16px);
     border-radius: var(--radius-lg);
   }
 }
@@ -729,9 +742,14 @@
 }
 
 /* === CONTENIDO PRINCIPAL === */
+/* El padding inferior deja libre la barra de botones del sistema. */
 .main-layout__main {
+  --main-pad: var(--spacing-lg);
   flex: 1;
-  padding: var(--spacing-lg);
+  padding: var(--main-pad)
+           calc(var(--main-pad) + var(--sa-right))
+           calc(var(--main-pad) + var(--sa-bottom))
+           calc(var(--main-pad) + var(--sa-left));
   overflow-x: hidden;
   overflow-y: auto;
   background-color: var(--color-neutral-100);
@@ -749,7 +767,8 @@
 
 .main-layout__sidebar--collapsed .main-layout__logo {
   justify-content: center;
-  padding: var(--spacing-md);
+  --logo-pad-y: var(--spacing-md);
+  --logo-pad-x: var(--spacing-md);
 }
 
 .main-layout__sidebar--collapsed .main-layout__nav-button {
@@ -801,11 +820,12 @@
   }
 
   .main-layout__header {
-    padding: var(--spacing-md);
+    --header-pad-y: var(--spacing-md);
+    --header-pad-x: var(--spacing-md);
   }
 
   .main-layout__main {
-    padding: var(--spacing-md);
+    --main-pad: var(--spacing-md);
   }
 
   .main-layout__role-badge {
@@ -840,8 +860,9 @@
   }
 
   .main-layout__header {
-    padding: var(--spacing-sm) var(--spacing-md);
-    min-height: var(--header-height-mobile);
+    --header-pad-y: var(--spacing-sm);
+    --header-pad-x: var(--spacing-md);
+    --header-min-h: var(--header-height-mobile);
   }
 
   .main-layout__header-right {
@@ -869,7 +890,7 @@
   }
 
   .main-layout__main {
-    padding: var(--spacing-md);
+    --main-pad: var(--spacing-md);
   }
 
   .main-layout__toggle {
@@ -900,8 +921,9 @@
   }
 
   .main-layout__header {
-    padding: var(--spacing-sm) var(--spacing-md);
-    min-height: var(--header-height-mobile);
+    --header-pad-y: var(--spacing-sm);
+    --header-pad-x: var(--spacing-md);
+    --header-min-h: var(--header-height-mobile);
   }
 
   .main-layout__header-right {
@@ -929,7 +951,7 @@
   }
 
   .main-layout__main {
-    padding: var(--spacing-sm);
+    --main-pad: var(--spacing-sm);
   }
 
   .main-layout__toggle {
@@ -965,7 +987,8 @@
   }
 
   .main-layout__logo {
-    padding: var(--spacing-md);
+    --logo-pad-y: var(--spacing-md);
+    --logo-pad-x: var(--spacing-md);
   }
 
   .main-layout__logo-img {
@@ -973,8 +996,9 @@
   }
 
   .main-layout__header {
-    padding: var(--spacing-xs) var(--spacing-sm);
-    min-height: 52px;
+    --header-pad-y: var(--spacing-xs);
+    --header-pad-x: var(--spacing-sm);
+    --header-min-h: 52px;
     gap: var(--spacing-xs);
   }
 
@@ -1013,7 +1037,7 @@
   }
 
   .main-layout__main {
-    padding: var(--spacing-xs);
+    --main-pad: var(--spacing-xs);
   }
 
   .main-layout__toggle {

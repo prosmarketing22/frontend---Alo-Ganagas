@@ -297,7 +297,7 @@
 
 .portal-osinergmin-toast {
   position: fixed;
-  bottom: 80px;
+  bottom: calc(80px + var(--sa-bottom, 0px));
   left: 50%;
   transform: translateX(-50%);
   padding: 12px 20px;

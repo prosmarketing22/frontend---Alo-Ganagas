@@ -71,8 +71,8 @@ const ArrivalToast = ({ notifications, onDismiss }) => {
       <style>{`
         .arrival-toast-container {
           position: fixed;
-          top: 20px;
-          right: 20px;
+          top: calc(20px + var(--sa-top, 0px));
+          right: calc(20px + var(--sa-right, 0px));
           z-index: 10000;
           display: flex;
           flex-direction: column;
@@ -83,9 +83,9 @@ const ArrivalToast = ({ notifications, onDismiss }) => {
 
         @media (max-width: 480px) {
           .arrival-toast-container {
-            top: 10px;
-            right: 10px;
-            left: 10px;
+            top: calc(10px + var(--sa-top, 0px));
+            right: calc(10px + var(--sa-right, 0px));
+            left: calc(10px + var(--sa-left, 0px));
             max-width: none;
             width: auto;
           }

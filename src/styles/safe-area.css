@@ -1,0 +1,111 @@
+/* ============================================================
+   SAFE AREA - Áreas seguras del sistema (barra de estado / barra de
+   navegación / notch) para el APK Capacitor.
+
+   Desde Android 15 (API 35) el modo edge-to-edge es obligatorio: la WebView
+   se dibuja DEBAJO de la barra de estado y de la barra de botones. Capacitor
+   entrega los insets reales de dos formas complementarias:
+
+     1. env(safe-area-inset-*)  -> WebView >= 140 (y iOS), requiere que el
+        <meta name="viewport"> incluya viewport-fit=cover.
+     2. --safe-area-inset-*     -> inyectadas por el plugin nativo SystemBars
+        como estilo inline en <html> (insetsHandling: "css").
+
+   Cuando la WebView es antigua Capacitor desplaza la vista por sí mismo e
+   inyecta 0 en ambos mecanismos, así que tomar el mayor de los dos nunca
+   duplica el margen. En la web (dist normal) todo vale 0px: sin efecto.
+   ============================================================ */
+
+:root {
+  /* Fallback: Capacitor sobrescribe estas cuatro en tiempo de ejecución. */
+  --safe-area-inset-top: 0px;
+  --safe-area-inset-right: 0px;
+  --safe-area-inset-bottom: 0px;
+  --safe-area-inset-left: 0px;
+
+  /* Valores efectivos que consume el resto de la app. */
+  --sa-top: var(--safe-area-inset-top);
+  --sa-right: var(--safe-area-inset-right);
+  --sa-bottom: var(--safe-area-inset-bottom);
+  --sa-left: var(--safe-area-inset-left);
+}
+
+@supports (padding: max(0px, env(safe-area-inset-top))) {
+  :root {
+    --sa-top: max(env(safe-area-inset-top, 0px), var(--safe-area-inset-top));
+    --sa-right: max(env(safe-area-inset-right, 0px), var(--safe-area-inset-right));
+    --sa-bottom: max(env(safe-area-inset-bottom, 0px), var(--safe-area-inset-bottom));
+    --sa-left: max(env(safe-area-inset-left, 0px), var(--safe-area-inset-left));
+  }
+}
+
+/* --sa-vh = 1% de la ALTURA ÚTIL (viewport menos barras del sistema).
+   Sustituye a la unidad vh en los modales: 90vh se mete debajo de la barra de
+   estado cuando la WebView es edge-to-edge, calc(90 * var(--sa-vh)) no. */
+:root {
+  --sa-vh: calc((100vh - var(--sa-top) - var(--sa-bottom)) / 100);
+}
+
+@supports (height: 100dvh) {
+  :root {
+    --sa-vh: calc((100dvh - var(--sa-top) - var(--sa-bottom)) / 100);
+  }
+}
+
+/* ============================================================
+   UTILIDADES
+   ============================================================ */
+
+.safe-area-top { padding-top: var(--sa-top); }
+.safe-area-bottom { padding-bottom: var(--sa-bottom); }
+.safe-area-x {
+  padding-left: var(--sa-left);
+  padding-right: var(--sa-right);
+}
+
+/* ============================================================
+   OVERLAYS / MODALES A PANTALLA COMPLETA
+
+   Se usa un borde transparente en lugar de padding: el borde SE SUMA al
+   padding que cada overlay ya define (incluido el de sus media queries) sin
+   pisarlo, y como el fondo se pinta hasta border-box el overlay sigue
+   cubriendo la pantalla completa. El contenido del modal queda dentro del
+   área segura.
+   ============================================================ */
+
+:root .modal-overlay,
+:root .modal-alerta-overlay,
+:root .modal-confirm-overlay,
+:root .alert-toast-overlay,
+:root .document-preview-overlay,
+:root .maintenance-modal,
+:root .delivery-modal__overlay,
+:root .devolucion-modal__overlay,
+:root .loan-modal__overlay,
+:root .loan-modal-overlay,
+:root .service-modal__overlay,
+:root .assign-modal__overlay,
+:root .warehouse-modal__overlay,
+:root .pending-modal__overlay,
+:root .preregistro-modal__overlay,
+:root .catalog-modal-overlay,
+:root .close-modal-overlay,
+:root .expense-modal-overlay,
+:root .detail-modal-overlay,
+:root .movements-modal-overlay,
+:root .open-modal-overlay,
+:root .voucher-modal-overlay,
+:root .credits-modal-overlay,
+:root .customers-modal-overlay,
+:root .ganagas-modal-overlay,
+:root .inventory-modal-overlay,
+:root .products-modal-overlay,
+:root .stock-modal-overlay,
+:root .warehouses-modal-overlay,
+:root .inventory-form__preview-modal {
+  border-top: var(--sa-top) solid transparent;
+  border-right: var(--sa-right) solid transparent;
+  border-bottom: var(--sa-bottom) solid transparent;
+  border-left: var(--sa-left) solid transparent;
+  background-clip: border-box;
+}

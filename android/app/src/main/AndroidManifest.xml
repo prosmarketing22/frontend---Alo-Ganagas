@@ -48,9 +48,13 @@
     <uses-permission android:name="com.google.android.c2dm.permission.RECEIVE" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
-    <!-- Permisos lectura de medios (Android 13+) para abrir imágenes/PDFs descargados con apps externas -->
-    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
-    <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+    <!-- NO agregar READ_MEDIA_IMAGES / READ_MEDIA_VIDEO.
+         Google Play los rechaza (politica de permisos de fotos y videos, API 33+) y
+         esta app no los necesita:
+           - Subir fotos: <input type="file"> del WebView usa el selector del sistema,
+             que entrega el archivo con permiso URI temporal.
+           - Abrir imagenes/PDFs: FileProvider con grantUriPermissions="true" (abajo)
+             ya otorga acceso temporal a la app externa via FileOpener. -->
 
     <!-- Compatibilidad con Android < 13 (no se usa en runtime con scoped storage) -->
     <uses-permission

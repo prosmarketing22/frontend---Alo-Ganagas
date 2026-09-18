@@ -245,11 +245,11 @@
 @media (max-width: 767px) {
   .notif-bell__dropdown {
     position: fixed;
-    top: var(--header-height-mobile, 56px);
-    right: 8px;
-    left: 8px;
+    top: calc(var(--header-height-mobile, 56px) + var(--sa-top, 0px));
+    right: calc(8px + var(--sa-right, 0px));
+    left: calc(8px + var(--sa-left, 0px));
     width: auto;
-    max-height: calc(100vh - var(--header-height-mobile, 56px) - 16px);
+    max-height: calc(100dvh - var(--header-height-mobile, 56px) - var(--sa-top, 0px) - var(--sa-bottom, 0px) - 16px);
     border-radius: var(--radius-lg);
   }
 }

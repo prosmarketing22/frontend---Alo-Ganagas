@@ -10,11 +10,15 @@
   color: #1f2937;
 }
 
+/* La barra superior se prolonga bajo la barra de estado del sistema (APK). */
 .legal-page__topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 20px;
+  padding: calc(14px + var(--sa-top, 0px))
+           calc(20px + var(--sa-right, 0px))
+           14px
+           calc(20px + var(--sa-left, 0px));
   background: #ffffff;
   box-shadow: 0 1px 6px rgba(0, 0, 0, 0.06);
   position: sticky;
@@ -51,7 +55,10 @@
   width: 100%;
   max-width: 820px;
   margin: 0 auto;
-  padding: 24px 18px 48px;
+  padding: 24px
+           calc(18px + var(--sa-right, 0px))
+           calc(48px + var(--sa-bottom, 0px))
+           calc(18px + var(--sa-left, 0px));
 }
 
 .legal-page__tabs {

@@ -107,7 +107,10 @@ const NewOrderAlertModal = () => {
           z-index: 10001;
           animation: noaOverlayIn 0.3s ease-out forwards;
           backdrop-filter: blur(4px);
-          padding: 16px;
+          padding: calc(16px + var(--sa-top, 0px))
+                   calc(16px + var(--sa-right, 0px))
+                   calc(16px + var(--sa-bottom, 0px))
+                   calc(16px + var(--sa-left, 0px));
         }
 
         .noa-overlay--exiting {
