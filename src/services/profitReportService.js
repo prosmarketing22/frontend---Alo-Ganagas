@@ -2,57 +2,48 @@ import { apiClient } from './apiClient.js';
 
 const BASE_ENDPOINT = '/profit-reports';
 
-export const profitReportService = {
-  /**
-   * Obtener reporte de utilidad por producto
-   */
-  async getByProduct(params = {}) {
-    const queryParams = new URLSearchParams();
-    if (params.date_from) queryParams.append('date_from', params.date_from);
-    if (params.date_to) queryParams.append('date_to', params.date_to);
-    if (params.product_id) queryParams.append('product_id', params.product_id);
-    if (params.brand_id) queryParams.append('brand_id', params.brand_id);
-    if (params.product_type) queryParams.append('product_type', params.product_type);
-    if (params.page) queryParams.append('page', params.page);
-    if (params.limit) queryParams.append('limit', params.limit);
+const FILTER_KEYS = [
+  'date_from',
+  'date_to',
+  'product_type',
+  'balloon_type',
+  'brand_id',
+  'customer_id',
+  'staff_id',
+  'order_status',
+  'bonus_concept',
+  'reward_origin',
+  'sort',
+  'page',
+  'limit'
+];
 
-    const endpoint = BASE_ENDPOINT + '/by-product' + (queryParams.toString() ? '?' + queryParams.toString() : '');
-    return apiClient.get(endpoint);
-  },
-
-  /**
-   * Obtener reporte de utilidad por marca
-   */
-  async getByBrand(params = {}) {
-    const queryParams = new URLSearchParams();
-    if (params.date_from) queryParams.append('date_from', params.date_from);
-    if (params.date_to) queryParams.append('date_to', params.date_to);
-
-    const endpoint = BASE_ENDPOINT + '/by-brand' + (queryParams.toString() ? '?' + queryParams.toString() : '');
-    return apiClient.get(endpoint);
-  },
-
-  /**
-   * Obtener reporte de utilidad por tipo de producto
-   */
-  async getByProductType(params = {}) {
-    const queryParams = new URLSearchParams();
-    if (params.date_from) queryParams.append('date_from', params.date_from);
-    if (params.date_to) queryParams.append('date_to', params.date_to);
-
-    const endpoint = BASE_ENDPOINT + '/by-type' + (queryParams.toString() ? '?' + queryParams.toString() : '');
-    return apiClient.get(endpoint);
-  },
-
-  /**
-   * Obtener resumen general de utilidades
-   */
-  async getSummary(params = {}) {
-    const queryParams = new URLSearchParams();
-    if (params.date_from) queryParams.append('date_from', params.date_from);
-    if (params.date_to) queryParams.append('date_to', params.date_to);
-
-    const endpoint = BASE_ENDPOINT + '/summary' + (queryParams.toString() ? '?' + queryParams.toString() : '');
-    return apiClient.get(endpoint);
+/** Filtros -> query string (product_ids viaja como lista separada por comas) */
+const buildQuery = (params = {}) => {
+  const query = new URLSearchParams();
+  FILTER_KEYS.forEach(key => {
+    const value = params[key];
+    if (value !== undefined && value !== null && value !== '') query.append(key, value);
+  });
+  if (Array.isArray(params.product_ids) && params.product_ids.length > 0) {
+    query.append('product_ids', params.product_ids.join(','));
   }
+  const text = query.toString();
+  return text ? `?${text}` : '';
 };
+
+/**
+ * Reporte de utilidad (solo GERENTE): ventas, costos, bonos Ganagas y otros gastos.
+ */
+export const profitReportService = {
+  getFilterOptions: () => apiClient.get(`${BASE_ENDPOINT}/filters`),
+  getSummary: (params) => apiClient.get(`${BASE_ENDPOINT}/summary${buildQuery(params)}`),
+  getByProduct: (params) => apiClient.get(`${BASE_ENDPOINT}/by-product${buildQuery(params)}`),
+  getOrders: (params) => apiClient.get(`${BASE_ENDPOINT}/orders${buildQuery(params)}`),
+  getOrderDetail: (orderId) => apiClient.get(`${BASE_ENDPOINT}/orders/${orderId}`),
+  getBonuses: (params) => apiClient.get(`${BASE_ENDPOINT}/bonuses${buildQuery(params)}`),
+  getExpenses: (params) => apiClient.get(`${BASE_ENDPOINT}/expenses${buildQuery(params)}`),
+  getExport: (params) => apiClient.get(`${BASE_ENDPOINT}/export${buildQuery(params)}`)
+};
+
+export default profitReportService;

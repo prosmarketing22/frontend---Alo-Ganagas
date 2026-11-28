@@ -21,6 +21,11 @@ export const osinergminService = {
     return apiClient.get(`${BASE_ENDPOINT}/${id}`);
   },
 
+  /** Archivo del documento (publicado u oculto) para verlo en el visor */
+  async getFileBlob(id) {
+    return apiClient.getBlob(`${BASE_ENDPOINT}/${id}/file`);
+  },
+
   async create(formData) {
     const token = localStorage.getItem('token');
     const response = await fetch(`${apiClient.baseURL}${BASE_ENDPOINT}`, {

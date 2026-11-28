@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { CustomerIdentity } from '../common/CustomerIdentity';
 import './AssignDelivererModal.css';
 
 export const AssignDelivererModal = ({ order, deliverers = [], onAssign, onClose, loading = false }) => {
@@ -23,8 +24,13 @@ export const AssignDelivererModal = ({ order, deliverers = [], onAssign, onClose
 
         <div className="assign-modal__info">
           <p><strong>Pedido:</strong> {order.order_number}</p>
-          <p><strong>Cliente:</strong> {order.customer_name}</p>
-          <p><strong>Direccion:</strong> {order.delivery_address}</p>
+          <CustomerIdentity
+            address={order.delivery_address}
+            addressFallback="Sin dirección"
+            name={order.customer_name}
+            size="lg"
+            clamp={false}
+          />
         </div>
 
         <form onSubmit={handleSubmit} className="assign-modal__form">

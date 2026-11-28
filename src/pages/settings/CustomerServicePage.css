@@ -1,0 +1,765 @@
+/* ============================================================
+   CUSTOMER SERVICE PAGE - Horario y Atención (GERENTE)
+   ============================================================ */
+
+.cs-page {
+  --cs-blue: #1e6bff;
+  --cs-blue-dark: #0b4fd6;
+  --cs-blue-soft: #eef4ff;
+  --cs-green: #16a34a;
+  --cs-red: #dc2626;
+  --cs-border: #e3e8f2;
+  --cs-text: #111a3a;
+  --cs-muted: #64708a;
+}
+
+.cs-page__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 20px;
+  background: #fff;
+  border-radius: 14px;
+  color: var(--cs-muted);
+  text-align: center;
+}
+
+/* ===== Estado actual ===== */
+.cs-status {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  margin-bottom: 20px;
+  border: 1px solid;
+}
+
+.cs-status--open {
+  background: #effcf3;
+  border-color: #bfeccd;
+}
+
+.cs-status--closed {
+  background: #fff3f3;
+  border-color: #f8cccc;
+}
+
+.cs-status__dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.cs-status--open .cs-status__dot {
+  background: var(--cs-green);
+  box-shadow: 0 0 0 5px rgba(22, 163, 74, 0.15);
+}
+
+.cs-status--closed .cs-status__dot {
+  background: var(--cs-red);
+  box-shadow: 0 0 0 5px rgba(220, 38, 38, 0.13);
+}
+
+.cs-status__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-status__label {
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-weight: 700;
+  color: var(--cs-muted);
+}
+
+.cs-status__title {
+  font-size: 1.05rem;
+  color: var(--cs-text);
+}
+
+.cs-status__detail {
+  font-size: 0.85rem;
+  color: #3c4663;
+}
+
+.cs-status__badge {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #fff6db;
+  color: #8a5a00;
+  font-size: 0.75rem;
+  font-weight: 700;
+  border: 1px solid #f5dc9a;
+  white-space: nowrap;
+}
+
+/* ===== Layout ===== */
+.cs-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+
+.cs-side {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.cs-card {
+  background: #fff;
+  border: 1px solid var(--cs-border);
+  border-radius: 14px;
+  padding: 20px;
+  box-shadow: 0 2px 10px rgba(17, 26, 58, 0.04);
+}
+
+.cs-card__header {
+  margin-bottom: 14px;
+}
+
+.cs-card__title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--cs-text);
+}
+
+.cs-card__hint {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--cs-muted);
+  line-height: 1.45;
+}
+
+/* ===== Días ===== */
+.cs-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cs-day {
+  border: 1px solid var(--cs-border);
+  border-radius: 12px;
+  padding: 10px 12px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.cs-day--closed {
+  background: #f8f9fc;
+}
+
+.cs-day--error {
+  border-color: #f3a5a5;
+  background: #fff8f8;
+}
+
+.cs-day--copying {
+  border-color: var(--cs-blue);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.12);
+}
+
+.cs-day__row {
+  display: grid;
+  grid-template-columns: 96px 118px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+}
+
+.cs-day__name {
+  font-weight: 700;
+  color: var(--cs-text);
+  font-size: 0.92rem;
+}
+
+.cs-day__times {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.cs-day__sep {
+  color: var(--cs-muted);
+  padding-bottom: 9px;
+}
+
+.cs-day--closed .cs-day__times {
+  opacity: 0.45;
+}
+
+.cs-time {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-time__label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--cs-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cs-time input {
+  width: 100%;
+  padding: 7px 8px;
+  border: 1px solid #d5dcea;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  color: var(--cs-text);
+  background: #fff;
+}
+
+.cs-time input:focus {
+  outline: none;
+  border-color: var(--cs-blue);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+.cs-time input:disabled {
+  background: #f1f3f8;
+  cursor: not-allowed;
+}
+
+.cs-day__copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border: 1px solid #d5dcea;
+  border-radius: 8px;
+  background: #fff;
+  color: #34405e;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.15s ease;
+}
+
+.cs-day__copy svg {
+  width: 15px;
+  height: 15px;
+}
+
+.cs-day__copy:hover,
+.cs-day__copy--active {
+  border-color: var(--cs-blue);
+  color: var(--cs-blue);
+  background: var(--cs-blue-soft);
+}
+
+.cs-day__error {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--cs-red);
+  font-weight: 600;
+}
+
+/* Switch Abierto/Cerrado */
+.cs-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  user-select: none;
+}
+
+.cs-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.cs-switch__track {
+  position: relative;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #cfd5e2;
+  transition: background-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.cs-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.15s ease;
+}
+
+.cs-switch input:checked + .cs-switch__track {
+  background: var(--cs-green);
+}
+
+.cs-switch input:checked + .cs-switch__track .cs-switch__thumb {
+  transform: translateX(16px);
+}
+
+.cs-switch input:focus-visible + .cs-switch__track {
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.3);
+}
+
+.cs-switch__label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #34405e;
+}
+
+/* Panel "Copiar a…" */
+.cs-copy {
+  margin-top: 10px;
+  padding: 12px;
+  border-radius: 10px;
+  background: var(--cs-blue-soft);
+}
+
+.cs-copy__title {
+  margin: 0 0 10px;
+  font-size: 0.84rem;
+  color: #26324f;
+}
+
+.cs-copy__presets,
+.cs-copy__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.cs-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid #c9d6f2;
+  background: #fff;
+  color: #34405e;
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cs-chip input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+.cs-chip--ghost {
+  border-style: dashed;
+  color: var(--cs-blue);
+}
+
+.cs-chip:hover {
+  border-color: var(--cs-blue);
+}
+
+.cs-chip--selected {
+  background: var(--cs-blue);
+  border-color: var(--cs-blue);
+  color: #fff;
+}
+
+.cs-chip:focus-within {
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.25);
+}
+
+.cs-copy__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+/* ===== Campos ===== */
+.cs-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 14px;
+  position: relative;
+}
+
+.cs-field--inline {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+
+.cs-field--inline input {
+  width: 90px;
+}
+
+.cs-field__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: #2a3555;
+}
+
+.cs-field__icon {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+}
+
+.cs-field__icon svg {
+  width: 14px;
+  height: 14px;
+}
+
+.cs-field__icon--wa {
+  background: #22b04b;
+}
+
+.cs-field__icon--call {
+  background: var(--cs-blue);
+}
+
+.cs-field input,
+.cs-field textarea {
+  padding: 9px 11px;
+  border: 1px solid #d5dcea;
+  border-radius: 9px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  color: var(--cs-text);
+  background: #fff;
+  resize: vertical;
+}
+
+.cs-field input:focus,
+.cs-field textarea:focus {
+  outline: none;
+  border-color: var(--cs-blue);
+  box-shadow: 0 0 0 3px rgba(30, 107, 255, 0.15);
+}
+
+.cs-field__counter {
+  align-self: flex-end;
+  font-size: 0.72rem;
+  color: var(--cs-muted);
+}
+
+.cs-input-group {
+  display: flex;
+  align-items: stretch;
+}
+
+.cs-input-group__prefix {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 11px;
+  border: 1px solid #d5dcea;
+  border-right: none;
+  border-radius: 9px 0 0 9px;
+  background: #f4f6fb;
+  color: var(--cs-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.cs-input-group input {
+  flex: 1;
+  min-width: 0;
+  border-radius: 0 9px 9px 0;
+  letter-spacing: 0.04em;
+}
+
+.cs-test {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 4px;
+}
+
+.cs-test__label {
+  font-size: 0.78rem;
+  color: var(--cs-muted);
+  font-weight: 600;
+}
+
+.cs-test__link {
+  font-size: 0.8rem;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: var(--cs-blue-soft);
+  color: var(--cs-blue-dark);
+  text-decoration: none;
+}
+
+.cs-test__link--wa {
+  background: #e7f8ec;
+  color: #14833a;
+}
+
+.cs-test__link:hover {
+  text-decoration: underline;
+}
+
+/* ===== Mensajes y acciones ===== */
+.cs-msg {
+  margin-top: 18px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.cs-msg--error {
+  background: #fff1f1;
+  color: #a61b1b;
+  border: 1px solid #f6c6c6;
+}
+
+.cs-msg--success {
+  background: #edfbf2;
+  color: #146c35;
+  border: 1px solid #bfe9cf;
+}
+
+.cs-actions {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 14px 0 4px;
+  background: linear-gradient(180deg, rgba(248, 249, 250, 0) 0%, var(--color-neutral-100, #f8f9fa) 35%);
+}
+
+.cs-btn {
+  padding: 9px 16px;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.cs-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cs-btn--lg {
+  padding: 11px 22px;
+  font-size: 0.92rem;
+}
+
+.cs-btn--primary {
+  background: linear-gradient(135deg, var(--cs-blue) 0%, var(--cs-blue-dark) 100%);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(30, 107, 255, 0.25);
+}
+
+.cs-btn--primary:not(:disabled):hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 16px rgba(30, 107, 255, 0.32);
+}
+
+.cs-btn--ghost {
+  background: #fff;
+  border-color: #d5dcea;
+  color: #34405e;
+}
+
+.cs-btn--ghost:not(:disabled):hover {
+  border-color: var(--cs-blue);
+  color: var(--cs-blue);
+}
+
+/* ===== Responsive ===== */
+@media (max-width: 1100px) {
+  .cs-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .cs-day__row {
+    grid-template-columns: 1fr auto;
+    row-gap: 10px;
+  }
+
+  .cs-day__times {
+    grid-column: 1 / -1;
+  }
+
+  .cs-day__copy {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+
+  .cs-status {
+    align-items: flex-start;
+  }
+
+  .cs-actions {
+    flex-direction: column-reverse;
+  }
+
+  .cs-actions .cs-btn {
+    width: 100%;
+  }
+}
+
+
+/* ===== Tiempo estimado de entrega ===== */
+.cs-eta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 14px;
+}
+
+.cs-eta__inputs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.88rem;
+  color: var(--cs-muted);
+}
+
+.cs-eta__inputs input {
+  width: 84px;
+  padding: 9px 10px;
+  border: 1px solid var(--cs-border);
+  border-radius: 9px;
+  font: inherit;
+  text-align: center;
+}
+
+.cs-eta__preview {
+  font-size: 0.78rem;
+  color: var(--cs-muted);
+}
+
+/* ===== Catálogo del cliente ===== */
+.cs-catalog {
+  margin-top: 20px;
+}
+
+.cs-catalog__list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-catalog__item {
+  display: grid;
+  grid-template-columns: 34px 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--cs-border);
+  border-radius: 12px;
+  background: #fafbff;
+  transition: opacity 0.15s ease;
+}
+
+.cs-catalog__item.is-hidden {
+  opacity: 0.6;
+}
+
+.cs-catalog__pos {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: linear-gradient(100deg, #4f55e4, #7f33b4);
+  color: #fff;
+  font-weight: 800;
+}
+
+.cs-catalog__move {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cs-catalog__move button {
+  height: 22px;
+  border: 1px solid var(--cs-border);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.7rem;
+  color: #3b4470;
+  cursor: pointer;
+}
+
+.cs-catalog__move button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.cs-catalog__fields {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) minmax(0, 1.4fr);
+  align-items: end;
+  gap: 12px;
+}
+
+.cs-catalog__type {
+  align-self: center;
+  font-weight: 700;
+  color: var(--cs-text);
+}
+
+@media (max-width: 900px) {
+  .cs-catalog__item {
+    grid-template-columns: 30px 36px minmax(0, 1fr);
+  }
+
+  .cs-catalog__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cs-catalog__visible {
+    grid-column: 3;
+    justify-self: start;
+  }
+}

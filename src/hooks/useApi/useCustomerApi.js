@@ -30,11 +30,11 @@ export const useCustomerApi = () => {
     }
   }, []);
 
-  const getCustomerList = useCallback(async () => {
+  const getCustomerList = useCallback(async (filters = {}) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await customerService.getList();
+      const response = await customerService.getList(filters);
       const list = response.data || [];
       setData(list);
       return list;

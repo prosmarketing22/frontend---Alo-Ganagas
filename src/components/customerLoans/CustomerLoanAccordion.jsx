@@ -1,7 +1,23 @@
 import { useState, useEffect } from 'react';
 import { useCustomerLoanApi } from '../../hooks/useApi/useCustomerLoanApi';
 import { getContainerLabel } from '../../utils/constants';
+import { CustomerAddress } from '../common/CustomerIdentity';
+import { UiIcon } from '../ui/UiIcon';
+import {
+  BackArrowIcon,
+  LoanBanner,
+  LoanPanel,
+  PendingChip,
+  PendingTotal,
+  PendingReturnRow,
+  ContainerSummaryRow,
+  PanelEmpty
+} from './LoanManagementPanels';
 import './CustomerLoanAccordion.css';
+
+// Más reciente primero (como en el diseño); copia para no alterar el orden original
+const byDateDesc = (list) =>
+  [...list].sort((a, b) => new Date(b.loan_date) - new Date(a.loan_date));
 
 export const CustomerLoanAccordion = ({ onRegisterReturn, onNewLoan, refreshTrigger }) => {
   const [expandedCustomer, setExpandedCustomer] = useState(null);
@@ -73,7 +89,7 @@ export const CustomerLoanAccordion = ({ onRegisterReturn, onNewLoan, refreshTrig
 
   if (loading) {
     return (
-      <div className="loan-accordion">
+      <div className="loan-accordion loan-accordion--customers">
         <div className="loan-accordion__loading">
           <div className="loan-accordion__spinner"></div>
           <p>Cargando préstamos de clientes...</p>
@@ -83,7 +99,7 @@ export const CustomerLoanAccordion = ({ onRegisterReturn, onNewLoan, refreshTrig
   }
 
   return (
-    <div className="loan-accordion">
+    <div className="loan-accordion loan-accordion--customers">
       <div className="loan-accordion__header">
         <form onSubmit={handleSearch} className="loan-accordion__filters">
           <div className="loan-accordion__search-group">
@@ -143,69 +159,70 @@ export const CustomerLoanAccordion = ({ onRegisterReturn, onNewLoan, refreshTrig
         </div>
       ) : customers.length === 0 ? null : (
         <div className="loan-accordion__list">
-          {customers.map(customer => (
+          {customers.map(customer => {
+            const isExpanded = expandedCustomer === customer.customer_id;
+            const isSettled = customer.total_pending === 0;
+            return (
             <div
               key={customer.customer_id}
-              className={`loan-accordion__item ${expandedCustomer === customer.customer_id ? 'loan-accordion__item--expanded' : ''}`}
+              className={`loan-accordion__item ${isExpanded ? 'loan-accordion__item--expanded' : ''}`}
             >
+              {isExpanded && (
+                <LoanBanner
+                  onBack={() => toggleCustomer(customer.customer_id)}
+                  backLabel="Cerrar detalle del cliente"
+                />
+              )}
+
               <div
                 className="loan-accordion__customer-header"
                 onClick={() => toggleCustomer(customer.customer_id)}
+                aria-expanded={isExpanded}
               >
                 <div className="loan-accordion__customer-info">
                   <div className="loan-accordion__expand-icon">
-                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      {expandedCustomer === customer.customer_id
-                        ? <polyline points="6 9 12 15 18 9"/>
-                        : <polyline points="9 6 15 12 9 18"/>
-                      }
-                    </svg>
+                    {isExpanded ? (
+                      <BackArrowIcon size={22} />
+                    ) : (
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="9 6 15 12 9 18"/>
+                      </svg>
+                    )}
                   </div>
-                  <div className={`loan-accordion__customer-avatar ${customer.total_pending === 0 ? 'loan-accordion__customer-avatar--settled' : ''}`}>
-                    {customer.total_pending === 0 ? '✓' : customer.customer_name?.charAt(0)?.toUpperCase() || '?'}
+                  <div className={`loan-accordion__customer-avatar ${isSettled ? 'loan-accordion__customer-avatar--settled' : ''}`}>
+                    {isSettled ? '✓' : customer.customer_name?.charAt(0)?.toUpperCase() || '?'}
                   </div>
                   <div className="loan-accordion__customer-details">
+                    <CustomerAddress address={customer.customer_address} size="sm" />
                     <div className="loan-accordion__customer-name-row">
                       <span className="loan-accordion__customer-name">{customer.customer_name}</span>
-                      {customer.total_pending === 0 && (
+                      {isSettled && (
                         <span className="loan-accordion__settled-badge">Al día</span>
                       )}
                     </div>
-                    <span className="loan-accordion__customer-phone">{customer.customer_phone || 'Sin teléfono'}</span>
-                    {customer.customer_address && (
-                      <span className="loan-accordion__customer-address">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/>
-                          <circle cx="12" cy="10" r="3"/>
-                        </svg>
-                        {customer.customer_address}
-                      </span>
-                    )}
+                    <span className="loan-accordion__customer-phone">
+                      <UiIcon name="phone" size={15} />
+                      {customer.customer_phone || 'Sin teléfono'}
+                    </span>
                   </div>
                 </div>
 
                 <div className="loan-accordion__customer-summary">
                   {customer.summary_by_type.map((item, idx) => (
-                    <div key={idx} className="loan-accordion__product-badge">
-                      <span className="loan-accordion__product-name">{getContainerLabel(item.container_type)}</span>
-                      <span className={`loan-accordion__product-qty ${item.debt_type === 'NOS_DEBEN' ? 'loan-accordion__product-qty--nos-deben' : 'loan-accordion__product-qty--debemos'}`}>
-                        {item.debt_type === 'NOS_DEBEN' ? '+' : '-'}{item.pending}
-                      </span>
-                    </div>
+                    <PendingChip
+                      key={idx}
+                      containerType={item.container_type}
+                      debtType={item.debt_type}
+                      pending={item.pending}
+                    />
                   ))}
                 </div>
 
                 <div className="loan-accordion__customer-total">
                   {customer.total_pending > 0 ? (
-                    <>
-                      <span className="loan-accordion__total-label">Total pendiente:</span>
-                      <span className="loan-accordion__total-value">{customer.total_pending} unid.</span>
-                    </>
+                    <PendingTotal label="Total pendiente:" value={`${customer.total_pending} unid.`} />
                   ) : (
-                    <>
-                      <span className="loan-accordion__total-label">Total préstamos:</span>
-                      <span className="loan-accordion__total-value loan-accordion__total-value--settled">{customer.total_loans || 0}</span>
-                    </>
+                    <PendingTotal label="Total préstamos:" value={customer.total_loans || 0} settled />
                   )}
                 </div>
 
@@ -236,156 +253,119 @@ export const CustomerLoanAccordion = ({ onRegisterReturn, onNewLoan, refreshTrig
                 </div>
               </div>
 
-              {expandedCustomer === customer.customer_id && (
+              {isExpanded && (
                 <div className="loan-accordion__content">
-                  <div className="loan-accordion__section">
-                    <h4 className="loan-accordion__section-title">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <rect x="3" y="3" width="18" height="18" rx="2" ry="2"/>
-                        <line x1="3" y1="9" x2="21" y2="9"/>
-                        <line x1="9" y1="21" x2="9" y2="9"/>
-                      </svg>
-                      Resumen por Tipo de Envase
-                    </h4>
-                    <div className="loan-accordion__summary-grid">
-                      {customer.summary_by_type.map((item, idx) => (
-                        <div key={idx} className={`loan-accordion__summary-card ${item.debt_type === 'NOS_DEBEN' ? 'loan-accordion__summary-card--nos-deben' : 'loan-accordion__summary-card--debemos'}`}>
-                          <div className="loan-accordion__summary-product">{getContainerLabel(item.container_type)}</div>
-                          <div className="loan-accordion__summary-type">
-                            {item.debt_type === 'NOS_DEBEN' ? 'Nos debe' : 'Le debemos'}
-                          </div>
-                          <div className="loan-accordion__summary-stats">
-                            <div className="loan-accordion__stat">
-                              <span className="loan-accordion__stat-label">Prestado</span>
-                              <span className="loan-accordion__stat-value">{item.total_quantity}</span>
-                            </div>
-                            <div className="loan-accordion__stat">
-                              <span className="loan-accordion__stat-label">Devuelto</span>
-                              <span className="loan-accordion__stat-value">{item.total_returned}</span>
-                            </div>
-                            <div className="loan-accordion__stat loan-accordion__stat--highlight">
-                              <span className="loan-accordion__stat-label">Pendiente</span>
-                              <span className="loan-accordion__stat-value">{item.pending}</span>
-                            </div>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
+                  {/* 1. Devoluciones pendientes: un registro por préstamo con su botón Devolver */}
+                  <LoanPanel
+                    tone="pending"
+                    icon={<UiIcon name="refresh" size={26} strokeWidth={2.6} />}
+                    title="Devoluciones Pendientes"
+                    count={customer.pending_loans.length}
+                    hint="Registra la devolución de envases prestados"
+                  >
+                    {customer.pending_loans.length === 0 ? (
+                      <PanelEmpty>No hay préstamos pendientes</PanelEmpty>
+                    ) : (
+                      byDateDesc(customer.pending_loans).map(loan => (
+                        <PendingReturnRow
+                          key={loan.id}
+                          containerType={loan.container_type}
+                          debtType={loan.debt_type}
+                          dateLabel={formatDateShort(loan.loan_date)}
+                          prestado={loan.quantity}
+                          devuelto={loan.quantity_returned}
+                          pendiente={loan.quantity - loan.quantity_returned}
+                          onReturn={() => onRegisterReturn({ ...loan, customer_name: customer.customer_name })}
+                        />
+                      ))
+                    )}
+                  </LoanPanel>
 
-                  <div className="loan-accordion__section">
-                    <h4 className="loan-accordion__section-title">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <circle cx="12" cy="12" r="10"/>
-                        <polyline points="12 6 12 12 16 14"/>
-                      </svg>
-                      Historial de Movimientos
-                    </h4>
-                    <div className="loan-accordion__history">
-                      <table className="loan-accordion__history-table">
+                  {/* 2. Resumen por tipo de envase */}
+                  <LoanPanel
+                    icon={<UiIcon name="calendarFilled" size={24} />}
+                    title="Resumen por Tipo de Envase"
+                  >
+                    {customer.summary_by_type.length === 0 ? (
+                      <PanelEmpty>El cliente no tiene envases pendientes de devolución</PanelEmpty>
+                    ) : (
+                      customer.summary_by_type.map((item, idx) => (
+                        <ContainerSummaryRow
+                          key={idx}
+                          containerType={item.container_type}
+                          debtType={item.debt_type}
+                          prestado={item.total_quantity}
+                          devuelto={item.total_returned}
+                          pendiente={item.pending}
+                        />
+                      ))
+                    )}
+                  </LoanPanel>
+
+                  {/* 3. Historial de movimientos (préstamos y devoluciones) */}
+                  <LoanPanel
+                    icon={<UiIcon name="clock" size={26} strokeWidth={2.4} />}
+                    title="Historial de Movimientos"
+                    hint="Todos los préstamos y devoluciones del cliente"
+                    hintPosition="end"
+                  >
+                    <div className="lm-table-wrap">
+                      <table className="lm-table">
                         <thead>
                           <tr>
                             <th>Fecha</th>
                             <th>Tipo</th>
                             <th>Tipo Envase</th>
-                            <th>Cantidad</th>
+                            <th className="lm-num">Cantidad</th>
                             <th>Tipo Deuda</th>
                             <th>Responsable</th>
                           </tr>
                         </thead>
                         <tbody>
-                          {customer.history.map((item, idx) => (
-                            <tr key={idx} className={`loan-accordion__history-row loan-accordion__history-row--${item.movement_type.toLowerCase()}`}>
-                              <td>
-                                <span className="loan-accordion__history-date">{formatDate(item.date)}</span>
-                              </td>
-                              <td>
-                                <span className={`loan-accordion__movement-badge loan-accordion__movement-badge--${item.movement_type.toLowerCase()}`}>
-                                  {item.movement_type === 'PRESTAMO' ? 'Préstamo' : 'Devolución'}
-                                </span>
-                              </td>
-                              <td>
-                                <span className="loan-accordion__history-product">{getContainerLabel(item.container_type)}</span>
-                              </td>
-                              <td>
-                                <span className={`loan-accordion__history-qty ${item.movement_type === 'PRESTAMO' ? 'loan-accordion__history-qty--out' : 'loan-accordion__history-qty--in'}`}>
-                                  {item.movement_type === 'PRESTAMO' ? '-' : '+'}{item.quantity}
-                                </span>
-                              </td>
-                              <td>
-                                <span className={`loan-accordion__debt-type ${item.debt_type === 'NOS_DEBEN' ? 'loan-accordion__debt-type--nos-deben' : 'loan-accordion__debt-type--debemos'}`}>
-                                  {item.debt_type === 'NOS_DEBEN' ? 'Nos debe' : 'Le debemos'}
-                                </span>
-                              </td>
-                              <td>
-                                <span className="loan-accordion__history-user">
-                                  {item.movement_type === 'PRESTAMO'
-                                    ? (item.registered_by_name || '-')
-                                    : (item.returned_by_name || '-')}
-                                </span>
-                              </td>
-                            </tr>
-                          ))}
+                          {customer.history.length === 0 && (
+                            <tr><td colSpan={6} className="lm-table__empty">Sin movimientos registrados</td></tr>
+                          )}
+                          {customer.history.map((item, idx) => {
+                            const isLoan = item.movement_type === 'PRESTAMO';
+                            const nosDeben = item.debt_type === 'NOS_DEBEN';
+                            return (
+                              <tr key={idx} className={isLoan ? 'lm-row--red' : 'lm-row--green'}>
+                                <td className="lm-table__date">{formatDate(item.date)}</td>
+                                <td>
+                                  <span className={`lm-move ${isLoan ? 'lm-move--prestamo' : 'lm-move--devolucion'}`}>
+                                    {isLoan ? 'Préstamo' : 'Devolución'}
+                                  </span>
+                                </td>
+                                <td>{getContainerLabel(item.container_type)}</td>
+                                <td className="lm-num">
+                                  <span className={`lm-qty ${isLoan ? 'lm-qty--out' : 'lm-qty--in'}`}>
+                                    {isLoan ? '−' : '+'}{item.quantity}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span className={`lm-debt ${nosDeben ? 'lm-debt--nos-deben' : 'lm-debt--debemos'}`}>
+                                    {nosDeben ? 'Nos debe' : 'Le debemos'}
+                                  </span>
+                                </td>
+                                <td>
+                                  <span className="lm-table__user">
+                                    {isLoan
+                                      ? (item.registered_by_name || '-')
+                                      : (item.returned_by_name || '-')}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
-                  </div>
-
-                  <div className="loan-accordion__section">
-                    <h4 className="loan-accordion__section-title">
-                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
-                        <polyline points="14 2 14 8 20 8"/>
-                        <line x1="16" y1="13" x2="8" y2="13"/>
-                        <line x1="16" y1="17" x2="8" y2="17"/>
-                        <polyline points="10 9 9 9 8 9"/>
-                      </svg>
-                      Préstamos Activos ({customer.pending_loans.length})
-                    </h4>
-                    {customer.pending_loans.length === 0 ? (
-                      <p className="loan-accordion__no-pending">No hay préstamos pendientes</p>
-                    ) : (
-                      <div className="loan-accordion__pending-list">
-                        {customer.pending_loans.map(loan => (
-                          <div key={loan.id} className={`loan-accordion__pending-card ${loan.debt_type === 'NOS_DEBEN' ? 'loan-accordion__pending-card--nos-deben' : 'loan-accordion__pending-card--debemos'}`}>
-                            <div className="loan-accordion__pending-info">
-                              <div className="loan-accordion__pending-product">{getContainerLabel(loan.container_type)}</div>
-                              <div className="loan-accordion__pending-meta">
-                                <span>Fecha: {formatDateShort(loan.loan_date)}</span>
-                                <span className={loan.debt_type === 'NOS_DEBEN' ? 'text-red' : 'text-blue'}>
-                                  {loan.debt_type === 'NOS_DEBEN' ? 'Nos debe' : 'Le debemos'}
-                                </span>
-                              </div>
-                            </div>
-                            <div className="loan-accordion__pending-stats">
-                              <div className="loan-accordion__pending-stat">
-                                <span className="loan-accordion__pending-label">Prestado</span>
-                                <span className="loan-accordion__pending-value">{loan.quantity}</span>
-                              </div>
-                              <div className="loan-accordion__pending-stat">
-                                <span className="loan-accordion__pending-label">Devuelto</span>
-                                <span className="loan-accordion__pending-value">{loan.quantity_returned}</span>
-                              </div>
-                              <div className="loan-accordion__pending-stat loan-accordion__pending-stat--highlight">
-                                <span className="loan-accordion__pending-label">Pendiente</span>
-                                <span className="loan-accordion__pending-value">{loan.quantity - loan.quantity_returned}</span>
-                              </div>
-                            </div>
-                            <button
-                              onClick={() => onRegisterReturn({ ...loan, customer_name: customer.customer_name })}
-                              className="loan-accordion__pending-action"
-                            >
-                              Devolver
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+                  </LoanPanel>
                 </div>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

@@ -1,131 +1,145 @@
+import { ComboBoxCliente } from '../common/ComboBoxCliente';
+import { ComboBoxProducto } from '../common/ComboBoxProducto';
+import { DateRangePicker } from '../common/DateRangePicker';
+import {
+  FilterPanel,
+  FilterField,
+  SelectField,
+  UiButton,
+  UiIcon,
+  SmartTooltip
+} from '../ui';
+import {
+  ORDER_STATUS_OPTIONS,
+  PAYMENT_STATUS_OPTIONS,
+  SALE_TYPE_OPTIONS
+} from '../../utils/orderLabels';
 import '../../styles/components/salesHistory.css';
 
-export const SalesHistoryFilters = ({ filters, onChange, onReset }) => {
-  const handleInputChange = (e) => {
-    const { name, value } = e.target;
-    onChange({ ...filters, [name]: value });
-  };
+// Cliente, producto y rango de fechas más anchos; selects compactos
+const FILTERS_TEMPLATE = [
+  'minmax(0, 1.3fr)',
+  'minmax(0, 1.45fr)',
+  'minmax(0, 1.6fr)',
+  'minmax(0, 1.05fr)',
+  'minmax(0, 1.05fr)',
+  'minmax(0, 1.3fr)'
+].join(' ');
+
+/**
+ * Filtros del historial de ventas. Cada cambio se aplica al instante;
+ * "Buscar" vuelve a consultar y "Limpiar Filtros" restablece todo.
+ */
+export const SalesHistoryFilters = ({
+  filters,
+  onChange,
+  onReset,
+  onSearch,
+  clientes = [],
+  productos = [],
+  searching = false
+}) => {
+  const update = (patch) => onChange({ ...filters, ...patch });
 
   return (
-    <div className="sales-filters">
-      <div className="sales-filter-header">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-          <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-        </svg>
-        <span className="sales-filter-title">Filtros de Búsqueda</span>
-      </div>
-
-      <div className="sales-filter-grid">
-        <div className="sales-filter-group">
-          <label className="sales-filter-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
+    <FilterPanel
+      className="sales-filters"
+      template={FILTERS_TEMPLATE}
+      actions={(
+        <>
+          <UiButton variant="outline" icon="refresh" onClick={onReset}>
+            Limpiar Filtros
+          </UiButton>
+          <UiButton variant="primary" icon="search" onClick={onSearch} loading={searching}>
             Buscar
-          </label>
-          <input
-            type="text"
-            name="search"
-            value={filters.search || ''}
-            onChange={handleInputChange}
-            placeholder="Buscar por orden, cliente, DNI, dirección, repartidor, producto, monto..."
-            className="sales-filter-input"
-          />
-        </div>
+          </UiButton>
+        </>
+      )}
+    >
+      <FilterField label="Buscar cliente" icon="user">
+        <ComboBoxCliente
+          clientes={clientes}
+          value={filters.customer_id}
+          onChange={(customerId) => update({ customer_id: customerId || null })}
+          placeholder="Todos los clientes"
+          size="sm"
+          icon="user"
+          showDocument={false}
+        />
+      </FilterField>
 
-        <div className="sales-filter-group">
-          <label className="sales-filter-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            Fecha Inicio
-          </label>
-          <input
-            type="date"
-            name="start_date"
-            value={filters.start_date || ''}
-            onChange={handleInputChange}
-            className="sales-filter-input"
-          />
-        </div>
+      <FilterField label="Producto" optional="(opcional)" icon="box" strong>
+        <ComboBoxProducto
+          productos={productos}
+          value={filters.product_ids}
+          onChange={(productIds) => update({ product_ids: productIds })}
+          placeholder="Todos los productos"
+          size="sm"
+          icon="box"
+          multiple
+        />
+      </FilterField>
 
-        <div className="sales-filter-group">
-          <label className="sales-filter-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-              <line x1="16" y1="2" x2="16" y2="6" />
-              <line x1="8" y1="2" x2="8" y2="6" />
-              <line x1="3" y1="10" x2="21" y2="10" />
-            </svg>
-            Fecha Fin
-          </label>
-          <input
-            type="date"
-            name="end_date"
-            value={filters.end_date || ''}
-            onChange={handleInputChange}
-            className="sales-filter-input"
-          />
-        </div>
+      {/* Rango de fechas con un solo calendario (mismo selector en toda la app) */}
+      <FilterField label="Rango de fechas" icon="calendar">
+        <DateRangePicker
+          startDate={filters.start_date || ''}
+          endDate={filters.end_date || ''}
+          onChange={({ startDate, endDate }) => update({ start_date: startDate, end_date: endDate })}
+          placeholder="Desde – Hasta"
+        />
+      </FilterField>
 
-        <div className="sales-filter-group">
-          <label className="sales-filter-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-              <polyline points="22 4 12 14.01 9 11.01" />
-            </svg>
-            Estado Pedido
-          </label>
-          <select
-            name="status"
-            value={filters.status || ''}
-            onChange={handleInputChange}
-            className="sales-filter-select"
+      <FilterField label="Estado Pedido" icon="status" htmlFor="sales-filter-status">
+        <SelectField
+          id="sales-filter-status"
+          value={filters.status}
+          onChange={(value) => update({ status: value })}
+          placeholder="Todos los estados"
+          options={ORDER_STATUS_OPTIONS}
+        />
+      </FilterField>
+
+      <FilterField label="Estado de Pago" icon="list" htmlFor="sales-filter-payment">
+        <SelectField
+          id="sales-filter-payment"
+          value={filters.payment_status}
+          onChange={(value) => update({ payment_status: value })}
+          placeholder="Todos los pagos"
+          options={PAYMENT_STATUS_OPTIONS}
+        />
+      </FilterField>
+
+      <FilterField
+        label="Tipo de Venta"
+        icon="tag"
+        htmlFor="sales-filter-sale-type"
+        hint={(
+          <SmartTooltip
+            ariaLabel="Ayuda del tipo de venta"
+            maxWidth={260}
+            content={(
+              <span className="sales-filter-hint">
+                Filtra las ventas de balones de gas y botellones de agua:
+                <strong> Completo</strong> (con todo el balón / botellón) o
+                <strong> Recarga</strong> (solo el contenido, con intercambio del envase).
+              </span>
+            )}
           >
-            <option value="">Todos los estados</option>
-            <option value="PENDIENTE">Pendiente</option>
-            <option value="CONFIRMADO">Confirmado</option>
-            <option value="ASIGNADO">Asignado</option>
-            <option value="EN_CAMINO">En Camino</option>
-            <option value="ENTREGADO">Entregado</option>
-            <option value="CANCELADO">Cancelado</option>
-          </select>
-        </div>
-
-        <div className="sales-filter-group">
-          <label className="sales-filter-label">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
-              <line x1="1" y1="10" x2="23" y2="10" />
-            </svg>
-            Estado de Pago
-          </label>
-          <select
-            name="payment_status"
-            value={filters.payment_status || ''}
-            onChange={handleInputChange}
-            className="sales-filter-select"
-          >
-            <option value="">Todos los pagos</option>
-            <option value="paid">Pagados</option>
-            <option value="pending">Pendientes</option>
-          </select>
-        </div>
-      </div>
-
-      <div className="sales-filter-actions">
-        <button className="sales-btn sales-btn--secondary" onClick={onReset}>
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
-            <path d="M3 3v5h5" />
-          </svg>
-          Limpiar Filtros
-        </button>
-      </div>
-    </div>
+            <UiIcon name="infoOutline" size={13} />
+          </SmartTooltip>
+        )}
+      >
+        <SelectField
+          id="sales-filter-sale-type"
+          value={filters.sale_type}
+          onChange={(value) => update({ sale_type: value })}
+          placeholder="Todos los tipos"
+          options={SALE_TYPE_OPTIONS}
+        />
+      </FilterField>
+    </FilterPanel>
   );
 };
+
+export default SalesHistoryFilters;

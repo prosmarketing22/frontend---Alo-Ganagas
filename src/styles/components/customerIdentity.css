@@ -1,0 +1,107 @@
+/* ============================================================
+   IDENTIDAD DEL CLIENTE - dirección primero y destacada
+   Usado en clientes, pedidos, créditos, ventas, repartidor, etc.
+
+   La tipografía de la dirección va en selectores de dos clases
+   (.customer-address .customer-address__text) para que reglas de
+   contenedor como ".tarjeta span { color; font-size }" no la pisen.
+   ============================================================ */
+
+.customer-identity {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.customer-identity .customer-identity__name {
+  font-weight: 600;
+  color: #1f2937;
+  line-height: 1.3;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.customer-identity__name a {
+  color: inherit;
+}
+
+.customer-identity .customer-identity__detail {
+  color: #6b7280;
+  line-height: 1.35;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Tamaños del bloque */
+.customer-identity--sm .customer-identity__name { font-size: 0.8125rem; }
+.customer-identity--sm .customer-identity__detail { font-size: 0.72rem; }
+.customer-identity--md .customer-identity__name { font-size: 0.875rem; }
+.customer-identity--md .customer-identity__detail { font-size: 0.75rem; }
+.customer-identity--lg .customer-identity__name { font-size: 1rem; }
+.customer-identity--lg .customer-identity__detail { font-size: 0.85rem; }
+
+/* === DIRECCIÓN DESTACADA === */
+.customer-address {
+  display: inline-flex;
+  align-items: flex-start;
+  align-self: flex-start;
+  gap: 0.3rem;
+  max-width: 100%;
+  margin: 0;
+  padding: 0.25rem 0.5rem;
+  background: #e8f1ff;
+  border-radius: 6px;
+  line-height: 1.3;
+  text-align: left;
+  white-space: normal;
+}
+
+.customer-identity > .customer-address {
+  margin-bottom: 0.3rem;
+}
+
+.customer-address .customer-address__icon {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin: 0.05rem 0 0;
+  color: #1d6fe8;
+}
+
+.customer-address .customer-address__text {
+  min-width: 0;
+  color: #0b3d91;
+  font-weight: 700;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.customer-address--clamp .customer-address__text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.customer-address--sm .customer-address__text { font-size: 0.72rem; }
+.customer-address--md .customer-address__text { font-size: 0.78rem; }
+.customer-address--lg .customer-address__text { font-size: 0.9rem; }
+.customer-address.customer-address--lg { padding: 0.35rem 0.65rem; }
+.customer-address--lg .customer-address__icon { width: 16px; height: 16px; }
+
+/* Sin dirección registrada */
+.customer-address.customer-address--empty {
+  background: #f3f4f6;
+}
+
+.customer-address--empty .customer-address__text {
+  color: #6b7280;
+  font-weight: 500;
+}
+
+.customer-address--empty .customer-address__icon {
+  color: #9ca3af;
+}

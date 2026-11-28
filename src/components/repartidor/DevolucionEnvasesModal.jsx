@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { getContainerLabel } from '../../utils/constants';
+import { CustomerIdentity } from '../common/CustomerIdentity';
 import './DevolucionEnvasesModal.css';
 
 const TYPE_ICONS = {
@@ -162,9 +163,14 @@ export const DevolucionEnvasesModal = ({
         <form onSubmit={handleSubmit} className="devolucion-modal__content">
           {/* Información del cliente */}
           <div className="devolucion-modal__customer-card">
-            <p className="devolucion-modal__customer-name">{customer.customer_name}</p>
-            <p className="devolucion-modal__customer-info">{customer.customer_phone}</p>
-            <p className="devolucion-modal__customer-info">{customer.address}</p>
+            <CustomerIdentity
+              address={customer.address}
+              addressFallback="Sin dirección"
+              size="lg"
+              clamp={false}
+              name={<span className="devolucion-modal__customer-name">{customer.customer_name}</span>}
+              details={[customer.customer_phone]}
+            />
             {customer.reference && (
               <p className="devolucion-modal__customer-info">Ref: {customer.reference}</p>
             )}

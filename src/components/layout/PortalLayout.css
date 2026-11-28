@@ -5,12 +5,20 @@
 
 /* === LAYOUT PRINCIPAL === */
 .portal-layout {
+  /* Paleta azul del diseño 2.png */
+  --portal-blue: #4669f7;
+  --portal-blue-strong: #3156f2;
+  --portal-navy: #0a0f45;
+  --portal-accent: #3d4dfe;
   display: flex;
   min-height: 100vh;
   min-height: 100dvh;
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(180deg, #4669f7 0%, #486efa 55%, #456cf9 100%);
   position: relative;
   overflow: hidden;
+  /* clip recorta igual que hidden pero no crea un contenedor de scroll:
+     así las barras "sticky" de las páginas (p. ej. Hacer Pedido) funcionan */
+  overflow: clip;
 }
 
 /* === OVERLAY MÓVIL === */
@@ -66,7 +74,7 @@
   gap: var(--spacing-md);
   border-bottom: none;
   min-height: var(--header-height);
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #5479fb 0%, var(--portal-blue-strong) 100%);
   border-radius: 0 0 var(--radius-xl, 16px) var(--radius-xl, 16px);
   margin-bottom: var(--spacing-sm);
 }
@@ -144,7 +152,7 @@
   top: 0;
   bottom: 0;
   width: 4px;
-  background: linear-gradient(180deg, #667eea, #764ba2);
+  background: linear-gradient(180deg, #5479fb, var(--portal-blue-strong));
   border-radius: 0 var(--radius-full) var(--radius-full) 0;
   transform: scaleY(0);
   transition: transform var(--transition-fast);
@@ -152,7 +160,7 @@
 
 .portal-layout__nav-button:hover {
   background: var(--color-neutral-100);
-  color: #667eea;
+  color: var(--portal-blue-strong);
 }
 
 .portal-layout__nav-button:hover::before {
@@ -160,9 +168,9 @@
 }
 
 .portal-layout__nav-button--active {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #5479fb 0%, var(--portal-blue-strong) 100%);
   color: var(--color-neutral-100);
-  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
+  box-shadow: 0 4px 14px rgba(49, 86, 242, 0.35);
 }
 
 .portal-layout__nav-button--active::before {
@@ -211,6 +219,7 @@
   flex-direction: column;
   min-width: 0;
   overflow: hidden;
+  overflow: clip;
 }
 
 /* === HEADER ===
@@ -232,20 +241,21 @@
   justify-content: space-between;
   box-shadow: var(--shadow-md);
   min-height: calc(var(--header-min-h) + var(--sa-top));
-  position: sticky;
+  /* Se desplaza con la página (comportamiento de siempre del portal) */
+  position: relative;
   top: 0;
   z-index: var(--z-sticky);
   backdrop-filter: blur(8px);
-  background-color: rgba(255, 255, 255, 0.95);
+  background-color: rgba(244, 247, 254, 0.97);
 }
 
 .portal-layout__toggle {
-  background: transparent;
-  border: 1px solid var(--color-neutral-200);
+  background: #f6f8fe;
+  border: 1px solid #d9dfef;
   font-size: 1.5rem;
   cursor: pointer;
-  color: var(--color-neutral-600);
-  padding: var(--spacing-sm);
+  color: var(--portal-navy);
+  padding: 0;
   border-radius: var(--radius-lg);
   transition: all var(--transition-fast);
   display: flex;
@@ -253,12 +263,30 @@
   justify-content: center;
   width: 44px;
   height: 44px;
+  flex-shrink: 0;
+}
+
+.portal-layout__toggle-icon {
+  width: 24px;
+  height: 24px;
 }
 
 .portal-layout__toggle:hover {
-  background: rgba(102, 126, 234, 0.1);
-  border-color: #667eea;
-  color: #667eea;
+  background: rgba(70, 105, 247, 0.1);
+  border-color: var(--portal-blue);
+  color: var(--portal-blue-strong);
+}
+
+/* Campana del portal: tonos del diseño (glifo navy, globo rojo) */
+.portal-layout__header .notif-bell__btn {
+  background: #f6f8fe;
+  border-color: #e1e6f3;
+  color: var(--portal-navy);
+}
+
+.portal-layout__header .notif-bell__badge {
+  background: #fd1517;
+  box-shadow: 0 2px 6px rgba(253, 21, 23, 0.4);
 }
 
 .portal-layout__header-right {
@@ -275,8 +303,8 @@
 }
 
 .portal-layout__user-name {
-  font-weight: var(--font-weight-semibold);
-  color: var(--color-neutral-800);
+  font-weight: var(--font-weight-bold, 700);
+  color: var(--portal-navy);
   font-size: var(--font-size-sm);
   max-width: 150px;
   overflow: hidden;
@@ -303,12 +331,12 @@
 }
 
 .portal-layout__logout {
-  padding: var(--spacing-sm) var(--spacing-md);
-  background: transparent;
-  border: 1px solid #667eea;
+  padding: var(--spacing-sm) var(--spacing-lg);
+  background: #ffffff;
+  border: 1.5px solid #5a6cfb;
   border-radius: var(--radius-lg);
-  color: #667eea;
-  font-weight: var(--font-weight-medium);
+  color: var(--portal-accent);
+  font-weight: var(--font-weight-bold, 700);
   font-size: var(--font-size-sm);
   cursor: pointer;
   transition: all var(--transition-fast);
@@ -316,10 +344,10 @@
 }
 
 .portal-layout__logout:hover {
-  background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+  background: linear-gradient(135deg, #5479fb 0%, var(--portal-blue-strong) 100%);
   color: var(--color-neutral-100);
   border-color: transparent;
-  box-shadow: 0 4px 14px rgba(102, 126, 234, 0.35);
+  box-shadow: 0 4px 14px rgba(49, 86, 242, 0.35);
   transform: translateY(-1px);
 }
 
@@ -579,20 +607,21 @@
     width: 100%;
   }
 
+  /* Encabezado del diseño 2.png: menú | campana · nombre · Salir */
   .portal-layout__header {
-    --header-pad-y: var(--spacing-xs);
-    --header-pad-x: var(--spacing-sm);
-    --header-min-h: 52px;
+    --header-pad-y: 4px;
+    --header-pad-x: 8px;
+    --header-min-h: 39px;
     gap: var(--spacing-xs);
   }
 
   .portal-layout__header-right {
-    gap: 6px;
+    gap: 8px;
   }
 
   .portal-layout__user-name {
-    max-width: 60px;
-    font-size: 0.65rem;
+    max-width: 72px;
+    font-size: 12px;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -604,17 +633,43 @@
   }
 
   .portal-layout__toggle {
-    width: 34px;
-    height: 34px;
+    width: 30px;
+    height: 30px;
     font-size: 1rem;
-    border-radius: var(--radius-md);
+    border-radius: 8px;
     flex-shrink: 0;
   }
 
+  .portal-layout__toggle-icon {
+    width: 19px;
+    height: 19px;
+  }
+
+  .portal-layout__header .notif-bell__btn {
+    width: 31px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .portal-layout__header .notif-bell__icon {
+    width: 18px;
+    height: 18px;
+  }
+
+  .portal-layout__header .notif-bell__badge {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    font-size: 10px;
+    top: -6px;
+    right: -6px;
+  }
+
   .portal-layout__logout {
-    padding: 5px 8px;
-    font-size: 0.65rem;
-    border-radius: var(--radius-md);
+    min-height: 27px;
+    padding: 3px 14px;
+    font-size: 12.5px;
+    border-radius: 8px;
     flex-shrink: 0;
     overflow: hidden;
     text-overflow: ellipsis;

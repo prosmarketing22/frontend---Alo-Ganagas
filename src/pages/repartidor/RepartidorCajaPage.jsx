@@ -5,6 +5,10 @@ import { CashRegisterCloseModal } from '../../components/cash-register/CashRegis
 import { CashRegisterMovementsModal } from '../../components/cash-register/CashRegisterMovementsModal';
 import './RepartidorCajaPage.css';
 
+// MIXTO y CREDITO no son dinero en la caja (un cobro mixto se reparte en sus
+// métodos reales y el crédito no suma), por eso no se asignan como saldo inicial.
+const NON_ASSIGNABLE_METHODS = ['MIXTO', 'CREDITO'];
+
 export const RepartidorCajaPage = () => {
   const {
     activeRegister,
@@ -17,6 +21,7 @@ export const RepartidorCajaPage = () => {
     openRegister,
     addJustification
   } = useCashRegisterApi();
+  const openingMethods = paymentMethods.filter(m => !NON_ASSIGNABLE_METHODS.includes(m));
 
   const [showExpenseModal, setShowExpenseModal] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
@@ -63,7 +68,7 @@ export const RepartidorCajaPage = () => {
   };
 
   const addBalanceRow = () => {
-    const availableMethods = paymentMethods.filter(
+    const availableMethods = openingMethods.filter(
       m => !openingBalances.find(b => b.payment_method === m)
     );
     if (availableMethods.length > 0) {
@@ -270,7 +275,7 @@ export const RepartidorCajaPage = () => {
                       type="button"
                       className="caja-page__btn-add"
                       onClick={addBalanceRow}
-                      disabled={openingBalances.length >= paymentMethods.length}
+                      disabled={openingBalances.length >= openingMethods.length}
                     >
                       + Agregar metodo
                     </button>
@@ -282,7 +287,7 @@ export const RepartidorCajaPage = () => {
                         value={balance.payment_method}
                         onChange={e => updateBalance(index, 'payment_method', e.target.value)}
                       >
-                        {paymentMethods.map(m => (
+                        {openingMethods.map(m => (
                           <option key={m} value={m}>{m}</option>
                         ))}
                       </select>

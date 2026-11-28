@@ -1,0 +1,350 @@
+/* ====================================
+   MÓDULO DE REPORTES (prefijo rp-)
+   ==================================== */
+
+.rp-header-actions {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.rp-header-actions .cp-btn {
+  text-decoration: none;
+  min-height: 38px;
+}
+
+.rp-range {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  width: 270px;
+}
+
+.rp-range-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #6b7280;
+}
+
+.rp-period-note {
+  margin: -0.25rem 0 1rem;
+  font-size: 0.8rem;
+  color: #6b7280;
+}
+
+.rp-report {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  transition: opacity 0.2s;
+}
+
+.rp-report--refreshing {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.rp-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+  gap: 0.75rem;
+}
+
+/* En tarjetas angostas la leyenda de la dona va debajo del gráfico */
+.rp-grid--wide > .rc-card:last-child .rc-donut,
+.rp-grid--3 .rc-donut {
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+}
+
+.rp-grid--wide > .rc-card:last-child .rc-donut-chart,
+.rp-grid--3 .rc-donut-chart {
+  max-width: 220px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.rp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.rp-grid--wide {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+}
+
+.rp-grid--3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rp-grid--4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.rp-grid--4 .rc-donut {
+  grid-template-columns: 1fr;
+}
+
+.rp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.rp-table-filters {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.rp-table-filters select,
+.rp-search {
+  min-height: 36px;
+  padding: 0 0.7rem;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.82rem;
+  background: #fff;
+}
+
+.rp-search {
+  min-width: 220px;
+}
+
+.rp-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  min-height: 240px;
+  border-radius: 14px;
+  background: #fff;
+  border: 1px solid #e5e7eb;
+  color: #52514e;
+  font-size: 0.9rem;
+}
+
+.rp-state--error {
+  color: #b91c1c;
+  background: #fef2f2;
+  border-color: #fecaca;
+}
+
+.rp-footnote {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+@media (max-width: 1280px) {
+  .rp-grid--4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px) {
+  .rp-grid,
+  .rp-grid--wide,
+  .rp-grid--3 {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .rp-grid--4 {
+    grid-template-columns: 1fr;
+  }
+
+  .rp-range {
+    width: 100%;
+  }
+
+  .rp-search {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+/* ---------- Frecuencia de compra / Productos por cliente ---------- */
+.rp-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin-bottom: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: #fff8e6;
+  border: 1px solid #fbe1a6;
+  font-size: 13px;
+  color: #7c4a03;
+}
+
+.rp-customer-cell {
+  min-width: 220px;
+}
+
+.rp-customer-cell .cd-link {
+  display: block;
+  margin-top: 4px;
+  font-weight: 700;
+}
+
+.rp-customer-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 2px;
+}
+
+.rp-product-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+}
+
+.rp-top-product {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  min-width: 220px;
+}
+
+.rp-top-product > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rp-share {
+  display: block;
+  width: 140px;
+  max-width: 100%;
+  height: 6px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: #e6ecf5;
+  overflow: hidden;
+}
+
+.rp-share span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #f5b301, #f59e0b);
+}
+
+.rp-other-products {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  min-width: 180px;
+}
+
+.rp-other-products li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+
+.rp-other-products em {
+  margin-left: auto;
+  font-style: normal;
+  color: var(--ui-text-muted, #5a6a86);
+  white-space: nowrap;
+}
+
+/* ====================================
+   Billetera Ganagas: filtro por cliente y exportación
+   ==================================== */
+.rp-table-filters {
+  align-items: center;
+}
+
+.rp-customer-filter {
+  width: 280px;
+  max-width: 100%;
+}
+
+/* Barra de filtros de los movimientos (tipo · cliente · búsqueda) */
+.rp-movements-toolbar {
+  margin-bottom: 0.75rem;
+}
+
+.rp-movements-toolbar .rp-search {
+  flex: 1;
+  max-width: 320px;
+}
+
+.rp-export-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 36px;
+  color: #1565e6;
+  font-weight: 700;
+}
+
+.rp-export-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.rp-wallet-customer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c8dafb;
+  border-radius: 12px;
+  background: #eef4ff;
+}
+
+.rp-wallet-customer__info {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.rp-wallet-customer__label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #34445f;
+}
+
+.rp-wallet-customer__name {
+  font-weight: 800;
+  color: #0b2a66;
+  text-decoration: none;
+}
+
+.rp-wallet-customer__name:hover {
+  color: #1565e6;
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  .rp-customer-filter,
+  .rp-search,
+  .rp-export-btn,
+  .rp-table-filters select {
+    width: 100%;
+    min-width: 0;
+  }
+}

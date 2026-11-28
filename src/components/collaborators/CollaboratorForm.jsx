@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { PasswordInput } from '../common/PasswordInput';
 
 const ROLES = [
   { id: 1, name: 'GERENTE', label: 'Gerente' },
@@ -248,8 +249,7 @@ export const CollaboratorForm = ({ initialData, onSubmit, onCancel, loading }) =
             {initialData ? 'Nueva Contrasena' : 'Contrasena'}{' '}
             {!initialData && <span className="form-required">*</span>}
           </label>
-          <input
-            type="password"
+          <PasswordInput
             name="password"
             value={formData.password}
             onChange={handleChange}

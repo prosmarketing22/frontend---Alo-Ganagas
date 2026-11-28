@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
 import { collaboratorService } from '../../services/collaboratorService';
+import { customerService } from '../../services/customerService';
+import { useAuth } from '../../features/auth/useAuth';
+import { PaymentBehaviorPicker } from '../customers/PaymentBehaviorPicker';
+import { canEditPaymentBehavior, DEFAULT_PAYMENT_BEHAVIOR } from '../../utils/customerProfile';
 
 const METHOD_LABELS = {
   EFECTIVO: 'Efectivo',
@@ -13,6 +17,9 @@ const METHOD_LABELS = {
 
 const AVAILABLE_METHODS = ['EFECTIVO', 'YAPE', 'PLIN', 'TRANSFERENCIA', 'TARJETA', 'VALE_FISE', 'MIXTO'];
 
+// has_open_register llega en /collaborators/deliverymen; si falta, decide el backend
+const isCashClosed = (deliveryman) => deliveryman?.has_open_register === false;
+
 export const CreditsPaymentModal = ({ customer, onSubmit, onClose, loading }) => {
   const [formData, setFormData] = useState({
     amount: '',
@@ -24,6 +31,19 @@ export const CreditsPaymentModal = ({ customer, onSubmit, onClose, loading }) =>
   const [voucherPreview, setVoucherPreview] = useState(null);
   const [deliverymen, setDeliverymen] = useState([]);
   const [loadingDeliverymen, setLoadingDeliverymen] = useState(true);
+
+  // Comportamiento de pago: Gerencia lo califica al registrar el pago; Base lo ve
+  const { getUserRole } = useAuth();
+  const canRateBehavior = canEditPaymentBehavior(getUserRole());
+  const [paymentBehavior, setPaymentBehavior] = useState(customer.payment_behavior || DEFAULT_PAYMENT_BEHAVIOR);
+  const [behaviorSuggestion, setBehaviorSuggestion] = useState(null);
+
+  useEffect(() => {
+    if (!canRateBehavior) return;
+    customerService.getCreditLedger(customer.id)
+      .then((response) => setBehaviorSuggestion(response.data?.suggestion || null))
+      .catch(() => setBehaviorSuggestion(null));
+  }, [canRateBehavior, customer.id]);
 
   // Estado para Vale FISE
   const [fiseDni, setFiseDni] = useState('');
@@ -187,6 +207,13 @@ export const CreditsPaymentModal = ({ customer, onSubmit, onClose, loading }) =>
       return;
     }
 
+    // Misma regla que las ventas: no se cobra a nombre de un repartidor con la caja cerrada
+    const collector = deliverymen.find((dm) => String(dm.id) === String(formData.collected_by));
+    if (isCashClosed(collector)) {
+      alert(`${collector.full_name} tiene la caja cerrada. Debe abrir su caja para registrar cobranzas a su nombre.`);
+      return;
+    }
+
     // Validaciones para Vale FISE
     if (showFiseFields) {
       if (!fiseDni || fiseDni.length !== 8) {
@@ -263,7 +290,8 @@ export const CreditsPaymentModal = ({ customer, onSubmit, onClose, loading }) =>
       payment_method: formData.payment_method,
       description: formData.description,
       voucher: formData.voucher,
-      collected_by: formData.collected_by
+      collected_by: formData.collected_by,
+      ...(canRateBehavior ? { payment_behavior: paymentBehavior } : {})
     };
 
     // Agregar datos específicos de FISE
@@ -606,11 +634,16 @@ export const CreditsPaymentModal = ({ customer, onSubmit, onClose, loading }) =>
                   {loadingDeliverymen ? 'Cargando repartidores...' : 'Seleccione un repartidor'}
                 </option>
                 {deliverymen.map((dm) => (
-                  <option key={dm.id} value={dm.id}>
-                    {dm.full_name}
+                  <option key={dm.id} value={dm.id} disabled={isCashClosed(dm)}>
+                    {dm.full_name}{isCashClosed(dm) ? ' — caja cerrada' : ''}
                   </option>
                 ))}
               </select>
+              <span className="credits-form-hint">
+                {!loadingDeliverymen && deliverymen.length > 0 && deliverymen.every(isCashClosed)
+                  ? 'Ningún repartidor tiene caja abierta. Abra una caja para registrar la cobranza.'
+                  : 'Solo se puede cobrar a nombre de un repartidor con caja abierta.'}
+              </span>
             </div>
 
             {/* Comprobante general (solo para métodos simples no-efectivo) */}
@@ -635,6 +668,18 @@ export const CreditsPaymentModal = ({ customer, onSubmit, onClose, loading }) =>
                 </div>
               </div>
             )}
+
+            {/* Comportamiento de pago */}
+            <div className="credits-form-group">
+              <label className="credits-form-label">Comportamiento de pago *</label>
+              <PaymentBehaviorPicker
+                value={paymentBehavior}
+                onChange={setPaymentBehavior}
+                readOnly={!canRateBehavior}
+                suggestion={behaviorSuggestion}
+                compact
+              />
+            </div>
 
             {/* Descripción */}
             <div className="credits-form-group">

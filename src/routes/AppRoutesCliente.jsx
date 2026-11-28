@@ -27,6 +27,7 @@ import { RepartidorPage } from '../pages/repartidor/RepartidorPage';
 import { RepartidorEntregasPage } from '../pages/repartidor/RepartidorEntregasPage';
 import { RepartidorCobrosPage } from '../pages/repartidor/RepartidorCobrosPage';
 import { RepartidorMantenimientoPage } from '../pages/repartidor/RepartidorMantenimientoPage';
+import { RepartidorServicioMantenimientoPage } from '../pages/repartidor/RepartidorServicioMantenimientoPage';
 import { RepartidorCajaPage } from '../pages/repartidor/RepartidorCajaPage';
 import { RepartidorNotificacionesPage } from '../pages/repartidor/RepartidorNotificacionesPage';
 
@@ -93,6 +94,7 @@ export const AppRoutesCliente = () => {
         <Route path="/repartidor/entregas" element={repartidorRoute(<RepartidorEntregasPage />)} />
         <Route path="/repartidor/cobros" element={repartidorRoute(<RepartidorCobrosPage />)} />
         <Route path="/repartidor/mantenimiento" element={repartidorRoute(<RepartidorMantenimientoPage />)} />
+        <Route path="/repartidor/mantenimiento/:scheduleId/servicio" element={repartidorRoute(<RepartidorServicioMantenimientoPage />)} />
         <Route path="/repartidor/caja" element={repartidorRoute(<RepartidorCajaPage />)} />
         <Route path="/repartidor/notificaciones" element={repartidorRoute(<RepartidorNotificacionesPage />)} />
 

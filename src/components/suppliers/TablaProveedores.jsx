@@ -1,6 +1,8 @@
 import '../../styles/components/catalogs.css';
 
-export const TablaProveedores = ({ data, onEdit, onDelete, loading }) => {
+const formatMoney = (value) => `S/ ${(Number(value) || 0).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+export const TablaProveedores = ({ data, onEdit, onDelete, loading, payables = null, onViewPurchases = null }) => {
   if (loading) {
     return (
       <div className="catalog-loading">
@@ -31,6 +33,7 @@ export const TablaProveedores = ({ data, onEdit, onDelete, loading }) => {
             <th>Telefono</th>
             <th>Email</th>
             <th>Estado</th>
+            {payables && <th>Por pagar</th>}
             <th>Acciones</th>
           </tr>
         </thead>
@@ -53,8 +56,33 @@ export const TablaProveedores = ({ data, onEdit, onDelete, loading }) => {
                   {supplier.is_active ? 'Activo' : 'Inactivo'}
                 </span>
               </td>
+              {payables && (
+                <td>
+                  {payables[supplier.id] ? (
+                    <div className="catalog-payable">
+                      <strong className="catalog-payable__amount">{formatMoney(payables[supplier.id].balance)}</strong>
+                      {payables[supplier.id].overdue_amount > 0 ? (
+                        <small className="catalog-payable__overdue">Vencido {formatMoney(payables[supplier.id].overdue_amount)}</small>
+                      ) : (
+                        <small>{payables[supplier.id].pending_count} compra{payables[supplier.id].pending_count === 1 ? '' : 's'}</small>
+                      )}
+                    </div>
+                  ) : (
+                    <span className="catalog-payable__none">Sin deuda</span>
+                  )}
+                </td>
+              )}
               <td>
                 <div className="catalog-table-actions">
+                  {onViewPurchases && (
+                    <button
+                      className="catalog-btn-icon"
+                      onClick={() => onViewPurchases(supplier)}
+                      title="Ver compras y pagos"
+                    >
+                      🧾
+                    </button>
+                  )}
                   <button
                     className="catalog-btn-icon"
                     onClick={() => onEdit(supplier)}

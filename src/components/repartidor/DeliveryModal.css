@@ -1726,3 +1726,35 @@
     padding: 4px 0;
   }
 }
+
+/* ========================================
+   COMPORTAMIENTO DE PAGO / RIESGO DE COBRANZA
+   ======================================== */
+.delivery-modal__body > .pb-risk,
+.delivery-modal__behavior {
+  margin-bottom: 0.875rem;
+}
+
+.delivery-modal__credit-blocked {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #b91c1c;
+}
+
+.delivery-modal__required-risk {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #dc2626;
+  text-transform: none;
+}
+
+.delivery-modal__field--risk .delivery-modal__select {
+  border: 2px solid #ef4444;
+  background-color: #fff5f5;
+}
+
+.delivery-modal__field--risk .delivery-modal__select:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
+}

@@ -1,8 +1,17 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useMaintenanceApi } from '../../hooks/useApi/useMaintenanceApi';
-import { MaintenanceRequestTable, MaintenanceHistoryTable } from '../../components/maintenance';
+import { MaintenanceRequestTable } from '../../components/maintenance';
+import { MaintenanceServicesHistory } from '../../components/maintenance/tech/MaintenanceServicesHistory';
+import { MaintenanceReports } from '../../components/maintenance/tech/MaintenanceReports';
+import { MaintenanceCalendar } from '../../components/maintenance/tech/MaintenanceCalendar';
 import maintenanceService from '../../services/maintenanceService';
+import { maintenanceTechService } from '../../services/maintenanceTechService';
+import { useSocket } from '../../features/socket/SocketContext';
 import '../../styles/components/maintenance.css';
+import '../../styles/components/maintenanceTech.css';
+
+const TABS = ['requests', 'history', 'calendar', 'reports'];
 
 export const MaintenancePage = () => {
   const {
@@ -12,10 +21,14 @@ export const MaintenancePage = () => {
     fetchAllRequests
   } = useMaintenanceApi();
 
-  const [activeTab, setActiveTab] = useState('requests');
-  const [services, setServices] = useState([]);
-  const [servicesLoading, setServicesLoading] = useState(false);
-  const [servicesPagination, setServicesPagination] = useState({ page: 1, limit: 10, total: 0, totalPages: 0 });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = TABS.includes(searchParams.get('tab')) ? searchParams.get('tab') : 'requests';
+  const [activeTab, setActiveTabState] = useState(initialTab);
+  const [openServiceId, setOpenServiceId] = useState(searchParams.get('service'));
+  const [types, setTypes] = useState([]);
+  const [technicians, setTechnicians] = useState([]);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const { socket } = useSocket();
   const [stats, setStats] = useState({
     pending: 0,
     thisMonth: 0,
@@ -28,34 +41,39 @@ export const MaintenancePage = () => {
     loadStats();
   }, []);
 
+  // Tipos de servicio y técnicos para los filtros del historial y los reportes
   useEffect(() => {
-    if (activeTab === 'history' && services.length === 0 && !servicesLoading) {
-      loadServices(1);
-    }
-  }, [activeTab]);
+    maintenanceTechService.getConfig().then((r) => setTypes(r.data?.types || [])).catch(() => setTypes([]));
+    maintenanceTechService.getTechnicians().then((r) => setTechnicians(r.data || [])).catch(() => setTechnicians([]));
+  }, []);
+
+  // Sincronización en tiempo real: el repartidor registró un mantenimiento
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onCompleted = () => {
+      setRefreshKey((k) => k + 1);
+      loadStats();
+      fetchAllRequests({ page: 1, limit: 10, status: 'PENDIENTE' }).catch(() => {});
+    };
+    socket.on('maintenance_service_completed', onCompleted);
+    return () => socket.off('maintenance_service_completed', onCompleted);
+  }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const setActiveTab = (tab) => {
+    setActiveTabState(tab);
+    const next = new URLSearchParams(searchParams);
+    next.set('tab', tab);
+    next.delete('service');
+    setSearchParams(next, { replace: true });
+  };
+
+  const handleOpenServiceHandled = useCallback(() => setOpenServiceId(null), []);
 
   const loadRequests = async () => {
     try {
       await fetchAllRequests({ page: 1, limit: 10, status: 'PENDIENTE' });
     } catch (error) {
       console.error('Error loading maintenance requests:', error);
-    }
-  };
-
-  const loadServices = async (page = 1) => {
-    setServicesLoading(true);
-    try {
-      const response = await maintenanceService.getAllServices({ page, limit: 10 });
-      if (response.success) {
-        setServices(response.data || []);
-        if (response.pagination) {
-          setServicesPagination(response.pagination);
-        }
-      }
-    } catch (error) {
-      console.error('Error loading services:', error);
-    } finally {
-      setServicesLoading(false);
     }
   };
 
@@ -79,15 +97,11 @@ export const MaintenancePage = () => {
     fetchAllRequests({ page: newPage, limit: 10, status: 'PENDIENTE' });
   };
 
-  const handleServicesPageChange = (newPage) => {
-    loadServices(newPage);
-  };
-
-  const currentData = activeTab === 'requests' ? requestsData : services;
-  const currentLoading = activeTab === 'requests' ? requestsLoading : servicesLoading;
-  const currentPagination = activeTab === 'requests' ? requestsPagination : servicesPagination;
-  const handlePageChange = activeTab === 'requests' ? handleRequestsPageChange : handleServicesPageChange;
-  const entityLabel = activeTab === 'requests' ? 'solicitudes' : 'servicios';
+  const currentData = requestsData;
+  const currentLoading = requestsLoading;
+  const currentPagination = requestsPagination;
+  const handlePageChange = handleRequestsPageChange;
+  const entityLabel = 'solicitudes';
 
   return (
     <div className="maintenance-page">
@@ -201,6 +215,25 @@ export const MaintenancePage = () => {
             </svg>
             Historial de Servicios
           </button>
+          <button
+            className={`maintenance-tabs__btn ${activeTab === 'calendar' ? 'maintenance-tabs__btn--active' : ''}`}
+            onClick={() => setActiveTab('calendar')}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
+              <rect x="3" y="4" width="18" height="18" rx="2" />
+              <path d="M16 2v4M8 2v4M3 10h18M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01" />
+            </svg>
+            Calendario
+          </button>
+          <button
+            className={`maintenance-tabs__btn ${activeTab === 'reports' ? 'maintenance-tabs__btn--active' : ''}`}
+            onClick={() => setActiveTab('reports')}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="18" height="18">
+              <path d="M3 3v18h18M7 16v-3M11 16V9M15 16v-6M19 16V6" />
+            </svg>
+            Reportes de Mantenimiento
+          </button>
         </div>
 
         {/* Tab Content */}
@@ -213,15 +246,25 @@ export const MaintenancePage = () => {
         )}
 
         {activeTab === 'history' && (
-          <MaintenanceHistoryTable
-            services={services}
-            loading={servicesLoading}
-            totalCount={servicesPagination?.total || 0}
+          <MaintenanceServicesHistory
+            types={types}
+            technicians={technicians}
+            refreshKey={refreshKey}
+            openServiceId={openServiceId}
+            onOpenServiceHandled={handleOpenServiceHandled}
           />
         )}
 
+        {activeTab === 'calendar' && (
+          <MaintenanceCalendar types={types} technicians={technicians} refreshKey={refreshKey} />
+        )}
+
+        {activeTab === 'reports' && (
+          <MaintenanceReports types={types} technicians={technicians} refreshKey={refreshKey} />
+        )}
+
         {/* Pagination */}
-        {!currentLoading && currentData.length > 0 && (
+        {activeTab === 'requests' && !currentLoading && currentData.length > 0 && (
           <div className="maintenance-pagination">
             <div className="maintenance-pagination-info">
               Mostrando <strong>{(currentPagination.page - 1) * currentPagination.limit + 1}</strong> a{' '}

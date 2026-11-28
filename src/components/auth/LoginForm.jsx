@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
+import { DevQuickLogin } from './DevQuickLogin';
 import '../../styles/components/login.css';
 
 export const LoginForm = ({ onSubmit, loading, error }) => {
@@ -20,6 +21,11 @@ export const LoginForm = ({ onSubmit, loading, error }) => {
   const handleSubmit = (e) => {
     e.preventDefault();
     onSubmit(formData);
+  };
+
+  const handleQuickLogin = (credentials) => {
+    setFormData(credentials);
+    onSubmit(credentials);
   };
 
   return (
@@ -75,6 +81,9 @@ export const LoginForm = ({ onSubmit, loading, error }) => {
         </Button>
       </div>
 
+      {import.meta.env.DEV && (
+        <DevQuickLogin onSelect={handleQuickLogin} disabled={loading} />
+      )}
     </form>
   );
 };

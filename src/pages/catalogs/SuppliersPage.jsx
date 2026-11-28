@@ -1,9 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useSupplierApi } from '../../hooks/useApi/useSupplierApi';
 import { useDebounce } from '../../hooks/useDebounce';
 import { TablaProveedores } from '../../components/suppliers/TablaProveedores';
 import { ModalProveedor } from '../../components/suppliers/ModalProveedor';
 import { ENTITY_STATUS_OPTIONS } from '../../utils/constants';
+import { purchaseService } from '../../services/purchaseService';
+import { useAuth } from '../../features/auth/useAuth';
 import '../../styles/components/catalogs.css';
 
 export const SuppliersPage = () => {
@@ -26,6 +29,24 @@ export const SuppliersPage = () => {
     status: ''
   });
   const [currentPage, setCurrentPage] = useState(1);
+  const navigate = useNavigate();
+  const { getUserRole } = useAuth();
+  const isGerente = getUserRole() === 'GERENTE';
+  // Deuda por proveedor: sale del módulo de compras (cuentas por pagar)
+  const [payablesBySupplier, setPayablesBySupplier] = useState({});
+
+  const loadPayables = useCallback(() => {
+    if (!isGerente) return;
+    purchaseService.getPayables()
+      .then(res => {
+        const map = {};
+        (res.data?.suppliers || []).forEach(s => { map[s.supplier_id] = s; });
+        setPayablesBySupplier(map);
+      })
+      .catch(() => setPayablesBySupplier({}));
+  }, [isGerente]);
+
+  useEffect(() => { loadPayables(); }, [loadPayables]);
 
   const debouncedSearch = useDebounce(filters.search, 300);
   const isFirstRender = useRef(true);
@@ -221,6 +242,8 @@ export const SuppliersPage = () => {
         onEdit={handleOpenModal}
         onDelete={handleDelete}
         loading={loading}
+        payables={isGerente ? payablesBySupplier : null}
+        onViewPurchases={isGerente ? (supplier) => navigate(`/purchases?tab=historial&supplier_id=${supplier.id}`) : null}
       />
 
       {renderPagination()}

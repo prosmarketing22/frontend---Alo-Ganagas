@@ -3,6 +3,7 @@ import { useCashRegisterApi } from '../../hooks/useApi/useCashRegisterApi';
 import { useCollaboratorApi } from '../../hooks/useApi/useCollaboratorApi';
 import CashRegisterOpenModal from '../../components/cash-register/CashRegisterOpenModal';
 import CashRegisterDetailModal from '../../components/cash-register/CashRegisterDetailModal';
+import { DateRangePicker } from '../../components/common/DateRangePicker';
 import './CashRegistersPage.css';
 
 const STATUS_LABELS = {
@@ -158,13 +159,19 @@ export const CashRegistersPage = () => {
             </div>
           ) : (
             <div className="cash-registers-page__pending-list">
-              {pendingApproval.map(register => (
+              {pendingApproval.map(register => {
+                const difference = parseFloat(register.total_difference || 0);
+                const hasDifference = Math.abs(difference) >= 0.01;
+                return (
                 <div key={register.id} className="cash-registers-page__pending-card">
                   <div className="cash-registers-page__pending-info">
                     <strong>{register.register_number}</strong>
                     <span>{register.user_name}</span>
                     <span className="cash-registers-page__pending-date">
-                      {new Date(register.close_time).toLocaleString('es-PE')}
+                      Cerrada: {register.close_time ? new Date(register.close_time).toLocaleString('es-PE') : '-'}
+                    </span>
+                    <span className={`cash-registers-page__status cash-registers-page__status--${hasDifference ? 'orange' : 'blue'}`}>
+                      {hasDifference ? 'Con diferencia' : 'Cuadrada'}
                     </span>
                   </div>
                   <div className="cash-registers-page__pending-amounts">
@@ -177,14 +184,16 @@ export const CashRegistersPage = () => {
                       <span>S/ {parseFloat(register.total_actual || 0).toFixed(2)}</span>
                     </div>
                     <div className={`cash-registers-page__diff ${
-                      parseFloat(register.total_difference) > 0
-                        ? 'cash-registers-page__diff--negative'
-                        : 'cash-registers-page__diff--positive'
+                      !hasDifference
+                        ? ''
+                        : difference > 0
+                          ? 'cash-registers-page__diff--negative'
+                          : 'cash-registers-page__diff--positive'
                     }`}>
                       <span className="cash-registers-page__label">Diferencia:</span>
                       <span>
-                        {parseFloat(register.total_difference) > 0 ? '-' : '+'}
-                        S/ {Math.abs(parseFloat(register.total_difference || 0)).toFixed(2)}
+                        {hasDifference ? (difference > 0 ? '- ' : '+ ') : ''}
+                        S/ {Math.abs(difference).toFixed(2)}
                       </span>
                     </div>
                   </div>
@@ -197,7 +206,8 @@ export const CashRegistersPage = () => {
                     </button>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </div>
@@ -228,19 +238,16 @@ export const CashRegistersPage = () => {
               ))}
             </select>
 
-            <input
-              type="date"
-              value={filters.date_from}
-              onChange={(e) => handleFilterChange('date_from', e.target.value)}
-              placeholder="Desde"
-            />
-
-            <input
-              type="date"
-              value={filters.date_to}
-              onChange={(e) => handleFilterChange('date_to', e.target.value)}
-              placeholder="Hasta"
-            />
+            <div className="cash-registers-page__date-range">
+              <DateRangePicker
+                startDate={filters.date_from}
+                endDate={filters.date_to}
+                onChange={({ startDate, endDate }) =>
+                  setFilters(prev => ({ ...prev, date_from: startDate, date_to: endDate, page: 1 }))
+                }
+                placeholder="Desde – Hasta"
+              />
+            </div>
 
             <input
               type="text"

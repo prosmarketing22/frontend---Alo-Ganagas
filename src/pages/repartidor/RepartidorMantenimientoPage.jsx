@@ -1,7 +1,18 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRepartidorApi } from '../../hooks/useApi/useRepartidorApi';
+import { CustomerAddress } from '../../components/common/CustomerIdentity';
 import './RepartidorMantenimientoPage.css';
+
+// Filtros por grupo de estado. El backend guarda "COMPLETADO" al cerrar un servicio y
+// "PROGRAMADA" al programarlo; se aceptan ambas variantes de cada estado.
+const STATUS_GROUPS = {
+  PROGRAMADA: { label: 'programados', statuses: ['PROGRAMADA', 'PROGRAMADO', 'PENDIENTE'] },
+  EN_PROCESO: { label: 'en proceso', statuses: ['EN_PROCESO'] },
+  COMPLETADA: { label: 'completados', statuses: ['COMPLETADA', 'COMPLETADO'] }
+};
+
+const inGroup = (schedule, group) => STATUS_GROUPS[group]?.statuses.includes(schedule.schedule_status);
 
 export const RepartidorMantenimientoPage = () => {
   const navigate = useNavigate();
@@ -12,26 +23,11 @@ export const RepartidorMantenimientoPage = () => {
     fetchMySchedules,
     fetchAvailableSchedules,
     selfAssignSchedule,
-    startService,
-    completeService
+    startService
   } = useRepartidorApi();
   const [filter, setFilter] = useState('all');
-  const [selectedSchedule, setSelectedSchedule] = useState(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [availableExpanded, setAvailableExpanded] = useState(true);
   const [assigningScheduleId, setAssigningScheduleId] = useState(null);
-
-  // Estado del formulario de completación
-  const [serviceForm, setServiceForm] = useState({
-    result: 'OK',
-    findings: '',
-    actions_taken: '',
-    recommendations: '',
-    follow_up_required: false,
-    follow_up_notes: '',
-    next_maintenance_date: ''
-  });
 
   useEffect(() => {
     loadSchedules();
@@ -84,62 +80,10 @@ export const RepartidorMantenimientoPage = () => {
     }
   };
 
-  const handleOpenCompleteModal = (schedule) => {
-    setSelectedSchedule(schedule);
-    setServiceForm({
-      result: 'OK',
-      findings: '',
-      actions_taken: '',
-      recommendations: '',
-      follow_up_required: false,
-      follow_up_notes: '',
-      next_maintenance_date: ''
-    });
-    setIsModalOpen(true);
-  };
-
-  const handleFormChange = (field, value) => {
-    setServiceForm(prev => ({ ...prev, [field]: value }));
-  };
-
-  const handleSubmitService = async (e) => {
-    e.preventDefault();
-    if (!selectedSchedule || isSubmitting) return;
-
-    // Validación básica
-    if (!serviceForm.actions_taken.trim()) {
-      alert('Por favor describe las acciones realizadas');
-      return;
-    }
-
-    setIsSubmitting(true);
-    try {
-      await completeService(selectedSchedule.id, {
-        scheduleId: selectedSchedule.id,
-        result: serviceForm.result,
-        findings: serviceForm.findings,
-        actions_taken: serviceForm.actions_taken,
-        recommendations: serviceForm.recommendations,
-        follow_up_required: serviceForm.follow_up_required,
-        follow_up_notes: serviceForm.follow_up_notes,
-        next_maintenance_date: serviceForm.next_maintenance_date || null
-      });
-
-      await loadSchedules();
-      alert('Mantenimiento completado exitosamente');
-      setIsModalOpen(false);
-      setSelectedSchedule(null);
-    } catch (error) {
-      console.error('Error completing service:', error);
-      alert('Error al completar servicio: ' + error.message);
-    } finally {
-      setIsSubmitting(false);
-    }
-  };
-
   const filteredSchedules = filter === 'all'
     ? mySchedules
-    : mySchedules.filter((s) => s.schedule_status === filter);
+    : mySchedules.filter((s) => inGroup(s, filter));
+  const countOf = (group) => mySchedules.filter((s) => inGroup(s, group)).length;
 
   const getTypeIcon = (type) => {
     const normalizedType = type?.toLowerCase() || '';
@@ -279,7 +223,7 @@ export const RepartidorMantenimientoPage = () => {
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 10h16M4 14h16M4 18h16" />
               </svg>
-              Todos
+              Todos ({mySchedules.length})
             </button>
             <button
               onClick={() => setFilter('PROGRAMADA')}
@@ -288,7 +232,7 @@ export const RepartidorMantenimientoPage = () => {
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
               </svg>
-              Programados
+              Programados ({countOf('PROGRAMADA')})
             </button>
             <button
               onClick={() => setFilter('EN_PROCESO')}
@@ -297,7 +241,7 @@ export const RepartidorMantenimientoPage = () => {
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
               </svg>
-              En Proceso
+              En Proceso ({countOf('EN_PROCESO')})
             </button>
             <button
               onClick={() => setFilter('COMPLETADA')}
@@ -306,7 +250,7 @@ export const RepartidorMantenimientoPage = () => {
               <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
               </svg>
-              Completados
+              Completados ({countOf('COMPLETADA')})
             </button>
           </div>
         </div>
@@ -355,6 +299,7 @@ export const RepartidorMantenimientoPage = () => {
                           <p className="available-schedule-card__type-name">
                             {schedule.service_type || 'Mantenimiento General'}
                           </p>
+                          <CustomerAddress address={schedule.address} size="lg" clamp={false} className="mantenimiento-page__address" />
                           <p className="available-schedule-card__customer-name">
                             {schedule.customer_name || 'Cliente'}
                           </p>
@@ -379,19 +324,6 @@ export const RepartidorMantenimientoPage = () => {
                           <span className="available-schedule-card__detail-text">
                             {formatTime(schedule.scheduled_time_from)}
                             {schedule.scheduled_time_to && ` - ${formatTime(schedule.scheduled_time_to)}`}
-                          </span>
-                        </div>
-                      )}
-                      {schedule.address && (
-                        <div className="available-schedule-card__detail">
-                          <span className="available-schedule-card__detail-icon">
-                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                            </svg>
-                          </span>
-                          <span className="available-schedule-card__detail-text">
-                            {schedule.address}
                           </span>
                         </div>
                       )}
@@ -450,11 +382,13 @@ export const RepartidorMantenimientoPage = () => {
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
               </svg>
             </div>
-            <h2 className="mantenimiento-page__empty-title">No tienes mantenimientos asignados</h2>
+            <h2 className="mantenimiento-page__empty-title">
+              {filter === 'all' ? 'No tienes mantenimientos asignados' : `No tienes mantenimientos ${STATUS_GROUPS[filter].label}`}
+            </h2>
             <p className="mantenimiento-page__empty-text">
               {filter === 'all'
                 ? 'Toma un mantenimiento disponible de la sección superior'
-                : `No hay servicios con estado: ${filter.replace('_', ' ')}`}
+                : 'Prueba con otro filtro o revisa "Todos".'}
             </p>
           </div>
         ) : (
@@ -475,6 +409,7 @@ export const RepartidorMantenimientoPage = () => {
                         <p className="maintenance-card__type-name">
                           {schedule.service_type || 'Mantenimiento General'}
                         </p>
+                        <CustomerAddress address={schedule.address} size="lg" clamp={false} className="mantenimiento-page__address" />
                         <p className="maintenance-card__customer-name">
                           {schedule.customer_name || 'Cliente'}
                         </p>
@@ -494,19 +429,6 @@ export const RepartidorMantenimientoPage = () => {
                         <span className="maintenance-card__detail-text">
                           {formatTime(schedule.scheduled_time_from)}
                           {schedule.scheduled_time_to && ` - ${formatTime(schedule.scheduled_time_to)}`}
-                        </span>
-                      </div>
-                    )}
-                    {schedule.address && (
-                      <div className="maintenance-card__detail">
-                        <span className="maintenance-card__detail-icon">
-                          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                          </svg>
-                        </span>
-                        <span className="maintenance-card__detail-text">
-                          {schedule.address}
                         </span>
                       </div>
                     )}
@@ -569,7 +491,7 @@ export const RepartidorMantenimientoPage = () => {
                       )}
                       {isInProgress(schedule.schedule_status) && (
                         <button
-                          onClick={() => handleOpenCompleteModal(schedule)}
+                          onClick={() => navigate(`/repartidor/mantenimiento/${schedule.id}/servicio`)}
                           className="maintenance-card__action-btn maintenance-card__action-btn--complete"
                         >
                           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -586,209 +508,6 @@ export const RepartidorMantenimientoPage = () => {
           </>
         )}
       </div>
-
-      {/* Modal de Completar Servicio */}
-      {isModalOpen && selectedSchedule && (
-        <div className="service-modal__overlay" onClick={() => !isSubmitting && setIsModalOpen(false)}>
-          <div className="service-modal service-modal--large" onClick={(e) => e.stopPropagation()}>
-            <div className="service-modal__header">
-              <h2 className="service-modal__title">
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
-                </svg>
-                Completar Mantenimiento
-              </h2>
-              <button
-                onClick={() => !isSubmitting && setIsModalOpen(false)}
-                className="service-modal__close-btn"
-                disabled={isSubmitting}
-              >
-                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                </svg>
-              </button>
-            </div>
-
-            <form onSubmit={handleSubmitService} className="service-modal__body">
-              {/* Info del cliente */}
-              <div className="service-modal__customer-info">
-                <p className="service-modal__customer-name">
-                  {selectedSchedule.customer_name || 'Cliente'}
-                </p>
-                <p className="service-modal__customer-detail">
-                  {selectedSchedule.address || 'Sin direccion'}
-                </p>
-                <div className="service-modal__service-type">
-                  <p className="service-modal__service-type-label">Tipo de servicio</p>
-                  <p className="service-modal__service-type-value">
-                    {selectedSchedule.service_type || 'Mantenimiento General'}
-                  </p>
-                </div>
-              </div>
-
-              {/* Resultado del servicio */}
-              <div className="service-modal__section">
-                <label className="service-modal__label">
-                  Resultado del servicio <span className="service-modal__label-required">*</span>
-                </label>
-                <div className="service-modal__radio-group">
-                  <label className={`service-modal__radio-option ${serviceForm.result === 'OK' ? 'service-modal__radio-option--selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="result"
-                      value="OK"
-                      checked={serviceForm.result === 'OK'}
-                      onChange={(e) => handleFormChange('result', e.target.value)}
-                    />
-                    <span className="service-modal__radio-icon service-modal__radio-icon--ok">
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                    </span>
-                    <span>Todo OK</span>
-                  </label>
-                  <label className={`service-modal__radio-option ${serviceForm.result === 'CON_DEFECTO' ? 'service-modal__radio-option--selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="result"
-                      value="CON_DEFECTO"
-                      checked={serviceForm.result === 'CON_DEFECTO'}
-                      onChange={(e) => handleFormChange('result', e.target.value)}
-                    />
-                    <span className="service-modal__radio-icon service-modal__radio-icon--warning">
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-                      </svg>
-                    </span>
-                    <span>Con defectos</span>
-                  </label>
-                  <label className={`service-modal__radio-option ${serviceForm.result === 'INOPERATIVO' ? 'service-modal__radio-option--selected' : ''}`}>
-                    <input
-                      type="radio"
-                      name="result"
-                      value="INOPERATIVO"
-                      checked={serviceForm.result === 'INOPERATIVO'}
-                      onChange={(e) => handleFormChange('result', e.target.value)}
-                    />
-                    <span className="service-modal__radio-icon service-modal__radio-icon--error">
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                      </svg>
-                    </span>
-                    <span>Inoperativo</span>
-                  </label>
-                </div>
-              </div>
-
-              {/* Acciones realizadas */}
-              <div className="service-modal__section">
-                <label className="service-modal__label">
-                  Acciones realizadas <span className="service-modal__label-required">*</span>
-                </label>
-                <textarea
-                  value={serviceForm.actions_taken}
-                  onChange={(e) => handleFormChange('actions_taken', e.target.value)}
-                  placeholder="Describe el trabajo realizado..."
-                  className="service-modal__textarea"
-                  rows={3}
-                  required
-                />
-              </div>
-
-              {/* Hallazgos */}
-              <div className="service-modal__section">
-                <label className="service-modal__label">Hallazgos encontrados</label>
-                <textarea
-                  value={serviceForm.findings}
-                  onChange={(e) => handleFormChange('findings', e.target.value)}
-                  placeholder="Problemas o situaciones encontradas..."
-                  className="service-modal__textarea"
-                  rows={2}
-                />
-              </div>
-
-              {/* Recomendaciones */}
-              <div className="service-modal__section">
-                <label className="service-modal__label">Recomendaciones</label>
-                <textarea
-                  value={serviceForm.recommendations}
-                  onChange={(e) => handleFormChange('recommendations', e.target.value)}
-                  placeholder="Sugerencias para el cliente..."
-                  className="service-modal__textarea"
-                  rows={2}
-                />
-              </div>
-
-              {/* Seguimiento */}
-              <div className="service-modal__section">
-                <label className="service-modal__checkbox-label">
-                  <input
-                    type="checkbox"
-                    checked={serviceForm.follow_up_required}
-                    onChange={(e) => handleFormChange('follow_up_required', e.target.checked)}
-                  />
-                  <span>Requiere seguimiento</span>
-                </label>
-                {serviceForm.follow_up_required && (
-                  <textarea
-                    value={serviceForm.follow_up_notes}
-                    onChange={(e) => handleFormChange('follow_up_notes', e.target.value)}
-                    placeholder="Notas para el seguimiento..."
-                    className="service-modal__textarea service-modal__textarea--small"
-                    rows={2}
-                  />
-                )}
-              </div>
-
-              {/* Próxima fecha de servicio */}
-              <div className="service-modal__section">
-                <label className="service-modal__label">Proxima fecha de mantenimiento</label>
-                <input
-                  type="date"
-                  value={serviceForm.next_maintenance_date}
-                  onChange={(e) => handleFormChange('next_maintenance_date', e.target.value)}
-                  className="service-modal__input"
-                  min={new Date().toISOString().split('T')[0]}
-                />
-                <p className="service-modal__input-hint">
-                  Opcional. Programa el proximo mantenimiento si aplica.
-                </p>
-              </div>
-
-              {/* Botones */}
-              <div className="service-modal__actions">
-                <button
-                  type="button"
-                  onClick={() => setIsModalOpen(false)}
-                  className="service-modal__cancel-btn"
-                  disabled={isSubmitting}
-                >
-                  Cancelar
-                </button>
-                <button
-                  type="submit"
-                  className="service-modal__submit-btn"
-                  disabled={isSubmitting}
-                >
-                  {isSubmitting ? (
-                    <>
-                      <span className="service-modal__spinner"></span>
-                      Guardando...
-                    </>
-                  ) : (
-                    <>
-                      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                      </svg>
-                      Completar Mantenimiento
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
     </div>
   );
 };

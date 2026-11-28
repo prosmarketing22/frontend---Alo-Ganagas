@@ -201,6 +201,100 @@
   font-size: 16px;
 }
 
+.my-orders-page__item-value--scheduled {
+  color: #1d4fe8;
+}
+
+/* ===== Próximas entregas programadas ===== */
+.my-orders-page__upcoming {
+  margin-bottom: 22px;
+}
+
+.my-orders-page__upcoming-title {
+  margin: 0 0 10px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.my-orders-page__upcoming-list {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+}
+
+.my-orders-page__upcoming-list::-webkit-scrollbar {
+  display: none;
+}
+
+.my-orders-page__upcoming-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex: 0 0 auto;
+  min-width: 170px;
+  padding: 12px 16px;
+  border: none;
+  border-left: 4px solid #1d4fe8;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.my-orders-page__upcoming-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.16);
+}
+
+.my-orders-page__upcoming-day {
+  color: #1d4fe8;
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.my-orders-page__upcoming-time {
+  color: #0a0f45;
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.my-orders-page__upcoming-meta {
+  margin-top: 2px;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+/* Pedido programado dentro de la lista */
+.my-orders-page__item--scheduled {
+  border-top: 4px solid #1d4fe8;
+}
+
+.my-orders-page__item-ribbon {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: -4px 0 14px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: #e8efff;
+  color: #1d4fe8;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.my-orders-page__item-ribbon strong {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
 .my-orders-page__item-button {
   width: 100%;
   padding: 10px;

@@ -149,8 +149,11 @@ export const PortalLayout = ({ children }) => {
           <button
             className="portal-layout__toggle"
             onClick={() => setSidebarOpen(!sidebarOpen)}
+            aria-label={sidebarOpen ? 'Cerrar menú' : 'Abrir menú'}
           >
-            ☰
+            <svg className="portal-layout__toggle-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" aria-hidden="true">
+              <path d="M5 6.5h14M5 12h14M5 17.5h14" />
+            </svg>
           </button>
 
           <div className="portal-layout__header-right">

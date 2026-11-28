@@ -251,6 +251,34 @@
   color: white;
 }
 
+.portal-home__order-scheduled {
+  margin: -8px 0 16px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #2f5ffc;
+}
+
+/* Contacto (Llamar / WhatsApp) + banner "Programar pedido" */
+.portal-home__quick {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+@media (min-width: 1024px) {
+  .portal-home__quick {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    align-items: stretch;
+  }
+
+  .portal-home__quick .schedule-banner {
+    height: 100%;
+  }
+}
+
 /* Desktop actions: CTA + Maintenance */
 .portal-home__actions-desktop {
   display: flex;
@@ -290,33 +318,121 @@
    ======================================== */
 
 @media (max-width: 767px) {
+  /* Medidas del diseño 2.png (pantalla de 412 px) */
   .portal-home {
     max-width: 600px;
-    padding-bottom: 40px;
+    padding: 4px 4px 40px;
+    /* DM Sans en su variante óptica de tamaño grande (más compacta), como el diseño */
+    font-variation-settings: 'opsz' 32;
   }
 
   .portal-home__welcome {
-    margin-bottom: 24px;
+    margin-bottom: 1px;
+    padding: 0 5px;
   }
 
   .portal-home__greeting {
-    font-size: 28px;
-    font-weight: 800;
-    line-height: 1.2;
+    font-size: 22.5px;
+    font-weight: 700;
+    line-height: 1.18;
+    letter-spacing: -0.01em;
+    margin-bottom: 2px;
   }
 
   .portal-home__subtitle {
-    font-size: 15px;
-    color: rgba(255, 255, 255, 0.8);
+    font-size: 13.8px;
+    color: rgba(255, 255, 255, 0.96);
     font-weight: 400;
+    line-height: 1.3;
   }
 
   .portal-home__section {
+    margin-bottom: 14px;
+  }
+
+  .portal-home__section--wallet {
+    margin-bottom: 9px;
+  }
+
+  .portal-home__quick {
+    gap: 7px;
+    margin-bottom: 7px;
+  }
+
+  .portal-home__section--debt {
+    margin-bottom: 13px;
+  }
+
+  .portal-home__section--last-order {
     margin-bottom: 20px;
   }
 
+  .portal-home__section--last-order .portal-home__section-header {
+    gap: 15px;
+    margin-bottom: 9px;
+    padding-left: 5px;
+  }
+
+  .portal-home__section-svg {
+    width: 21px;
+    height: 21px;
+    color: #f7a21b;
+  }
+
   .portal-home__section-title {
-    font-size: 20px;
+    font-size: 15.2px;
+    font-weight: 500;
+    letter-spacing: -0.03em;
+  }
+
+  /* Último pedido: tarjeta compacta (toca para ver el detalle) */
+  .portal-home__last-order {
+    width: 100%;
+    padding: 0 17px;
+    background: #fbfcfe;
+    border: none;
+    border-radius: 11px;
+    box-shadow: 0 2px 8px rgba(10, 24, 110, 0.14);
+    cursor: pointer;
+    font-family: inherit;
+    text-align: left;
+    transition: transform 0.15s ease;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .portal-home__last-order:active {
+    transform: scale(0.985);
+  }
+
+  .portal-home__last-order-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 42px;
+  }
+
+  .portal-home__last-order-number {
+    font-size: 15.2px;
+    font-weight: 700;
+    color: #0a0f40;
+    letter-spacing: -0.03em;
+  }
+
+  .portal-home__last-order-date {
+    font-size: 13.1px;
+    letter-spacing: -0.03em;
+    color: #9194a2;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .portal-home__last-order-scheduled {
+    display: block;
+    margin-top: -5px;
+    padding-bottom: 10px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #2f5ffc;
   }
 
   .portal-home__order-card {
@@ -488,22 +604,6 @@
    ======================================== */
 
 @media (max-width: 479px) {
-  .portal-home__welcome {
-    margin-bottom: 20px;
-  }
-
-  .portal-home__greeting {
-    font-size: 24px;
-  }
-
-  .portal-home__subtitle {
-    font-size: 14px;
-  }
-
-  .portal-home__section {
-    margin-bottom: 16px;
-  }
-
   .portal-home__actions-mobile {
     gap: 10px;
     margin-bottom: 16px;
@@ -535,10 +635,6 @@
 
   .portal-home__invite-label {
     font-size: 15px;
-  }
-
-  .portal-home__section-title {
-    font-size: 18px;
   }
 
   .portal-home__order-card {

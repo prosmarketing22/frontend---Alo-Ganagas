@@ -1,9 +1,13 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { useOrderApi } from '../../hooks/useApi/useOrderApi';
 import { useSocket } from '../../features/socket/SocketContext';
 import { useDebounce } from '../../hooks/useDebounce';
-import { OrdersTable } from '../../components/orders/OrdersTable';
+import { OrdersTable, isScheduledOrderLate } from '../../components/orders/OrdersTable';
+import { OrdersCalendar } from '../../components/orders/OrdersCalendar';
+import { useAuth } from '../../features/auth';
+import orderService from '../../services/orderService';
+import { describeScheduledAt, formatDateLong, relativeDayLabel } from '../../utils/businessHours';
 import { OrderFormV2 } from '../../components/orders/OrderFormV2';
 import { OrderDetail } from '../../components/orders/OrderDetail';
 import { AssignDelivererModal } from '../../components/orders/AssignDelivererModal';
@@ -20,6 +24,89 @@ const STATUS_OPTIONS = [
   { value: 'ENTREGADO', label: 'Entregados' },
   { value: 'CANCELADO', label: 'Cancelados' }
 ];
+
+const SCHEDULE_TYPE_OPTIONS = [
+  { value: '', label: 'Inmediatos y programados' },
+  { value: 'scheduled', label: 'Solo programados' },
+  { value: 'immediate', label: 'Solo inmediatos' }
+];
+
+// Agenda de despacho: qué sale hoy vs. qué está programado para otra fecha.
+// GERENTE/BASE ven el calendario; el repartidor, la lista de programados.
+const TAB_TODAY = { key: 'today', icon: '🚚', label: 'Para despachar hoy', shortLabel: 'Hoy', countKey: 'today' };
+const TAB_CALENDAR = { key: 'calendar', icon: '📅', label: 'Calendario', shortLabel: 'Calendario', countKey: 'upcoming' };
+const TAB_SCHEDULED = { key: 'scheduled', icon: '📅', label: 'Programados', shortLabel: 'Programados', countKey: 'upcoming' };
+const TAB_ALL = { key: 'all', icon: '📋', label: 'Todos los pedidos', shortLabel: 'Todos', countKey: null };
+const CALENDAR_ROLES = ['GERENTE', 'BASE'];
+
+// Límite alto en las pestañas de agenda: se muestran agrupadas, sin paginar
+const DISPATCH_LIMIT = 200;
+
+const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
+
+/**
+ * Pestaña "Para despachar hoy": atrasados, programados para hoy y lo antes posible.
+ */
+const groupTodayOrders = (orders, nowMs) => {
+  const late = [];
+  const scheduledToday = [];
+  const asap = [];
+  orders.forEach((order) => {
+    if (!order.scheduled_at) asap.push(order);
+    else if (isScheduledOrderLate(order, nowMs)) late.push(order);
+    else scheduledToday.push(order);
+  });
+  return [
+    {
+      key: 'late',
+      icon: '⏰',
+      title: 'Atrasados',
+      hint: 'Programados cuya hora ya pasó y todavía no salen a reparto.',
+      orders: late
+    },
+    {
+      key: 'scheduled-today',
+      icon: '📅',
+      title: 'Programados para hoy',
+      hint: 'Entregar a la hora elegida por el cliente.',
+      orders: scheduledToday
+    },
+    {
+      key: 'asap',
+      icon: '⚡',
+      title: 'Lo antes posible',
+      hint: 'Pedidos inmediatos, del que más espera al más reciente.',
+      orders: asap
+    }
+  ].filter((group) => group.orders.length > 0);
+};
+
+/**
+ * Pestaña "Programados": un grupo por fecha de entrega (hora de Lima).
+ */
+const groupScheduledByDate = (orders, nowMs) => {
+  const groups = [];
+  const byDate = new Map();
+  orders.forEach((order) => {
+    const scheduled = describeScheduledAt(order.scheduled_at, nowMs);
+    if (!scheduled) return;
+    if (!byDate.has(scheduled.dateStr)) {
+      const relative = relativeDayLabel(scheduled.dateStr, nowMs);
+      const group = {
+        key: scheduled.dateStr,
+        icon: '📅',
+        title: relative
+          ? `${relative} · ${capitalize(formatDateLong(scheduled.dateStr))}`
+          : capitalize(formatDateLong(scheduled.dateStr)),
+        orders: []
+      };
+      byDate.set(scheduled.dateStr, group);
+      groups.push(group);
+    }
+    byDate.get(scheduled.dateStr).orders.push(order);
+  });
+  return groups;
+};
 
 export const OrdersPage = () => {
   const { id: orderId } = useParams();
@@ -48,10 +135,22 @@ export const OrdersPage = () => {
 
   const [view, setView] = useState('list'); // list, create, detail
   const [filters, setFilters] = useState({
+    tab: 'today', // today | scheduled | all
     order_status: '',
+    schedule_type: '',
     search: '',
     page: 1
   });
+  const [dispatchCounts, setDispatchCounts] = useState(null);
+  // Re-render cada minuto para que "Atrasado" se actualice sin recargar
+  const [, setClockTick] = useState(0);
+  // Se incrementa tras cada cambio para que el calendario recargue
+  const [calendarRefresh, setCalendarRefresh] = useState(0);
+
+  const { getUserRole } = useAuth();
+  const canUseCalendar = CALENDAR_ROLES.includes(getUserRole());
+  const tabs = [TAB_TODAY, canUseCalendar ? TAB_CALENDAR : TAB_SCHEDULED, TAB_ALL];
+  const upcomingTabKey = canUseCalendar ? 'calendar' : 'scheduled';
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [orderToAssign, setOrderToAssign] = useState(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
@@ -80,22 +179,53 @@ export const OrdersPage = () => {
 
   const debouncedSearch = useDebounce(filters.search, 400);
 
-  useEffect(() => {
+  const loadDispatchCounts = async () => {
+    try {
+      const result = await orderService.getDispatchCounts();
+      if (result?.success) setDispatchCounts(result.data);
+    } catch (error) {
+      console.error('Error cargando agenda de despacho:', error);
+    }
+  };
+
+  const refreshCounts = () => {
     fetchStatusCounts();
+    loadDispatchCounts();
+    setCalendarRefresh((n) => n + 1);
+  };
+
+  useEffect(() => {
+    refreshCounts();
     fetchDeliverers();
+    const clock = setInterval(() => setClockTick((tick) => tick + 1), 60000);
+    return () => clearInterval(clock);
   }, []);
 
   useEffect(() => {
     loadOrders();
-  }, [filters.order_status, filters.page, debouncedSearch]);
+  }, [filters.tab, filters.order_status, filters.schedule_type, filters.page, debouncedSearch]);
+
+  const loadOrders = async () => {
+    const { tab, order_status, schedule_type, page } = filters;
+    if (tab === 'calendar') return; // el calendario carga sus propios datos
+    const params = tab === 'all'
+      ? { order_status, schedule_type, search: debouncedSearch, page, limit: 10 }
+      : { dispatch: tab, search: debouncedSearch, page: 1, limit: DISPATCH_LIMIT };
+    await fetchOrders(params);
+  };
+
+  // El listener del socket se registra una vez: usar siempre la versión más
+  // reciente de loadOrders (con la pestaña y filtros actuales).
+  const loadOrdersRef = useRef(loadOrders);
+  loadOrdersRef.current = loadOrders;
 
   // Escuchar nuevos pedidos en tiempo real para auto-refrescar
   useEffect(() => {
     if (!socket) return;
 
     const handleNewOrder = () => {
-      loadOrders();
-      fetchStatusCounts();
+      loadOrdersRef.current();
+      refreshCounts();
     };
 
     socket.on('new_order_alert', handleNewOrder);
@@ -105,11 +235,8 @@ export const OrdersPage = () => {
     };
   }, [socket]);
 
-  const loadOrders = async () => {
-    await fetchOrders({
-      ...filters,
-      limit: 10
-    });
+  const handleTabChange = (tab) => {
+    setFilters((prev) => ({ ...prev, tab, page: 1 }));
   };
 
   const handleCreateOrder = async (orderData) => {
@@ -117,7 +244,7 @@ export const OrdersPage = () => {
       await createOrder(orderData);
       setView('list');
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       alert('Pedido creado exitosamente');
     } catch (error) {
       alert('Error al crear pedido: ' + error.message);
@@ -134,7 +261,7 @@ export const OrdersPage = () => {
     try {
       await confirmOrder(order.id);
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       if (view === 'detail') {
         await fetchOrderById(order.id);
       }
@@ -154,7 +281,7 @@ export const OrdersPage = () => {
       setShowAssignModal(false);
       setOrderToAssign(null);
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       if (view === 'detail') {
         await fetchOrderById(orderId);
       }
@@ -181,7 +308,7 @@ export const OrdersPage = () => {
       try {
         await markInTransit(order.id);
         loadOrders();
-        fetchStatusCounts();
+        refreshCounts();
         if (view === 'detail') {
           await fetchOrderById(order.id);
         }
@@ -198,7 +325,7 @@ export const OrdersPage = () => {
       setShowWarehouseModal(false);
       setOrderForWarehouse(null);
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       if (view === 'detail') {
         await fetchOrderById(orderId);
       }
@@ -226,7 +353,7 @@ export const OrdersPage = () => {
       setShowDeliveryModal(false);
       setOrderToDeliver(null);
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       if (view === 'detail') {
         await fetchOrderById(orderToDeliver.id);
       }
@@ -245,7 +372,7 @@ export const OrdersPage = () => {
     try {
       await cancelOrder(order.id, reason);
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       if (view === 'detail') {
         await fetchOrderById(order.id);
       }
@@ -260,7 +387,7 @@ export const OrdersPage = () => {
     try {
       const result = await deleteOrder(order.id);
       loadOrders();
-      fetchStatusCounts();
+      refreshCounts();
       if (view === 'detail') {
         setView('list');
       }
@@ -296,6 +423,139 @@ export const OrdersPage = () => {
     );
   };
 
+  const tableActions = {
+    onView: handleViewOrder,
+    onConfirm: handleConfirmOrder,
+    onAssign: handleOpenAssignModal,
+    onInTransit: handleMarkInTransit,
+    onDeliver: handleDeliverOrder,
+    onCancel: handleCancelOrder,
+    onDelete: handleDeleteOrder
+  };
+
+  const renderTabs = () => (
+    <div className="orders-page__tabs" role="tablist" aria-label="Agenda de pedidos">
+      {tabs.map((tab) => {
+        const active = filters.tab === tab.key;
+        const count = tab.countKey && dispatchCounts ? dispatchCounts[tab.countKey] : null;
+        return (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            aria-label={count !== null && count !== undefined ? `${tab.label} (${count})` : tab.label}
+            className={`orders-page__tab${active ? ' orders-page__tab--active' : ''}`}
+            onClick={() => handleTabChange(tab.key)}
+          >
+            <span className="orders-page__tab-icon" aria-hidden="true">{tab.icon}</span>
+            <span className="orders-page__tab-label">{tab.label}</span>
+            <span className="orders-page__tab-label orders-page__tab-label--short" aria-hidden="true">{tab.shortLabel}</span>
+            {count !== null && count !== undefined && (
+              <span className="orders-page__tab-count">{count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+
+  // Resumen de la pestaña "Para despachar hoy" (pedidos abiertos)
+  const renderTodayStats = () => {
+    if (!dispatchCounts) return null;
+    const stats = [
+      { key: 'overdue', icon: '⏰', label: 'Atrasados', value: dispatchCounts.overdue, modifier: 'late' },
+      { key: 'scheduled_today', icon: '📅', label: 'Programados para hoy', value: dispatchCounts.scheduled_today, modifier: 'scheduled' },
+      { key: 'immediate', icon: '⚡', label: 'Lo antes posible', value: dispatchCounts.immediate, modifier: 'asap' },
+      { key: 'upcoming', icon: '🗓️', label: 'Programados próximos días', value: dispatchCounts.upcoming, modifier: 'upcoming', tab: upcomingTabKey }
+    ];
+    return (
+      <div className="orders-page__stats">
+        {stats.map((stat) => {
+          const content = (
+            <>
+              <span className="orders-page__stat-icon" aria-hidden="true">{stat.icon}</span>
+              <span className="orders-page__stat-value">{stat.value || 0}</span>
+              <span className="orders-page__stat-label">{stat.label}</span>
+            </>
+          );
+          return stat.tab ? (
+            <button
+              key={stat.key}
+              type="button"
+              className={`orders-page__stat orders-page__stat--${stat.modifier} orders-page__stat--link`}
+              onClick={() => handleTabChange(stat.tab)}
+            >
+              {content}
+            </button>
+          ) : (
+            <div key={stat.key} className={`orders-page__stat orders-page__stat--${stat.modifier}`}>
+              {content}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderDispatchGroups = () => {
+    if (loading) {
+      return <div className="orders-page__groups-loading">Cargando pedidos...</div>;
+    }
+
+    const nowMs = Date.now();
+    const groups = filters.tab === 'today'
+      ? groupTodayOrders(orders, nowMs)
+      : groupScheduledByDate(orders, nowMs);
+
+    if (groups.length === 0) {
+      return (
+        <div className="orders-page__groups-empty">
+          <span className="orders-page__groups-empty-icon" aria-hidden="true">
+            {filters.tab === 'today' ? '✅' : '🗓️'}
+          </span>
+          <p>
+            {debouncedSearch
+              ? 'Ningún pedido coincide con la búsqueda.'
+              : filters.tab === 'today'
+                ? 'No hay pedidos pendientes de despacho para hoy.'
+                : 'No hay pedidos programados para los próximos días.'}
+          </p>
+        </div>
+      );
+    }
+
+    const hiddenCount = (pagination?.total || 0) - orders.length;
+
+    return (
+      <div className="orders-page__groups">
+        {groups.map((group) => (
+          <section key={group.key} className={`orders-page__group orders-page__group--${group.key}`}>
+            <header className="orders-page__group-header">
+              <h2 className="orders-page__group-title">
+                <span aria-hidden="true">{group.icon}</span> {group.title}
+                <span className="orders-page__group-count">
+                  {group.orders.length} {group.orders.length === 1 ? 'pedido' : 'pedidos'}
+                </span>
+              </h2>
+              {group.hint && <p className="orders-page__group-hint">{group.hint}</p>}
+            </header>
+            <OrdersTable
+              orders={group.orders}
+              dateMode="dispatch"
+              {...tableActions}
+            />
+          </section>
+        ))}
+        {hiddenCount > 0 && (
+          <p className="orders-page__groups-more">
+            Se muestran los primeros {orders.length} de {pagination.total} pedidos. Usa la búsqueda o la pestaña “Todos los pedidos” para ver el resto.
+          </p>
+        )}
+      </div>
+    );
+  };
+
   return (
     <div className="orders-page">
       <div className="orders-page__header">
@@ -320,41 +580,68 @@ export const OrdersPage = () => {
 
       {view === 'list' && (
         <>
-          {renderSummary()}
+          {renderTabs()}
 
-          <div className="orders-page__filters">
-            <select
-              value={filters.order_status}
-              onChange={(e) => setFilters(prev => ({ ...prev, order_status: e.target.value, page: 1 }))}
-              className="orders-page__filter-select"
-            >
-              {STATUS_OPTIONS.map(opt => (
-                <option key={opt.value} value={opt.value}>{opt.label}</option>
-              ))}
-            </select>
+          {filters.tab === 'all' && renderSummary()}
+          {filters.tab === 'today' && renderTodayStats()}
 
-            <input
-              type="text"
-              placeholder="Buscar por numero o cliente..."
-              value={filters.search}
-              onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value, page: 1 }))}
-              className="orders-page__filter-input"
+          {filters.tab === 'calendar' ? (
+            <OrdersCalendar
+              refreshKey={calendarRefresh}
+              onView={handleViewOrder}
+              onAssign={handleOpenAssignModal}
             />
-          </div>
+          ) : (
+            <>
+            <div className="orders-page__filters">
+              {filters.tab === 'all' && (
+                <>
+                  <select
+                    value={filters.order_status}
+                    onChange={(e) => setFilters(prev => ({ ...prev, order_status: e.target.value, page: 1 }))}
+                    className="orders-page__filter-select"
+                    aria-label="Estado del pedido"
+                  >
+                    {STATUS_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
 
-          <OrdersTable
-            orders={orders}
-            loading={loading}
-            pagination={pagination}
-            onView={handleViewOrder}
-            onConfirm={handleConfirmOrder}
-            onAssign={handleOpenAssignModal}
-            onInTransit={handleMarkInTransit}
-            onDeliver={handleDeliverOrder}
-            onCancel={handleCancelOrder}
-            onDelete={handleDeleteOrder}
-            onPageChange={handlePageChange}
-          />
+                  <select
+                    value={filters.schedule_type}
+                    onChange={(e) => setFilters(prev => ({ ...prev, schedule_type: e.target.value, page: 1 }))}
+                    className="orders-page__filter-select"
+                    aria-label="Tipo de pedido"
+                  >
+                    {SCHEDULE_TYPE_OPTIONS.map(opt => (
+                      <option key={opt.value} value={opt.value}>{opt.label}</option>
+                    ))}
+                  </select>
+                </>
+              )}
+
+              <input
+                type="text"
+                placeholder="Buscar por numero o cliente..."
+                value={filters.search}
+                onChange={(e) => setFilters(prev => ({ ...prev, search: e.target.value, page: 1 }))}
+                className="orders-page__filter-input"
+              />
+            </div>
+
+            {filters.tab === 'all' ? (
+              <OrdersTable
+                orders={orders}
+                loading={loading}
+                pagination={pagination}
+                {...tableActions}
+                onPageChange={handlePageChange}
+              />
+            ) : (
+              renderDispatchGroups()
+            )}
+            </>
+          )}
         </>
       )}
 

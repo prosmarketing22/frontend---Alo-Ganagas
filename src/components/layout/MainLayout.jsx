@@ -39,9 +39,17 @@ const gerenteMenuItems = [
   { path: '/collaborators', label: 'Colaboradores', icon: 'users' },
   { path: '/customers', label: 'Clientes', icon: 'customer' },
   { path: '/inventory', label: 'Inventario y Préstamos', icon: 'inventory' },
+  { path: '/purchases', label: 'Compras y Cuentas por Pagar', icon: 'purchases' },
   { path: '/orders', label: 'Pedidos', icon: 'orders' },
   { path: '/sales-history', label: 'Historial Ventas', icon: 'sales' },
-  { path: '/profit-reports', label: 'Reportes Utilidad', icon: 'profit' },
+  {
+    label: 'Reportes',
+    icon: 'profit',
+    children: [
+      { path: '/reports', label: 'Clientes y Negocio' },
+      { path: '/profit-reports', label: 'Utilidad' }
+    ]
+  },
   { path: '/customer-credits', label: 'Créditos Clientes', icon: 'credits' },
   { path: '/maintenance', label: 'Mantenimiento', icon: 'maintenance' },
   { path: '/ganagas', label: 'Mi GANAGAS', icon: 'ganagas' },
@@ -53,6 +61,9 @@ const gerenteMenuItems = [
     children: [
       { path: '/settings/configurations', label: 'General' },
       { path: '/settings/payment-methods', label: 'Métodos de Pago' },
+      { path: '/settings/customer-service', label: 'Horario y Atención' },
+      { path: '/settings/credit-risk', label: 'Riesgo de Cobranza' },
+      { path: '/settings/maintenance', label: 'Mantenimiento Técnico' },
       { path: '/settings/expense-categories', label: 'Categorías de Gastos' },
       { path: '/settings/legal', label: 'Políticas y Términos' }
     ]
@@ -66,7 +77,7 @@ const baseMenuItems = [
   { path: '/orders', label: 'Pedidos Vigentes', icon: 'orders' },
   { path: '/sales-history', label: 'Historial Ventas/Cobros', icon: 'sales' },
   { path: '/customer-credits', label: 'Créditos Clientes', icon: 'credits' },
-  { path: '/inventory', label: 'Préstamos Envases', icon: 'loans' },
+  { path: '/inventory', label: 'Inventario y Préstamos', icon: 'inventory' },
   { path: '/maintenance', label: 'Mantenimiento', icon: 'maintenance' },
   { path: '/cash-registers', label: 'Cajas', icon: 'cash' },
   { path: '/catalogs/warehouses', label: 'Almacenes', icon: 'warehouse' },
@@ -169,7 +180,9 @@ export const MainLayout = ({ children }) => {
     );
   };
 
-  const isActive = (path) => location.pathname === path;
+  // Activo en la ruta exacta y en sus subrutas de detalle (p. ej. /customers/15 → Clientes)
+  const isActive = (path) => location.pathname === path ||
+    (path === '/customers' && location.pathname.startsWith('/customers/'));
   const isParentActive = (children) => children?.some(child => location.pathname === child.path);
 
   // Obtener icono SVG segun tipo
@@ -210,6 +223,14 @@ export const MainLayout = ({ children }) => {
             <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
             <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
             <line x1="12" y1="22.08" x2="12" y2="12" />
+          </svg>
+        );
+      case 'purchases':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <circle cx="9" cy="20" r="1.5" />
+            <circle cx="18" cy="20" r="1.5" />
+            <path d="M2 3h3l2.6 11.2a1.6 1.6 0 0 0 1.6 1.3h8.7a1.6 1.6 0 0 0 1.6-1.2L22 7H6.2" />
           </svg>
         );
       case 'orders':

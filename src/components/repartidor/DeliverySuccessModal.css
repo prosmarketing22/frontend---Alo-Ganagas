@@ -1,0 +1,231 @@
+/* Pantalla "¡Entrega Confirmada!" (DeliverySuccessModal.jsx) */
+
+.ds-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(var(--sa-top, 0px) + 12px) 12px calc(var(--sa-bottom, 0px) + 12px);
+  background: rgba(15, 23, 42, 0.55);
+}
+
+.ds-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  max-height: calc(96 * var(--sa-vh, 1vh));
+  overflow-y: auto;
+  padding: 22px 18px 18px;
+  border-radius: 18px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.3);
+}
+
+.ds-check {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 62px;
+  height: 62px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  box-shadow: 0 8px 18px rgba(22, 163, 74, 0.35);
+}
+
+.ds-check svg { width: 34px; height: 34px; }
+
+.ds-title {
+  margin: 4px 0 0;
+  font-size: 1.4rem;
+  font-weight: 800;
+  text-align: center;
+  color: #0b2a66;
+}
+
+.ds-subtitle {
+  margin: 0 0 4px;
+  font-size: 0.9rem;
+  text-align: center;
+  color: #334155;
+}
+
+.ds-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.ds-summary div {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+}
+
+.ds-summary dt { color: #475569; }
+.ds-summary dd { margin: 0; color: #0f172a; overflow-wrap: anywhere; }
+.ds-strong { font-weight: 800; color: #0b2a66 !important; }
+.ds-amount { font-size: 1rem; }
+
+.ds-method {
+  display: inline-block;
+  padding: 3px 12px;
+  border-radius: 999px;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+
+.ds-products {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-products li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.ds-products__info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  font-size: 0.82rem;
+}
+
+.ds-products__info strong {
+  color: #0b2a66;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+}
+
+.ds-products__info span { color: #475569; }
+
+.ds-products__amount {
+  font-weight: 800;
+  color: #1d4ed8;
+  white-space: nowrap;
+}
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.ds-row span:nth-child(2) { flex: 1; }
+.ds-row strong { font-size: 1rem; color: #0f172a; }
+.ds-row__icon { color: #2563eb; font-size: 1.2rem; font-weight: 800; }
+
+.ds-voucher {
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #e2e8f0;
+}
+
+.ds-voucher__icon { font-size: 1.3rem; }
+
+.ds-voucher__body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.85rem;
+  color: #334155;
+}
+
+.ds-voucher__preview {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ds-voucher__preview img {
+  width: 64px;
+  height: 64px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid #e2e8f0;
+}
+
+.ds-voucher__ok {
+  padding: 3px 10px;
+  border-radius: 8px;
+  background: #dcfce7;
+  color: #15803d;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.ds-voucher__none { color: #64748b; font-size: 0.8rem; }
+
+.ds-thanks {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #ecfdf3;
+  border: 1px solid #bbf7d0;
+  color: #15803d;
+}
+
+.ds-thanks > span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 800;
+}
+
+.ds-thanks div {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.85rem;
+}
+
+.ds-accept {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 12px;
+  background: #1565e6;
+  color: #fff;
+  font-size: 1.05rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ds-accept:hover { background: #0f55c9; }

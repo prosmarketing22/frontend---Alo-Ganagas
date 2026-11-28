@@ -1,236 +1,278 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import * as XLSX from 'xlsx';
 import { useSalesHistoryApi } from '../../hooks/useApi/useSalesHistoryApi';
+import { useCustomerApi } from '../../hooks/useApi/useCustomerApi';
+import { productService } from '../../services/productService';
 import { SalesHistoryFilters } from '../../components/sales/SalesHistoryFilters';
+import { SalesCustomerSummary } from '../../components/sales/SalesCustomerSummary';
 import { SalesSummaryCard } from '../../components/sales/SalesSummaryCard';
 import { SalesHistoryTable } from '../../components/sales/SalesHistoryTable';
+import {
+  PageHeader,
+  AppliedFilters,
+  DataCard,
+  UiButton,
+  InfoBanner,
+  BrandSlogan,
+  TablePagination
+} from '../../components/ui';
+import { AlertToast } from '../../components/common/AlertToast';
+import { formatDate } from '../../utils/formatters';
+import { getOrderStatusConfig, getSaleTypeConfig, PAYMENT_STATUS_OPTIONS } from '../../utils/orderLabels';
 import '../../styles/components/salesHistory.css';
+
+const PAGE_SIZE = 10;
+
+const DEFAULT_FILTERS = {
+  customer_id: null,
+  product_ids: [],
+  start_date: '',
+  end_date: '',
+  status: '',
+  payment_status: '',
+  sale_type: ''
+};
+
+const EXPORT_COLUMN_WIDTHS = [
+  14, 17, 17, 26, 11, 12, 40, 18, 22, 10, 11, 14, 11, 13, 12, 12, 14, 30, 10, 20, 40
+].map(wch => ({ wch }));
+
+const sanitizeFileName = (text) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^\w-]+/g, '_');
 
 export const SalesHistoryPage = () => {
   const navigate = useNavigate();
-  const { data, summary, loading, pagination, fetchSales, fetchSummary, exportToExcel } = useSalesHistoryApi();
+  const {
+    data,
+    stats,
+    loading,
+    loadingStats,
+    pagination,
+    fetchSales,
+    fetchStats,
+    exportToExcel
+  } = useSalesHistoryApi();
+  const { getCustomerList } = useCustomerApi();
 
-  const [filters, setFilters] = useState({
-    search: '',
-    start_date: '',
-    end_date: '',
-    status: '',
-    payment_status: '',
-    page: 1,
-    limit: 10
-  });
-
+  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [clientes, setClientes] = useState([]);
+  const [productos, setProductos] = useState([]);
   const [exporting, setExporting] = useState(false);
-  const [searchTimeout, setSearchTimeout] = useState(null);
+  const [toast, setToast] = useState(null);
+  const filtersRef = useRef(filters);
+  filtersRef.current = filters;
 
-  // Cargar datos cuando cambien los filtros
+  // Catálogos de los combobox (incluye clientes y productos inactivos: es un historial)
   useEffect(() => {
-    // Debounce para el campo de búsqueda
-    if (searchTimeout) {
-      clearTimeout(searchTimeout);
+    getCustomerList({ include_inactive: true })
+      .then(list => setClientes(list || []))
+      .catch(() => setClientes([]));
+    productService.getAll({ limit: 1000 })
+      .then(response => setProductos(response.data || []))
+      .catch(() => setProductos([]));
+  }, [getCustomerList]);
+
+  const loadData = useCallback((currentFilters, page = 1) => {
+    const params = { ...currentFilters, page, limit: PAGE_SIZE };
+    fetchSales(params).catch(err => console.error('Error al cargar el historial de ventas:', err));
+    if (page === 1) {
+      fetchStats(currentFilters).catch(err => console.error('Error al cargar los totales del historial:', err));
     }
+  }, [fetchSales, fetchStats]);
 
-    const timeout = setTimeout(() => {
-      loadData();
-    }, 300);
-
-    setSearchTimeout(timeout);
-
-    return () => {
-      if (timeout) clearTimeout(timeout);
-    };
-  }, [filters.search, filters.start_date, filters.end_date, filters.status, filters.payment_status]);
-
-  // Cargar datos inicial
+  // Los filtros se aplican al instante (con un pequeño retardo para cambios seguidos)
+  const filtersKey = JSON.stringify(filters);
   useEffect(() => {
-    loadData();
-  }, []);
+    const timeout = setTimeout(() => loadData(filtersRef.current, 1), 250);
+    return () => clearTimeout(timeout);
+  }, [filtersKey, loadData]);
 
-  const loadData = async () => {
-    try {
-      await Promise.all([
-        fetchSales({ ...filters, page: 1 }),
-        fetchSummary({
-          start_date: filters.start_date,
-          end_date: filters.end_date
-        })
-      ]);
-    } catch (error) {
-      console.error('Error loading sales history:', error);
+  const handleReset = () => setFilters(DEFAULT_FILTERS);
+  const handleSearch = () => loadData(filters, 1);
+  const handlePageChange = (page) => {
+    fetchSales({ ...filters, page, limit: PAGE_SIZE })
+      .catch(err => console.error('Error al cambiar de página:', err));
+  };
+  const handleViewSale = (sale) => navigate(`/orders/${sale.id}`);
+
+  const selectedCustomer = useMemo(
+    () => clientes.find(c => c.id === filters.customer_id) || null,
+    [clientes, filters.customer_id]
+  );
+
+  const selectedProducts = useMemo(
+    () => filters.product_ids.map(id => productos.find(p => p.id === id)).filter(Boolean),
+    [productos, filters.product_ids]
+  );
+
+  // Texto del filtro de producto / tipo de venta para las tarjetas 4 y 5
+  const lineFilter = useMemo(() => {
+    const typeLabel = filters.sale_type ? getSaleTypeConfig(filters.sale_type).label : '';
+    if (selectedProducts.length > 0) {
+      const names = selectedProducts.map(p => p.name);
+      const productText = names.length === 1 ? names[0] : `${names.length} productos`;
+      return {
+        kind: 'product',
+        text: typeLabel ? `${productText} · ${typeLabel}` : productText,
+        title: [names.join(', '), typeLabel].filter(Boolean).join(' · ')
+      };
     }
-  };
+    if (typeLabel) {
+      return { kind: 'type', text: getSaleTypeConfig(filters.sale_type).description, title: typeLabel };
+    }
+    return { kind: 'product', text: '', title: '' };
+  }, [selectedProducts, filters.sale_type]);
 
-  const handleReset = () => {
-    const resetFilters = {
-      search: '',
-      start_date: '',
-      end_date: '',
-      status: '',
-      payment_status: '',
-      page: 1,
-      limit: 10
-    };
-    setFilters(resetFilters);
-    fetchSales(resetFilters);
-    fetchSummary({});
-  };
+  const hasLineFilter = Boolean(lineFilter.text);
+  const customerSummary = filters.customer_id && stats?.customer?.id === filters.customer_id ? stats.customer : null;
 
-  const handleViewSale = (sale) => {
-    navigate(`/orders/${sale.id}`);
-  };
+  // Chips de "Filtros aplicados"
+  const chips = useMemo(() => {
+    const list = [];
+    const remove = (patch) => () => setFilters(prev => ({ ...prev, ...patch }));
+
+    if (filters.customer_id) {
+      list.push({
+        key: 'customer',
+        label: `Cliente: ${selectedCustomer?.full_name || customerSummary?.full_name || filters.customer_id}`,
+        onRemove: remove({ customer_id: null })
+      });
+    }
+    selectedProducts.forEach(product => {
+      list.push({
+        key: `product-${product.id}`,
+        label: `Producto: ${product.name}`,
+        onRemove: () => setFilters(prev => ({
+          ...prev,
+          product_ids: prev.product_ids.filter(id => id !== product.id)
+        }))
+      });
+    });
+    if (filters.start_date || filters.end_date) {
+      const from = filters.start_date ? formatDate(filters.start_date) : '…';
+      const to = filters.end_date ? formatDate(filters.end_date) : '…';
+      list.push({ key: 'dates', label: `Fechas: ${from} – ${to}`, onRemove: remove({ start_date: '', end_date: '' }) });
+    }
+    if (filters.status) {
+      list.push({ key: 'status', label: `Estado: ${getOrderStatusConfig(filters.status).label}`, onRemove: remove({ status: '' }) });
+    }
+    if (filters.payment_status) {
+      const option = PAYMENT_STATUS_OPTIONS.find(o => o.value === filters.payment_status);
+      list.push({ key: 'payment', label: `Pago: ${option?.label || filters.payment_status}`, onRemove: remove({ payment_status: '' }) });
+    }
+    if (filters.sale_type) {
+      list.push({ key: 'type', label: `Tipo: ${getSaleTypeConfig(filters.sale_type).label}`, onRemove: remove({ sale_type: '' }) });
+    }
+    return list;
+  }, [filters, selectedCustomer, selectedProducts, customerSummary]);
 
   const handleExport = async () => {
     setExporting(true);
     try {
-      const response = await exportToExcel({
-        start_date: filters.start_date,
-        end_date: filters.end_date,
-        status: filters.status
-      });
-
-      if (response.data && response.data.length > 0) {
-        const worksheet = XLSX.utils.json_to_sheet(response.data);
-
-        const columnWidths = [
-          { wch: 14 },  // Nro Pedido
-          { wch: 18 },  // Fecha Pedido
-          { wch: 18 },  // Fecha Entrega
-          { wch: 12 },  // Estado
-          { wch: 25 },  // Cliente
-          { wch: 12 },  // DNI
-          { wch: 12 },  // Teléfono
-          { wch: 20 },  // Repartidor
-          { wch: 12 },  // Subtotal
-          { wch: 12 },  // Descuento
-          { wch: 15 },  // Ganagas Usados
-          { wch: 12 },  // Total
-          { wch: 15 },  // Método Pago
-          { wch: 35 },  // Detalle Pago Mixto
-          { wch: 12 },  // Es Crédito
-          { wch: 40 }   // Dirección
-        ];
-        worksheet['!cols'] = columnWidths;
-
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, 'Historial de Ventas');
-
-        const today = new Date();
-        const dateStr = today.toISOString().split('T')[0];
-        const filename = `Historial_Ventas_${dateStr}.xlsx`;
-
-        XLSX.writeFile(workbook, filename);
-      } else {
-        alert('No hay datos para exportar con los filtros seleccionados');
+      const response = await exportToExcel(filters);
+      const rows = response.data || [];
+      if (rows.length === 0) {
+        setToast({ type: 'warning', title: 'Sin datos', errors: ['No hay ventas para exportar con los filtros seleccionados.'] });
+        return;
       }
+
+      const worksheet = XLSX.utils.json_to_sheet(rows);
+      worksheet['!cols'] = EXPORT_COLUMN_WIDTHS;
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Historial de Ventas');
+
+      const dateStr = new Date().toLocaleDateString('en-CA');
+      const customerPart = selectedCustomer ? `_${sanitizeFileName(selectedCustomer.full_name)}` : '';
+      XLSX.writeFile(workbook, `Historial_Ventas${customerPart}_${dateStr}.xlsx`);
     } catch (error) {
-      alert('Error al exportar: ' + error.message);
+      setToast({ type: 'error', title: 'Error al exportar', errors: [error.message || 'No se pudo generar el archivo.'] });
     } finally {
       setExporting(false);
     }
   };
 
-  const handlePageChange = (newPage) => {
-    setFilters(prev => ({ ...prev, page: newPage }));
-    fetchSales({ ...filters, page: newPage });
-  };
+  const totals = stats ? stats.filtered : null;
 
   return (
     <div className="sales-page">
-      <div className="sales-container">
-        {/* Header */}
-        <div className="sales-header">
-          <div className="sales-header-left">
-            <h1 className="sales-title">
-              <span className="sales-title-icon">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <line x1="12" y1="1" x2="12" y2="23" />
-                  <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                </svg>
-              </span>
-              Historial de Ventas
-            </h1>
-            <p className="sales-subtitle">
-              Consulta y analiza el historial completo de ventas y cobros realizados
-            </p>
-          </div>
-          <button
-            className="sales-export-btn"
-            onClick={handleExport}
-            disabled={exporting || loading}
-          >
-            {exporting ? (
-              <>
-                <svg className="sales-loading-spinner" style={{ width: '18px', height: '18px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff' }} viewBox="0 0 24 24" />
-                Exportando...
-              </>
-            ) : (
-              <>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                  <polyline points="7 10 12 15 17 10" />
-                  <line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                Exportar a Excel
-              </>
-            )}
-          </button>
-        </div>
+      <PageHeader
+        icon="barChart"
+        title="Historial de Ventas"
+        subtitle="Consulta y analiza el historial completo de ventas y cobros realizados."
+      />
 
-        {/* Summary Cards */}
-        <SalesSummaryCard summary={summary} loading={loading} />
+      <SalesHistoryFilters
+        filters={filters}
+        onChange={setFilters}
+        onReset={handleReset}
+        onSearch={handleSearch}
+        clientes={clientes}
+        productos={productos}
+        searching={loading}
+      />
 
-        {/* Filters */}
-        <SalesHistoryFilters
-          filters={filters}
-          onChange={setFilters}
-          onReset={handleReset}
-        />
+      {filters.customer_id && (
+        <SalesCustomerSummary customer={customerSummary} loading={loadingStats} />
+      )}
 
-        {/* Table */}
+      <SalesSummaryCard
+        stats={stats}
+        loading={loadingStats}
+        hasCustomer={Boolean(filters.customer_id)}
+        lineFilterText={lineFilter.text}
+        lineFilterTitle={lineFilter.title}
+        lineFilterKind={lineFilter.kind}
+      />
+
+      <AppliedFilters
+        chips={chips}
+        emptyText="Ninguno (mostrando todas las ventas)"
+        actions={(
+          <UiButton variant="outline" icon="download" onClick={handleExport} loading={exporting} disabled={loading}>
+            {exporting ? 'Exportando...' : 'Exportar Excel'}
+          </UiButton>
+        )}
+      />
+
+      <DataCard
+        icon="table"
+        title={filters.customer_id ? 'Historial de Compras del Cliente' : 'Historial de Pedidos'}
+        count={pagination?.total ?? 0}
+        footer={(
+          <TablePagination
+            pagination={pagination}
+            onPageChange={handlePageChange}
+            itemLabel="pedidos"
+            disabled={loading}
+          />
+        )}
+      >
         <SalesHistoryTable
           sales={data}
-          onView={handleViewSale}
           loading={loading}
-          totalCount={pagination?.total || 0}
+          onView={handleViewSale}
+          hasLineFilter={hasLineFilter}
+          totals={totals}
+          totalsScope={stats?.scope}
+          rowOffset={((pagination?.page || 1) - 1) * (pagination?.limit || PAGE_SIZE)}
         />
+      </DataCard>
 
-        {/* Pagination */}
-        {!loading && data.length > 0 && (
-          <div className="sales-pagination">
-            <div className="sales-pagination-info">
-              Mostrando <strong>{(pagination.page - 1) * pagination.limit + 1}</strong> a{' '}
-              <strong>{Math.min(pagination.page * pagination.limit, pagination.total)}</strong> de{' '}
-              <strong>{pagination.total}</strong> ventas
-            </div>
-            <div className="sales-pagination-controls">
-              <button
-                className="sales-pagination-btn"
-                onClick={() => handlePageChange(pagination.page - 1)}
-                disabled={pagination.page === 1}
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="15 18 9 12 15 6" />
-                </svg>
-                Anterior
-              </button>
-              <span className="sales-pagination-current">
-                Página {pagination.page} de {pagination.totalPages}
-              </span>
-              <button
-                className="sales-pagination-btn"
-                onClick={() => handlePageChange(pagination.page + 1)}
-                disabled={pagination.page === pagination.totalPages}
-              >
-                Siguiente
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="9 18 15 12 9 6" />
-                </svg>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      <InfoBanner aside={<BrandSlogan />}>
+        Puedes filtrar por cliente y/o producto para ver el total de unidades, el total de dinero de sus compras
+        y la duración entre su compra anterior y su última compra.
+      </InfoBanner>
+
+      {toast && (
+        <AlertToast
+          isOpen
+          type={toast.type}
+          title={toast.title}
+          errors={toast.errors}
+          duration={5000}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

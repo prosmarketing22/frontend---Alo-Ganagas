@@ -3,6 +3,7 @@ import repartidorService from '../../services/repartidorService';
 import { ModalAlerta } from '../common/ModalAlerta';
 import { getContainerLabel } from '../../utils/constants';
 import { prepareVoucherFile } from '../../utils/imageCompression';
+import { BehaviorBanner, CollectionRiskNotice } from '../customers/PaymentBehaviorPanel';
 import './DeliveryModal.css';
 
 const METHOD_LABELS = {
@@ -35,6 +36,12 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
   const preregInfo = delivery?.preregistration_info || null;
   const preregPayment = preregInfo?.payment?.details || null;
   const preregExchange = preregInfo?.exchange?.details?.items || null;
+
+  // Comportamiento de pago del cliente (informativo para el repartidor). Con
+  // "Riesgo de cobranza" no se permite crédito y el método de pago es obligatorio.
+  const customerBehavior = delivery?.customer_payment_behavior || null;
+  const isCollectionRisk = customerBehavior === 'RIESGO';
+
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [loadingMethods, setLoadingMethods] = useState(true);
@@ -51,7 +58,11 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
 
   // Inicializar con datos pre-registrados si existen
   const [paymentMethod, setPaymentMethod] = useState(() => {
-    if (preregPayment?.payment_method) return preregPayment.payment_method;
+    if (preregPayment?.payment_method && !(isCollectionRisk && preregPayment.payment_method === 'CREDITO')) {
+      return preregPayment.payment_method;
+    }
+    // Riesgo de cobranza: el repartidor debe elegir con qué pagó el cliente
+    if (isCollectionRisk) return '';
     return delivery?.payment_method || 'EFECTIVO';
   });
   const [amountPaid, setAmountPaid] = useState(() => {
@@ -147,7 +158,7 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
   // Información de crédito del cliente
   const creditLimit = parseFloat(delivery?.credit_limit || 0);
   const pendingDebt = parseFloat(delivery?.pending_debt || 0);
-  const creditAvailable = Math.max(0, creditLimit - pendingDebt);
+  const creditAvailable = isCollectionRisk ? 0 : Math.max(0, creditLimit - pendingDebt);
   const hasCreditInfo = creditLimit > 0 || pendingDebt > 0;
 
   // Préstamos pendientes del cliente (deuda de envases)
@@ -224,15 +235,20 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
         ]);
 
         if (paymentResult.success && paymentResult.data) {
+          // Riesgo de cobranza: sin crédito (tampoco dentro de un pago mixto)
+          const allowedMethods = isCollectionRisk
+            ? paymentResult.data.filter(m => m.method_type !== 'CREDITO')
+            : paymentResult.data;
+
           // Agregar MIXTO al final
           const methods = [
-            ...paymentResult.data,
+            ...allowedMethods,
             { method_type: 'MIXTO', display_order: 999 }
           ];
           setPaymentMethods(methods);
 
           // Inicializar pagos mixtos con los primeros 2 metodos no-efectivo
-          const nonCashMethods = paymentResult.data.filter(m => m.method_type !== 'EFECTIVO');
+          const nonCashMethods = allowedMethods.filter(m => m.method_type !== 'EFECTIVO');
           if (nonCashMethods.length >= 2) {
             setMixedPayments([
               { method: 'EFECTIVO', amount: '' },
@@ -467,6 +483,16 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
   };
 
   const handleSubmit = () => {
+    // Riesgo de cobranza: el cliente debe pagar, nunca crédito
+    if (isCollectionRisk) {
+      const usesCredit = paymentMethod === 'CREDITO' ||
+        (paymentMethod === 'MIXTO' && mixedPayments.some(p => p.method === 'CREDITO'));
+      if (!paymentMethod || usesCredit) {
+        alert('Cliente en riesgo de cobranza: selecciona el método con el que pagó el cliente (no se permite crédito).');
+        return;
+      }
+    }
+
     // Validar límite de crédito si es pago a crédito
     if (paymentMethod === 'CREDITO') {
       if (creditLimit === 0) {
@@ -742,6 +768,10 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
 
   // Calcular si el pago es valido (cubre el total del pedido y tiene vouchers requeridos)
   const isPaymentValid = (() => {
+    // Sin método elegido (p. ej. cliente en riesgo de cobranza) no se puede confirmar
+    if (!paymentMethod) return false;
+    if (isCollectionRisk && paymentMethod === 'CREDITO') return false;
+
     // En modo preregister no se requieren vouchers
     if (isPreregisterMode) {
       // FISE requiere DNI + monto >= total a pagar (con descuento de puntos)
@@ -883,6 +913,16 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
             )}
           </div>
 
+          {/* Comportamiento de pago del cliente (informativo) y riesgo de cobranza */}
+          {isCollectionRisk && (
+            <CollectionRiskNotice context="delivery" total={finalAmountToPay} />
+          )}
+          {customerBehavior && (
+            <div className="delivery-modal__behavior">
+              <BehaviorBanner behavior={customerBehavior} reason={isCollectionRisk ? delivery?.customer_risk_reason : null} compact />
+            </div>
+          )}
+
           {/* Seccion de Puntos GANAGAS */}
           {hasGanagasBalance && (
             <div className="delivery-modal__ganagas-section">
@@ -980,6 +1020,9 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
                 <div className="delivery-modal__credit-icon">💳</div>
                 <div className="delivery-modal__credit-info">
                   <span className="delivery-modal__credit-title">Crédito del Cliente</span>
+                  {isCollectionRisk && (
+                    <span className="delivery-modal__credit-blocked">🔒 Bloqueado por riesgo de cobranza</span>
+                  )}
                 </div>
               </div>
 
@@ -1502,13 +1545,19 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
           )}
 
           {/* Metodo de pago */}
-          <div className="delivery-modal__field">
-            <label className="delivery-modal__field-label">Metodo de Pago Utilizado</label>
+          <div className={`delivery-modal__field ${isCollectionRisk ? 'delivery-modal__field--risk' : ''}`}>
+            <label className="delivery-modal__field-label">
+              Metodo de Pago Utilizado
+              {isCollectionRisk && (
+                <span className="delivery-modal__required-risk"> 🔒 (Obligatorio por Riesgo de Cobranza)</span>
+              )}
+            </label>
             <select
               className="delivery-modal__select"
               value={paymentMethod}
               onChange={(e) => setPaymentMethod(e.target.value)}
             >
+              <option value="" disabled>Selecciona el método de pago</option>
               {paymentMethods.map(method => (
                 <option key={method.method_type} value={method.method_type}>
                   {METHOD_LABELS[method.method_type] || method.method_type}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePortalApi } from '../../hooks/useApi/usePortalApi';
+import { describeScheduledAt } from '../../utils/businessHours';
 import './MyOrdersPage.css';
 
 const statusColors = {
@@ -21,10 +22,29 @@ const statusLabels = {
   CANCELADO: 'Cancelado'
 };
 
+// "Pendientes" agrupa en el backend PENDIENTE + CONFIRMADO + ASIGNADO
+const FILTERS = [
+  { key: 'ALL', label: 'Todos', emptyText: 'No tienes pedidos' },
+  { key: 'SCHEDULED', label: '📅 Programados', emptyText: 'No tienes pedidos programados' },
+  { key: 'PENDIENTE', label: 'Pendientes', emptyText: 'No tienes pedidos pendientes' },
+  { key: 'EN_CAMINO', label: 'En Camino', emptyText: 'No tienes pedidos en camino' },
+  { key: 'ENTREGADO', label: 'Entregados', emptyText: 'No tienes pedidos entregados' }
+];
+
+const buildParams = (filter) => {
+  if (filter === 'SCHEDULED') return { scheduled: 'all', limit: 50 };
+  if (filter !== 'ALL') return { status: filter };
+  return {};
+};
+
+/** "Hoy · 8:30 a. m." / "sáb 28/11 · 8:30 a. m." */
+const formatDelivery = (scheduled) => `${scheduled.relative || scheduled.dayShort} · ${scheduled.timeLabel}`;
+
 export const MyOrdersPage = () => {
   const navigate = useNavigate();
   const { getMyOrders } = usePortalApi();
   const [orders, setOrders] = useState([]);
+  const [upcoming, setUpcoming] = useState([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');
 
@@ -32,10 +52,16 @@ export const MyOrdersPage = () => {
     loadOrders();
   }, [filter]);
 
+  // Próximas entregas programadas (siempre visibles arriba de "Todos")
+  useEffect(() => {
+    getMyOrders({ scheduled: 'upcoming', limit: 10 })
+      .then((response) => setUpcoming(response?.data || []))
+      .catch((error) => console.error('Error loading scheduled orders:', error));
+  }, []);
+
   const loadOrders = async () => {
     try {
-      const params = filter !== 'ALL' ? { status: filter } : {};
-      const response = await getMyOrders(params);
+      const response = await getMyOrders(buildParams(filter));
       setOrders(response.data || []);
     } catch (error) {
       console.error('Error loading orders:', error);
@@ -52,6 +78,9 @@ export const MyOrdersPage = () => {
     );
   }
 
+  const nowMs = Date.now();
+  const activeFilter = FILTERS.find((f) => f.key === filter) || FILTERS[0];
+
   return (
     <div className="my-orders-page">
       <div className="my-orders-page__header">
@@ -64,93 +93,121 @@ export const MyOrdersPage = () => {
         </button>
       </div>
 
+      {/* ===== Próximas entregas programadas ===== */}
+      {filter === 'ALL' && upcoming.length > 0 && (
+        <section className="my-orders-page__upcoming" aria-label="Próximas entregas programadas">
+          <h2 className="my-orders-page__upcoming-title">📅 Próximas entregas programadas</h2>
+          <div className="my-orders-page__upcoming-list">
+            {upcoming.map((order) => {
+              const scheduled = describeScheduledAt(order.scheduled_at, nowMs);
+              if (!scheduled) return null;
+              return (
+                <button
+                  key={order.id}
+                  type="button"
+                  className="my-orders-page__upcoming-card"
+                  onClick={() => navigate(`/portal/orders/${order.id}`)}
+                >
+                  <span className="my-orders-page__upcoming-day">{scheduled.relative || scheduled.dayShort}</span>
+                  <span className="my-orders-page__upcoming-time">{scheduled.timeLabel}</span>
+                  <span className="my-orders-page__upcoming-meta">
+                    Pedido #{order.id} · {statusLabels[order.status] || order.status}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       <div className="my-orders-page__filters">
-        <button
-          className={'my-orders-page__filter' + (filter === 'ALL' ? ' my-orders-page__filter--active' : '')}
-          onClick={() => setFilter('ALL')}
-        >
-          Todos
-        </button>
-        <button
-          className={'my-orders-page__filter' + (filter === 'PENDIENTE' ? ' my-orders-page__filter--active' : '')}
-          onClick={() => setFilter('PENDIENTE')}
-        >
-          Pendientes
-        </button>
-        <button
-          className={'my-orders-page__filter' + (filter === 'EN_CAMINO' ? ' my-orders-page__filter--active' : '')}
-          onClick={() => setFilter('EN_CAMINO')}
-        >
-          En Camino
-        </button>
-        <button
-          className={'my-orders-page__filter' + (filter === 'ENTREGADO' ? ' my-orders-page__filter--active' : '')}
-          onClick={() => setFilter('ENTREGADO')}
-        >
-          Entregados
-        </button>
+        {FILTERS.map((f) => (
+          <button
+            key={f.key}
+            className={'my-orders-page__filter' + (filter === f.key ? ' my-orders-page__filter--active' : '')}
+            onClick={() => setFilter(f.key)}
+          >
+            {f.label}
+          </button>
+        ))}
       </div>
 
       {orders.length === 0 ? (
         <div className="my-orders-page__empty">
-          <div className="my-orders-page__empty-icon">📦</div>
-          <div className="my-orders-page__empty-text">
-            No tienes pedidos {filter !== 'ALL' ? statusLabels[filter].toLowerCase() : ''}
-          </div>
+          <div className="my-orders-page__empty-icon">{filter === 'SCHEDULED' ? '📅' : '📦'}</div>
+          <div className="my-orders-page__empty-text">{activeFilter.emptyText}</div>
           <button
             className="my-orders-page__empty-button"
-            onClick={() => navigate('/portal/create-order')}
+            onClick={() => navigate('/portal/create-order', filter === 'SCHEDULED' ? { state: { schedule: true } } : undefined)}
           >
-            Hacer mi Primer Pedido
+            {filter === 'SCHEDULED' ? 'Programar un pedido' : 'Hacer un Pedido'}
           </button>
         </div>
       ) : (
         <div className="my-orders-page__list">
-          {orders.map((order) => (
-            <div key={order.id} className="my-orders-page__item">
-              <div className="my-orders-page__item-header">
-                <div className="my-orders-page__item-number">
-                  Pedido #{order.id}
-                </div>
-                <div
-                  className={
-                    'my-orders-page__item-status' +
-                    ' my-orders-page__item-status--' + statusColors[order.status]
-                  }
-                >
-                  {statusLabels[order.status]}
-                </div>
-              </div>
-
-              <div className="my-orders-page__item-info">
-                <div className="my-orders-page__item-detail">
-                  <span className="my-orders-page__item-label">Fecha:</span>
-                  <span className="my-orders-page__item-value">
-                    {new Date(order.created_at).toLocaleDateString('es-PE')}
-                  </span>
-                </div>
-                <div className="my-orders-page__item-detail">
-                  <span className="my-orders-page__item-label">Total:</span>
-                  <span className="my-orders-page__item-value my-orders-page__item-value--price">
-                    S/. {Number(order.total).toFixed(2)}
-                  </span>
-                </div>
-                <div className="my-orders-page__item-detail">
-                  <span className="my-orders-page__item-label">Productos:</span>
-                  <span className="my-orders-page__item-value">
-                    {order.items_count} items
-                  </span>
-                </div>
-              </div>
-
-              <button
-                className="my-orders-page__item-button"
-                onClick={() => navigate(`/portal/orders/${order.id}`)}
+          {orders.map((order) => {
+            const scheduled = describeScheduledAt(order.scheduled_at, nowMs);
+            return (
+              <div
+                key={order.id}
+                className={'my-orders-page__item' + (scheduled ? ' my-orders-page__item--scheduled' : '')}
               >
-                Ver Detalle
-              </button>
-            </div>
-          ))}
+                {scheduled && (
+                  <div className="my-orders-page__item-ribbon">
+                    <span aria-hidden="true">📅</span>
+                    <span>
+                      {order.status === 'ENTREGADO' || order.status === 'CANCELADO'
+                        ? 'Programado para: '
+                        : 'Entrega programada: '}
+                      <strong>{formatDelivery(scheduled)}</strong>
+                    </span>
+                  </div>
+                )}
+
+                <div className="my-orders-page__item-header">
+                  <div className="my-orders-page__item-number">
+                    Pedido #{order.id}
+                  </div>
+                  <div
+                    className={
+                      'my-orders-page__item-status' +
+                      ' my-orders-page__item-status--' + statusColors[order.status]
+                    }
+                  >
+                    {statusLabels[order.status]}
+                  </div>
+                </div>
+
+                <div className="my-orders-page__item-info">
+                  <div className="my-orders-page__item-detail">
+                    <span className="my-orders-page__item-label">Fecha del pedido:</span>
+                    <span className="my-orders-page__item-value">
+                      {new Date(order.created_at).toLocaleDateString('es-PE')}
+                    </span>
+                  </div>
+                  <div className="my-orders-page__item-detail">
+                    <span className="my-orders-page__item-label">Total:</span>
+                    <span className="my-orders-page__item-value my-orders-page__item-value--price">
+                      S/. {Number(order.total).toFixed(2)}
+                    </span>
+                  </div>
+                  <div className="my-orders-page__item-detail">
+                    <span className="my-orders-page__item-label">Productos:</span>
+                    <span className="my-orders-page__item-value">
+                      {order.items_count} items
+                    </span>
+                  </div>
+                </div>
+
+                <button
+                  className="my-orders-page__item-button"
+                  onClick={() => navigate(`/portal/orders/${order.id}`)}
+                >
+                  Ver Detalle
+                </button>
+              </div>
+            );
+          })}
         </div>
       )}
     </div>

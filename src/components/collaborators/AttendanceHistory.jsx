@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from 'react';
 import { useDebounce } from '../../hooks/useDebounce';
+import { DateRangePicker } from '../common/DateRangePicker';
 
 const ATTENDANCE_TYPES = [
   { value: '', label: 'Todos los tipos' },
@@ -94,24 +95,14 @@ export const AttendanceHistory = ({ collaborators, attendances, onFilterChange, 
             </div>
 
             <div className="form-group">
-              <label className="form-label">Fecha Desde</label>
-              <input
-                type="date"
-                name="date_from"
-                value={filters.date_from}
-                onChange={handleChange}
-                className="form-input"
-              />
-            </div>
-
-            <div className="form-group">
-              <label className="form-label">Fecha Hasta</label>
-              <input
-                type="date"
-                name="date_to"
-                value={filters.date_to}
-                onChange={handleChange}
-                className="form-input"
+              <label className="form-label">Rango de fechas</label>
+              <DateRangePicker
+                startDate={filters.date_from}
+                endDate={filters.date_to}
+                onChange={({ startDate, endDate }) =>
+                  setFilters((prev) => ({ ...prev, date_from: startDate, date_to: endDate }))
+                }
+                placeholder="Desde – Hasta"
               />
             </div>
 

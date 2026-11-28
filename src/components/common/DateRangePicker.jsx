@@ -1,33 +1,72 @@
 import { useState, useRef, useEffect } from 'react';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay, isWithinInterval, addMonths, subMonths, startOfWeek, endOfWeek } from 'date-fns';
+import {
+  format, startOfMonth, endOfMonth, eachDayOfInterval, isSameMonth, isSameDay,
+  isWithinInterval, addMonths, subMonths, startOfWeek, endOfWeek, subDays,
+  startOfYear, isAfter
+} from 'date-fns';
 import { es } from 'date-fns/locale';
 import '../../styles/components/dateRangePicker.css';
 
+const toDateStr = (date) => format(date, 'yyyy-MM-dd');
+const parseDateStr = (value) => (value ? new Date(`${value}T00:00:00`) : null);
+
+/** Atajos de rango más usados */
+const buildPresets = () => {
+  const today = new Date();
+  const lastMonth = subMonths(today, 1);
+  return [
+    { label: 'Hoy', start: today, end: today },
+    { label: 'Últimos 7 días', start: subDays(today, 6), end: today },
+    { label: 'Últimos 30 días', start: subDays(today, 29), end: today },
+    { label: 'Este mes', start: startOfMonth(today), end: today },
+    { label: 'Mes anterior', start: startOfMonth(lastMonth), end: endOfMonth(lastMonth) },
+    { label: 'Este año', start: startOfYear(today), end: today }
+  ];
+};
+
+const CalendarIcon = ({ className }) => (
+  <svg className={className} width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <rect x="3" y="4" width="18" height="18" rx="2" />
+    <line x1="16" y1="2" x2="16" y2="6" />
+    <line x1="8" y1="2" x2="8" y2="6" />
+    <line x1="3" y1="10" x2="21" y2="10" />
+  </svg>
+);
+
+/**
+ * Selector de rango de fechas con UN solo calendario:
+ * primer clic = fecha de inicio, segundo clic = fecha de fin.
+ * onChange recibe { startDate, endDate } en formato "YYYY-MM-DD" ('' al limpiar).
+ *
+ * variant="split" muestra dos campos ("Desde" / "Hasta") con sus etiquetas, pero
+ * ambos abren el MISMO calendario de rango (se mantiene un único selector).
+ * @param {string} startLabel / endLabel  Etiquetas de los campos en modo split
+ * @param {string} labelClassName         Clase extra para las etiquetas (estilo del panel de filtros)
+ */
 export const DateRangePicker = ({
   startDate,
   endDate,
   onChange,
   placeholder = 'Seleccionar fechas',
-  disabled = false
+  disabled = false,
+  showPresets = true,
+  align = 'left',
+  variant = 'single',
+  startLabel = 'Desde',
+  endLabel = 'Hasta',
+  labelClassName = ''
 }) => {
   const [isOpen, setIsOpen] = useState(false);
-  const [currentMonth, setCurrentMonth] = useState(new Date());
+  const [currentMonth, setCurrentMonth] = useState(() => parseDateStr(startDate) || new Date());
   const [selecting, setSelecting] = useState('start'); // 'start' | 'end'
   const [tempStartDate, setTempStartDate] = useState(null);
   const [tempEndDate, setTempEndDate] = useState(null);
+  const [hoverDate, setHoverDate] = useState(null);
   const containerRef = useRef(null);
 
   useEffect(() => {
-    if (startDate) {
-      setTempStartDate(new Date(startDate + 'T00:00:00'));
-    } else {
-      setTempStartDate(null);
-    }
-    if (endDate) {
-      setTempEndDate(new Date(endDate + 'T00:00:00'));
-    } else {
-      setTempEndDate(null);
-    }
+    setTempStartDate(parseDateStr(startDate));
+    setTempEndDate(parseDateStr(endDate));
   }, [startDate, endDate]);
 
   useEffect(() => {
@@ -36,120 +75,124 @@ export const DateRangePicker = ({
         setIsOpen(false);
       }
     };
-
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
+  const open = () => {
+    if (disabled) return;
+    if (!isOpen) {
+      // Al abrir, mostrar el mes de la fecha de inicio seleccionada
+      setCurrentMonth(parseDateStr(startDate) || new Date());
+      setSelecting('start');
+      setHoverDate(null);
+    }
+    setIsOpen(!isOpen);
+  };
+
+  // Modo split: el campo "Hasta" abre el calendario listo para elegir la fecha de fin
+  const openAt = (step) => {
+    if (disabled) return;
+    const start = parseDateStr(startDate);
+    if (isOpen && selecting === step) {
+      setIsOpen(false);
+      return;
+    }
+    if (step === 'end' && start) {
+      setTempStartDate(start);
+      setTempEndDate(parseDateStr(endDate));
+      setCurrentMonth(parseDateStr(endDate) || start);
+      setSelecting('end');
+    } else {
+      setCurrentMonth(start || new Date());
+      setSelecting('start');
+    }
+    setHoverDate(null);
+    setIsOpen(true);
+  };
+
+  const apply = (start, end) => {
+    onChange({ startDate: toDateStr(start), endDate: toDateStr(end) });
+    setSelecting('start');
+    setHoverDate(null);
+    setIsOpen(false);
+  };
+
   const handleDayClick = (day) => {
-    if (selecting === 'start') {
+    if (selecting === 'start' || !tempStartDate || day < tempStartDate) {
       setTempStartDate(day);
       setTempEndDate(null);
       setSelecting('end');
-    } else {
-      if (day < tempStartDate) {
-        // Si selecciona una fecha anterior, reinicia
-        setTempStartDate(day);
-        setTempEndDate(null);
-        setSelecting('end');
-      } else {
-        setTempEndDate(day);
-        setSelecting('start');
-        // Aplicar cambios
-        const start = format(tempStartDate, 'yyyy-MM-dd');
-        const end = format(day, 'yyyy-MM-dd');
-        onChange({ startDate: start, endDate: end });
-        setIsOpen(false);
-      }
+      return;
     }
-  };
-
-  const handleSelectSingleDay = (day) => {
-    const dateStr = format(day, 'yyyy-MM-dd');
-    setTempStartDate(day);
     setTempEndDate(day);
-    setSelecting('start');
-    onChange({ startDate: dateStr, endDate: dateStr });
-    setIsOpen(false);
+    apply(tempStartDate, day);
   };
 
   const handleClear = () => {
     setTempStartDate(null);
     setTempEndDate(null);
     setSelecting('start');
+    setHoverDate(null);
     onChange({ startDate: '', endDate: '' });
     setIsOpen(false);
   };
 
-  const handlePrevMonth = () => {
-    setCurrentMonth(subMonths(currentMonth, 1));
-  };
-
-  const handleNextMonth = () => {
-    setCurrentMonth(addMonths(currentMonth, 1));
-  };
+  // Mientras se elige la fecha fin, el rango se previsualiza con el cursor
+  const rangeEnd = selecting === 'end' && hoverDate && tempStartDate && isAfter(hoverDate, tempStartDate)
+    ? hoverDate
+    : tempEndDate;
 
   const renderCalendar = () => {
     const monthStart = startOfMonth(currentMonth);
     const monthEnd = endOfMonth(currentMonth);
-    const calendarStart = startOfWeek(monthStart, { weekStartsOn: 1 });
-    const calendarEnd = endOfWeek(monthEnd, { weekStartsOn: 1 });
-
-    const days = eachDayOfInterval({ start: calendarStart, end: calendarEnd });
-    const weekDays = ['Lun', 'Mar', 'Mie', 'Jue', 'Vie', 'Sab', 'Dom'];
+    const days = eachDayOfInterval({
+      start: startOfWeek(monthStart, { weekStartsOn: 1 }),
+      end: endOfWeek(monthEnd, { weekStartsOn: 1 })
+    });
+    const weekDays = ['Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá', 'Do'];
 
     return (
       <div className="drp-calendar">
         <div className="drp-calendar-header">
-          <button
-            type="button"
-            className="drp-nav-btn"
-            onClick={handlePrevMonth}
-          >
-            ◀
+          <button type="button" className="drp-nav-btn" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))} aria-label="Mes anterior">
+            ‹
           </button>
-          <span className="drp-month-label">
-            {format(currentMonth, 'MMMM yyyy', { locale: es })}
-          </span>
-          <button
-            type="button"
-            className="drp-nav-btn"
-            onClick={handleNextMonth}
-          >
-            ▶
+          <span className="drp-month-label">{format(currentMonth, 'MMMM yyyy', { locale: es })}</span>
+          <button type="button" className="drp-nav-btn" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))} aria-label="Mes siguiente">
+            ›
           </button>
         </div>
 
         <div className="drp-weekdays">
-          {weekDays.map(day => (
+          {weekDays.map((day) => (
             <div key={day} className="drp-weekday">{day}</div>
           ))}
         </div>
 
-        <div className="drp-days">
-          {days.map((day, idx) => {
+        <div className="drp-days" onMouseLeave={() => setHoverDate(null)}>
+          {days.map((day) => {
             const isCurrentMonth = isSameMonth(day, currentMonth);
             const isStart = tempStartDate && isSameDay(day, tempStartDate);
-            const isEnd = tempEndDate && isSameDay(day, tempEndDate);
-            const isInRange = tempStartDate && tempEndDate &&
-              isWithinInterval(day, { start: tempStartDate, end: tempEndDate });
-            const isToday = isSameDay(day, new Date());
+            const isEnd = rangeEnd && isSameDay(day, rangeEnd);
+            const isInRange = tempStartDate && rangeEnd &&
+              isWithinInterval(day, { start: tempStartDate, end: rangeEnd });
 
             let dayClass = 'drp-day';
             if (!isCurrentMonth) dayClass += ' drp-day--other-month';
-            if (isToday) dayClass += ' drp-day--today';
+            if (isSameDay(day, new Date())) dayClass += ' drp-day--today';
             if (isStart) dayClass += ' drp-day--start';
             if (isEnd) dayClass += ' drp-day--end';
             if (isInRange && !isStart && !isEnd) dayClass += ' drp-day--in-range';
-            if (isStart && isEnd) dayClass += ' drp-day--single';
+            if (isStart && (isEnd || !rangeEnd)) dayClass += ' drp-day--single';
 
             return (
               <button
-                key={idx}
+                key={day.toISOString()}
                 type="button"
                 className={dayClass}
                 onClick={() => handleDayClick(day)}
-                onDoubleClick={() => handleSelectSingleDay(day)}
+                onMouseEnter={() => setHoverDate(day)}
                 disabled={!isCurrentMonth}
               >
                 {format(day, 'd')}
@@ -160,49 +203,100 @@ export const DateRangePicker = ({
 
         <div className="drp-footer">
           <div className="drp-hint">
-            {selecting === 'start' ? 'Selecciona fecha inicio' : 'Selecciona fecha fin'}
-            <br />
-            <small>Doble clic para un solo día</small>
+            <span className={`drp-step ${selecting === 'start' ? 'drp-step--active' : ''}`}>1. Fecha de inicio</span>
+            <span className={`drp-step ${selecting === 'end' ? 'drp-step--active' : ''}`}>2. Fecha de fin</span>
           </div>
-          <div className="drp-actions">
-            {(tempStartDate || tempEndDate) && (
-              <button
-                type="button"
-                className="drp-clear-btn"
-                onClick={handleClear}
-              >
-                Limpiar
-              </button>
-            )}
-          </div>
+          {(tempStartDate || tempEndDate) && (
+            <button type="button" className="drp-clear-btn" onClick={handleClear}>
+              Limpiar
+            </button>
+          )}
         </div>
       </div>
     );
   };
 
   const getDisplayValue = () => {
-    if (startDate && endDate) {
-      const start = new Date(startDate + 'T00:00:00');
-      const end = new Date(endDate + 'T00:00:00');
-      if (isSameDay(start, end)) {
-        return format(start, 'dd/MM/yyyy');
-      }
-      return `${format(start, 'dd/MM/yyyy')} - ${format(end, 'dd/MM/yyyy')}`;
-    }
-    return '';
+    if (!startDate || !endDate) return '';
+    const start = parseDateStr(startDate);
+    const end = parseDateStr(endDate);
+    if (isSameDay(start, end)) return format(start, 'dd/MM/yyyy');
+    return `${format(start, 'dd/MM/yyyy')} – ${format(end, 'dd/MM/yyyy')}`;
   };
+
+  const displayValue = getDisplayValue();
+
+  const dropdown = isOpen && !disabled && (
+    <div className={`drp-dropdown drp-dropdown--${align}`}>
+      {showPresets && (
+        <div className="drp-presets">
+          {buildPresets().map((preset) => (
+            <button
+              key={preset.label}
+              type="button"
+              className={`drp-preset ${
+                startDate === toDateStr(preset.start) && endDate === toDateStr(preset.end) ? 'drp-preset--active' : ''
+              }`}
+              onClick={() => apply(preset.start, preset.end)}
+            >
+              {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
+      {renderCalendar()}
+    </div>
+  );
+
+  if (variant === 'split') {
+    const fields = [
+      { step: 'start', label: startLabel, value: startDate },
+      { step: 'end', label: endLabel, value: endDate }
+    ];
+    return (
+      <div className="drp-container drp-container--split" ref={containerRef}>
+        <div className="drp-split">
+          {fields.map(({ step, label, value }) => {
+            const active = isOpen && selecting === step;
+            return (
+              <div key={step} className="drp-split__field">
+                {label && <span className={`drp-split__label ${labelClassName}`}>{label}</span>}
+                <div
+                  className={`drp-input drp-input--split ${disabled ? 'drp-input--disabled' : ''} ${active ? 'drp-input--active' : ''}`}
+                  onClick={() => openAt(step)}
+                  role="button"
+                  tabIndex={disabled ? -1 : 0}
+                  aria-label={`${label}: ${value ? format(parseDateStr(value), 'dd/MM/yyyy') : 'sin fecha'}`}
+                  onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openAt(step); } }}
+                >
+                  <span className={`drp-input-text ${!value ? 'drp-input-placeholder' : ''}`}>
+                    {value ? format(parseDateStr(value), 'dd/MM/yyyy') : 'dd/mm/aaaa'}
+                  </span>
+                  <CalendarIcon className="drp-input-icon drp-input-icon--end" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+        {dropdown}
+      </div>
+    );
+  }
 
   return (
     <div className="drp-container" ref={containerRef}>
       <div
         className={`drp-input ${disabled ? 'drp-input--disabled' : ''} ${isOpen ? 'drp-input--active' : ''}`}
-        onClick={() => !disabled && setIsOpen(!isOpen)}
+        onClick={open}
+        role="button"
+        tabIndex={disabled ? -1 : 0}
+        onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } }}
       >
-        <span className="drp-input-icon">📅</span>
-        <span className={`drp-input-text ${!getDisplayValue() ? 'drp-input-placeholder' : ''}`}>
-          {getDisplayValue() || placeholder}
+        <CalendarIcon className="drp-input-icon" />
+        <span className={`drp-input-text ${!displayValue ? 'drp-input-placeholder' : ''}`}>
+          {displayValue || placeholder}
         </span>
-        {getDisplayValue() && !disabled && (
+        {displayValue && !disabled && (
           <button
             type="button"
             className="drp-input-clear"
@@ -210,17 +304,14 @@ export const DateRangePicker = ({
               e.stopPropagation();
               handleClear();
             }}
+            aria-label="Limpiar fechas"
           >
             ✕
           </button>
         )}
       </div>
 
-      {isOpen && !disabled && (
-        <div className="drp-dropdown">
-          {renderCalendar()}
-        </div>
-      )}
+      {dropdown}
     </div>
   );
 };

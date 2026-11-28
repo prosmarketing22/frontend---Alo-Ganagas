@@ -13,7 +13,7 @@ const COLUMNS = [
   { key: 'reference_document', label: 'Documento' },
 ];
 
-export const MovementTable = ({ data, loading }) => {
+export const MovementTable = ({ data, loading, onOpenPurchase = null }) => {
   const [sortKey, setSortKey] = useState('date_time_register');
   const [sortDir, setSortDir] = useState('desc');
 
@@ -28,8 +28,11 @@ export const MovementTable = ({ data, loading }) => {
 
   // Determinar el tipo de movimiento para mostrar
   const getDisplayType = (movement) => {
-    const { movement_type, order_id, destination_warehouse_id } = movement;
+    const { movement_type, order_id, destination_warehouse_id, purchase_id } = movement;
     if (movement_type === 'TRANSFERENCIA' || destination_warehouse_id) return 'TRANSFERENCIA';
+    // Movimientos generados por el módulo de compras a proveedores
+    if (purchase_id && movement_type === 'ENTRADA') return 'COMPRA';
+    if (purchase_id && movement_type === 'SALIDA') return 'ANULACION_COMPRA';
     if (movement_type === 'SALIDA' && order_id) return 'VENTA';
     if (movement_type === 'AJUSTE') return 'AJUSTE';
     return movement_type;
@@ -38,6 +41,8 @@ export const MovementTable = ({ data, loading }) => {
   const getTipoMovimientoLabel = (movement) => {
     const displayType = getDisplayType(movement);
     const labels = {
+      COMPRA: 'Compra',
+      ANULACION_COMPRA: 'Anulación compra',
       ENTRADA: 'Entrada',
       SALIDA: 'Salida',
       VENTA: 'Venta',
@@ -50,6 +55,8 @@ export const MovementTable = ({ data, loading }) => {
   const getTipoMovimientoBadge = (movement) => {
     const displayType = getDisplayType(movement);
     const badges = {
+      COMPRA: 'inventory-badge--entrada',
+      ANULACION_COMPRA: 'inventory-badge--salida',
       ENTRADA: 'inventory-badge--entrada',
       SALIDA: 'inventory-badge--salida',
       VENTA: 'inventory-badge--venta',
@@ -62,6 +69,8 @@ export const MovementTable = ({ data, loading }) => {
   const getTipoMovimientoIcon = (movement) => {
     const displayType = getDisplayType(movement);
     const icons = {
+      COMPRA: '🧾',
+      ANULACION_COMPRA: '↩️',
       ENTRADA: '📥',
       SALIDA: '📤',
       VENTA: '🛒',
@@ -192,6 +201,11 @@ export const MovementTable = ({ data, loading }) => {
                         Vacíos: {movement.quantity_empty}
                       </div>
                     )}
+                    {movement.empties_given > 0 && (
+                      <div className="inventory-quantity-item inventory-quantity-item--given" title="Vacíos entregados al proveedor">
+                        Vacíos entreg.: {movement.empties_given}
+                      </div>
+                    )}
                     {(!movement.quantity_full || movement.quantity_full === 0) &&
                      (!movement.quantity_empty || movement.quantity_empty === 0) && (
                       <div className="inventory-quantity-item">
@@ -207,7 +221,27 @@ export const MovementTable = ({ data, loading }) => {
                   <span className="inventory-table-stock inventory-table-stock--new">{movement.new_stock ?? 0}</span>
                 </td>
                 <td>
-                  <span className="inventory-table-motivo">{movement.reason || '-'}</span>
+                  {movement.purchase_number ? (
+                    <div className="inventory-table-motivo inventory-table-motivo--purchase">
+                      {onOpenPurchase ? (
+                        <button
+                          type="button"
+                          className="inventory-purchase-chip"
+                          onClick={() => onOpenPurchase(movement.purchase_id)}
+                          title="Ver la compra (pagos y saldo)"
+                        >
+                          {movement.purchase_number}
+                        </button>
+                      ) : (
+                        <span className="inventory-purchase-chip inventory-purchase-chip--static">{movement.purchase_number}</span>
+                      )}
+                      <span className="inventory-table-motivo-text">
+                        {movement.movement_type === 'SALIDA' ? 'Anulación de compra' : `Compra${movement.supplier_name ? ` · ${movement.supplier_name}` : ''}`}
+                      </span>
+                    </div>
+                  ) : (
+                    <span className="inventory-table-motivo">{movement.reason || '-'}</span>
+                  )}
                 </td>
                 <td>
                   <span className="inventory-table-responsible">{movement.registered_by_name || '-'}</span>

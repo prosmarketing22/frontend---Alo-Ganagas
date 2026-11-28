@@ -1398,3 +1398,8 @@
     word-break: break-word;
   }
 }
+
+/* Dirección destacada (CustomerAddress) antes del nombre del cliente */
+.customer-address.mantenimiento-page__address {
+  margin: 0.35rem 0 0.2rem;
+}

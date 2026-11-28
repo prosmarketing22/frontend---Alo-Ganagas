@@ -107,6 +107,20 @@ export const orderService = {
   },
 
   /**
+   * Conteos de la agenda de despacho: { today, immediate, scheduled_today, overdue, upcoming }
+   */
+  getDispatchCounts: async () => {
+    return await apiClient.get(`${BASE_ENDPOINT}/dispatch-counts`);
+  },
+
+  /**
+   * Pedidos programados entre dos fechas de Lima (YYYY-MM-DD, inclusive)
+   */
+  getCalendar: async (from, to) => {
+    return await apiClient.get(buildUrl(`${BASE_ENDPOINT}/calendar`, { from, to }));
+  },
+
+  /**
    * Obtener repartidores disponibles
    */
   getDeliverers: async () => {

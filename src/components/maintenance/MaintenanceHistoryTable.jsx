@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatDistanceToNow, format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { CustomerAddress } from '../common/CustomerIdentity';
 import '../../styles/components/maintenance.css';
 
 export const MaintenanceHistoryTable = ({ services = [], loading, totalCount = 0 }) => {
@@ -172,8 +173,9 @@ export const MaintenanceHistoryTable = ({ services = [], loading, totalCount = 0
                   </td>
                   <td>
                     <div className="maintenance-customer">
+                      <CustomerAddress address={service.customer_address} district={service.customer_district} />
                       <span className="maintenance-customer-name">
-                        {service.customer_name}{service.customer_address ? ` (${service.customer_address}${service.customer_district ? `, ${service.customer_district}` : ''})` : ''}
+                        {service.customer_name}
                       </span>
                       <span className="maintenance-customer-phone">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">

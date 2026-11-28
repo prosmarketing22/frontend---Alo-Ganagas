@@ -1,7 +1,12 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useCustomerCreditApi } from '../../hooks/useApi/useCustomerCreditApi';
 import { collaboratorService } from '../../services/collaboratorService';
+import { PaymentBehaviorPicker } from '../customers/PaymentBehaviorPicker';
+import { CustomerIdentity } from '../common/CustomerIdentity';
 import './BaseCreditCollectionSection.css';
+
+// has_open_register llega en /collaborators/deliverymen; si falta, decide el backend
+const isCashClosed = (deliveryman) => deliveryman?.has_open_register === false;
 
 export const BaseCreditCollectionSection = ({ onSuccess }) => {
   const { fetchCustomersWithDebt, registerCollectionForDeliverer, loading } = useCustomerCreditApi();
@@ -141,6 +146,13 @@ export const BaseCreditCollectionSection = ({ onSuccess }) => {
       return;
     }
 
+    // Misma regla que las ventas: no se cobra a nombre de un repartidor con la caja cerrada
+    const deliverer = deliverers.find((dm) => String(dm.id) === String(formData.deliverer_id));
+    if (isCashClosed(deliverer)) {
+      setErrorMessage(`${deliverer.full_name} tiene la caja cerrada. Debe abrir su caja para registrar cobranzas a su nombre.`);
+      return;
+    }
+
     try {
       await registerCollectionForDeliverer({
         customer_id: selectedCustomer.id,
@@ -215,11 +227,14 @@ export const BaseCreditCollectionSection = ({ onSuccess }) => {
                   className="base-collection__result-item"
                   onClick={() => handleSelectCustomer(customer)}
                 >
-                  <div className="base-collection__result-info">
-                    <strong>{customer.full_name}</strong>
-                    <span>{customer.phone || 'Sin teléfono'}</span>
-                    {customer.address && <span className="base-collection__result-address">{customer.address}</span>}
-                  </div>
+                  <CustomerIdentity
+                    className="base-collection__result-info"
+                    size="sm"
+                    address={customer.address}
+                    district={customer.district}
+                    name={<strong>{customer.full_name}</strong>}
+                    details={[<span>{customer.phone || 'Sin teléfono'}</span>]}
+                  />
                   <div className="base-collection__result-debt">
                     <span className="base-collection__debt-label">Deuda:</span>
                     <span className="base-collection__debt-amount">{formatCurrency(customer.pending_debt)}</span>
@@ -321,13 +336,15 @@ export const BaseCreditCollectionSection = ({ onSuccess }) => {
                   {loadingDeliverers ? 'Cargando repartidores...' : 'Seleccione un repartidor'}
                 </option>
                 {deliverers.map((dm) => (
-                  <option key={dm.id} value={dm.id}>
-                    {dm.full_name}
+                  <option key={dm.id} value={dm.id} disabled={isCashClosed(dm)}>
+                    {dm.full_name}{isCashClosed(dm) ? ' — caja cerrada' : ''}
                   </option>
                 ))}
               </select>
               <span className="base-collection__hint">
-                El cobro se registrará en la caja del repartidor seleccionado
+                {!loadingDeliverers && deliverers.length > 0 && deliverers.every(isCashClosed)
+                  ? 'Ningún repartidor tiene caja abierta. Abra una caja para registrar la cobranza.'
+                  : 'El cobro se registrará en la caja del repartidor seleccionado (solo repartidores con caja abierta)'}
               </span>
             </div>
 
@@ -347,6 +364,12 @@ export const BaseCreditCollectionSection = ({ onSuccess }) => {
                   {voucherPreview || 'Adjuntar imagen o PDF'}
                 </label>
               </div>
+            </div>
+
+            {/* Comportamiento de pago: Base lo ve, solo Gerencia lo modifica */}
+            <div className="base-collection__form-group">
+              <label className="base-collection__label">Comportamiento de pago</label>
+              <PaymentBehaviorPicker value={selectedCustomer.payment_behavior} readOnly compact />
             </div>
 
             <div className="base-collection__form-group">

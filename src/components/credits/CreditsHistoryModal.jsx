@@ -69,7 +69,7 @@ export const CreditsHistoryModal = ({ customer, onClose }) => {
               </span>
             </div>
             <div className="credits-customer-info-row">
-              <span className="credits-customer-info-label">Consumido:</span>
+              <span className="credits-customer-info-label">Deuda:</span>
               <span className="credits-customer-info-value" style={{ color: debt > 0 ? '#ef4444' : '#10b981' }}>
                 {formatCurrency(debt)}
               </span>

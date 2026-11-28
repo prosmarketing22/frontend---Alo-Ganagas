@@ -246,7 +246,7 @@
   display: flex;
   align-items: flex-start;
   gap: 8px;
-  margin-bottom: 8px;
+  margin-bottom: 12px;
   color: #57534e;
 }
 
@@ -272,7 +272,7 @@
   gap: 8px;
   font-size: 0.875rem;
   color: #57534e;
-  margin-bottom: 12px;
+  margin-bottom: 8px;
 }
 
 .pending-modal__address svg {

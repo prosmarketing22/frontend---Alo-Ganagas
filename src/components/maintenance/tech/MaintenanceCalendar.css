@@ -1,0 +1,158 @@
+/* ============================================================
+   CALENDARIO DE MANTENIMIENTO — usa la base de OrdersCalendar.css
+   (ocal-*) y agrega los tonos de los eventos de mantenimiento.
+   ============================================================ */
+
+.mcal {
+  --tone-mfollow: #d97706;
+  --tone-mfollow-bg: #fef3c7;
+  --tone-moverdue: #dc2626;
+  --tone-moverdue-bg: #fee2e2;
+  --tone-mattended: #059669;
+  --tone-mattended-bg: #d1fae5;
+  --tone-mnext: #2563eb;
+  --tone-mnext-bg: #dbeafe;
+  --tone-msched: #7c3aed;
+  --tone-msched-bg: #ede9fe;
+  --tone-mdone: #0f766e;
+  --tone-mdone-bg: #ccfbf1;
+}
+
+.mcal .ocal-chip--mfollow,
+.mcal .ocal-status--mfollow { color: var(--tone-mfollow); background: var(--tone-mfollow-bg); }
+.mcal .ocal-chip--moverdue,
+.mcal .ocal-status--moverdue { color: var(--tone-moverdue); background: var(--tone-moverdue-bg); }
+.mcal .ocal-chip--mattended,
+.mcal .ocal-status--mattended { color: var(--tone-mattended); background: var(--tone-mattended-bg); }
+.mcal .ocal-chip--mnext,
+.mcal .ocal-status--mnext { color: var(--tone-mnext); background: var(--tone-mnext-bg); }
+.mcal .ocal-chip--msched,
+.mcal .ocal-status--msched { color: var(--tone-msched); background: var(--tone-msched-bg); }
+.mcal .ocal-chip--mdone,
+.mcal .ocal-status--mdone { color: var(--tone-mdone); background: var(--tone-mdone-bg); }
+
+.mcal .ocal-card--mfollow,
+.mcal .ocal-order--mfollow,
+.mcal .ocal__legend-item--mfollow { color: var(--tone-mfollow); }
+.mcal .ocal-card--moverdue,
+.mcal .ocal-order--moverdue,
+.mcal .ocal__legend-item--moverdue { color: var(--tone-moverdue); }
+.mcal .ocal-card--mattended,
+.mcal .ocal-order--mattended,
+.mcal .ocal__legend-item--mattended { color: var(--tone-mattended); }
+.mcal .ocal-card--mnext,
+.mcal .ocal-order--mnext { color: var(--tone-mnext); }
+.mcal .ocal-card--msched,
+.mcal .ocal-order--msched { color: var(--tone-msched); }
+.mcal .ocal-card--mdone,
+.mcal .ocal-order--mdone { color: var(--tone-mdone); }
+
+.mcal .mcal-count--overdue { background: var(--tone-moverdue) !important; color: #fff !important; }
+
+/* ---------- Filtros por tipo de evento ---------- */
+.mcal-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.mcal-kinds { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+.mcal-kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: #fff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+  transition: opacity 0.15s, background 0.15s;
+}
+
+.mcal-kind b {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--k);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.7rem;
+}
+
+.mcal-kind b { color: #fff; }
+.mcal-kind__dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.mcal-kind.is-off { opacity: 0.45; border-style: dashed; background: #f8fafc; }
+
+.mcal-kind--mfollow { --k: var(--tone-mfollow); color: var(--k); }
+.mcal-kind--mnext { --k: var(--tone-mnext); color: var(--k); }
+.mcal-kind--msched { --k: var(--tone-msched); color: var(--k); }
+.mcal-kind--mdone { --k: var(--tone-mdone); color: var(--k); }
+
+.mcal-kind:not(.is-off).mcal-kind--mfollow { background: var(--tone-mfollow-bg); }
+.mcal-kind:not(.is-off).mcal-kind--mnext { background: var(--tone-mnext-bg); }
+.mcal-kind:not(.is-off).mcal-kind--msched { background: var(--tone-msched-bg); }
+.mcal-kind:not(.is-off).mcal-kind--mdone { background: var(--tone-mdone-bg); }
+
+.mcal-overdue {
+  display: inline-flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: var(--tone-moverdue);
+  color: #fff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.mcal-selects { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* ---------- Tarjeta del panel ---------- */
+.mcal-event__kind { gap: 3px; }
+
+.mcal-event__icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: currentColor;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mcal-event__icon .mt-icon { color: #fff; }
+
+.mcal-note {
+  margin-top: 4px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  background: #f5f7fb;
+  color: #374151;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.mcal .ocal-order__body { min-width: 0; }
+
+.mcal-note--follow { background: var(--tone-mfollow-bg); color: #78350f; display: flex; flex-direction: column; gap: 2px; }
+.mcal-note--follow strong { color: #92400e; }
+
+.mcal-result { font-weight: 800; }
+.mcal-result--green { color: #059669; }
+.mcal-result--amber { color: #b45309; }
+.mcal-result--red { color: #dc2626; }
+
+.mcal .ocal-order__meta { flex-wrap: wrap; }
+.mcal .ocal-order__meta .mt-icon { vertical-align: -2px; }
+.mcal .ocal-btn:disabled { opacity: 0.6; cursor: wait; }

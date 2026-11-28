@@ -958,3 +958,34 @@
     gap: var(--spacing-sm);
   }
 }
+
+
+/* === Proveedores: deuda pendiente (módulo de compras) === */
+.catalog-payable {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  line-height: 1.25;
+}
+
+.catalog-payable__amount {
+  color: #c62828;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.catalog-payable small {
+  font-size: 0.72rem;
+  color: #64748b;
+}
+
+.catalog-payable .catalog-payable__overdue {
+  color: #c62828;
+  font-weight: 700;
+}
+
+.catalog-payable__none {
+  font-size: 0.8rem;
+  color: #16a34a;
+  font-weight: 600;
+}

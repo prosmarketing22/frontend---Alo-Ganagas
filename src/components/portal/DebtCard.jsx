@@ -1,25 +1,35 @@
 import './DebtCard.css';
 
+// Íconos del diseño 2.png: moneda dorada, balón de gas rojo y botellón azul
 const MoneyIcon = () => (
-  <svg className="debt-card__svg" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="12" r="10" fill="#FEF3C7" stroke="#F59E0B" strokeWidth="1.5" />
-    <path d="M12 6v12M9 9.5c0-.828 1.343-1.5 3-1.5s3 .672 3 1.5-1.343 1.5-3 1.5-3 .672-3 1.5 1.343 1.5 3 1.5 3-.672 3-1.5" stroke="#D97706" strokeWidth="1.5" strokeLinecap="round" />
+  <svg className="debt-card__svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <defs>
+      <linearGradient id="debt-card-coin" x1="0.15" y1="0.1" x2="0.85" y2="0.95">
+        <stop offset="0" stopColor="#FFD983" />
+        <stop offset="1" stopColor="#FFB023" />
+      </linearGradient>
+    </defs>
+    <circle cx="12" cy="12" r="10.3" fill="url(#debt-card-coin)" stroke="#F7930C" strokeWidth="1.6" />
+    <circle cx="12" cy="12" r="7.5" fill="#FFF1D2" opacity="0.45" />
+    <path d="M12 6.6v10.8" stroke="#EE8A00" strokeWidth="1.8" strokeLinecap="round" />
+    <path d="M14.6 9.4c-.32-.85-1.3-1.42-2.6-1.42-1.55 0-2.62.78-2.62 1.86 0 1.17 1.1 1.58 2.62 1.9 1.55.34 2.66.8 2.66 2 0 1.1-1.1 1.88-2.66 1.88-1.34 0-2.36-.58-2.68-1.5" stroke="#EE8A00" strokeWidth="1.8" strokeLinecap="round" />
   </svg>
 );
 
 const GasBalloonIcon = () => (
-  <svg className="debt-card__svg" viewBox="0 0 24 24" fill="none">
-    <path d="M12 2C8.13 2 5 5.13 5 9c0 3.17 2.11 5.85 5 6.71V22h4v-6.29c2.89-.86 5-3.54 5-6.71 0-3.87-3.13-7-7-7z" fill="#FEE2E2" stroke="#EF4444" strokeWidth="1.5" />
-    <path d="M10 22h4" stroke="#EF4444" strokeWidth="1.5" strokeLinecap="round" />
-    <circle cx="12" cy="9" r="2" fill="#EF4444" opacity="0.6" />
+  <svg className="debt-card__svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <path d="M10.1 14.4v5.7a1.4 1.4 0 001.4 1.4h1a1.4 1.4 0 001.4-1.4v-5.7" fill="#FFE3E3" stroke="#F11C1C" strokeWidth="2" strokeLinejoin="round" />
+    <circle cx="12" cy="8.7" r="6.5" fill="#FFE3E3" stroke="#F11C1C" strokeWidth="2" />
+    <circle cx="12" cy="8.7" r="2.1" fill="#E81414" />
   </svg>
 );
 
 const WaterJugIcon = () => (
-  <svg className="debt-card__svg" viewBox="0 0 24 24" fill="none">
-    <path d="M8 2h8v3H8V2z" fill="#DBEAFE" stroke="#3B82F6" strokeWidth="1.5" strokeLinejoin="round" />
-    <path d="M6 8c0-1.1.9-2 2-2h8c1.1 0 2 .9 2 2v11c0 1.66-1.34 3-3 3H9c-1.66 0-3-1.34-3-3V8z" fill="#DBEAFE" stroke="#3B82F6" strokeWidth="1.5" />
-    <path d="M10 12c0 1.1.9 2 2 2s2-.9 2-2-.9-2-2-2" stroke="#3B82F6" strokeWidth="1.2" strokeLinecap="round" opacity="0.6" />
+  <svg className="debt-card__svg" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <rect x="8.4" y="2.4" width="7.2" height="3.6" rx="1.2" fill="#E1EEFF" stroke="#1673F5" strokeWidth="1.8" />
+    <path d="M8.6 6h6.8a3 3 0 013 3v10a2.6 2.6 0 01-2.6 2.6H8.2A2.6 2.6 0 015.6 19V9a3 3 0 013-3z" fill="#E1EEFF" stroke="#1673F5" strokeWidth="1.8" />
+    <path d="M5.6 10.2h12.8" stroke="#1673F5" strokeWidth="1" opacity="0.25" />
+    <path d="M12 16.4l-1.75-1.62a1.12 1.12 0 011.6-1.56l.15.15.15-.15a1.12 1.12 0 011.6 1.56z" fill="#1673F5" />
   </svg>
 );
 

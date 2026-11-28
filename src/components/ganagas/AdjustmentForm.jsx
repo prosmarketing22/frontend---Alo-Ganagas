@@ -1,13 +1,15 @@
 import { useState, useEffect, useRef } from 'react';
 import { customerService } from '../../services/customerService';
 import { useDebounce } from '../../hooks/useDebounce';
+import { MANUAL_REWARD_ORIGIN_OPTIONS } from '../../utils/profitLabels';
 import './AdjustmentForm.css';
 
 export const AdjustmentForm = ({ onSubmit, onCancel, loading = false }) => {
   const [formData, setFormData] = useState({
     customer_id: '',
     amount: '',
-    description: ''
+    description: '',
+    reward_origin: 'AJUSTE'
   });
   const [searchCustomer, setSearchCustomer] = useState('');
   const [searchResults, setSearchResults] = useState([]);
@@ -82,7 +84,9 @@ export const AdjustmentForm = ({ onSubmit, onCancel, loading = false }) => {
     onSubmit({
       customer_id: formData.customer_id,
       amount: finalAmount,
-      description: formData.description || (adjustmentType === 'add' ? 'Ajuste manual - Incremento de saldo' : 'Ajuste manual - Reduccion de saldo')
+      description: formData.description || (adjustmentType === 'add' ? 'Ajuste manual - Incremento de saldo' : 'Ajuste manual - Reduccion de saldo'),
+      // Origen para el reporte de utilidad (una reducción siempre es ajuste / reversión)
+      reward_origin: adjustmentType === 'add' ? formData.reward_origin : 'AJUSTE'
     });
   };
 
@@ -186,6 +190,25 @@ export const AdjustmentForm = ({ onSubmit, onCancel, loading = false }) => {
           </button>
         </div>
       </div>
+
+      {adjustmentType === 'add' && (
+        <div className="adjustment-form__field">
+          <label htmlFor="adjustment-reward-origin">Concepto del bono</label>
+          <select
+            id="adjustment-reward-origin"
+            value={formData.reward_origin}
+            onChange={(e) => setFormData(prev => ({ ...prev, reward_origin: e.target.value }))}
+            className="adjustment-form__input"
+          >
+            {MANUAL_REWARD_ORIGIN_OPTIONS.map(option => (
+              <option key={option.value} value={option.value}>{option.label}</option>
+            ))}
+          </select>
+          <small className="adjustment-form__hint">
+            Se usa en el Reporte de Utilidad para clasificar el origen del bono otorgado.
+          </small>
+        </div>
+      )}
 
       <div className="adjustment-form__field">
         <label>Monto (S/)</label>

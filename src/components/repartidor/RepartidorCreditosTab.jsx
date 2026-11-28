@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react';
 import { useCustomerCreditApi } from '../../hooks/useApi/useCustomerCreditApi';
 import repartidorService from '../../services/repartidorService';
 import { prepareVoucherFile } from '../../utils/imageCompression';
+import { PaymentBehaviorPicker } from '../customers/PaymentBehaviorPicker';
+import { CustomerAddress } from '../common/CustomerIdentity';
 
 const METHOD_LABELS = {
   EFECTIVO: 'Efectivo',
@@ -25,6 +27,7 @@ const CreditCustomerCard = ({ customer, onAssign, onCollect, isAssigned }) => {
     <div className="customer-card">
       <div className="customer-card__header">
         <div className="customer-card__info">
+          <CustomerAddress address={customer.address} district={customer.district} fallback="Sin dirección" size="lg" clamp={false} />
           <h3 className="customer-card__name">{customer.full_name || 'Sin nombre'}</h3>
           <p className="customer-card__phone">
             <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -40,15 +43,6 @@ const CreditCustomerCard = ({ customer, onAssign, onCollect, isAssigned }) => {
       </div>
 
       <div className="customer-card__details">
-        <div className="customer-card__detail">
-          <span className="customer-card__detail-icon">
-            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </span>
-          <span className="customer-card__detail-text">{customer.address || 'Sin direccion'}</span>
-        </div>
         {customer.credit_limit > 0 && (
           <div className="customer-card__detail">
             <span className="customer-card__detail-icon">💳</span>
@@ -220,14 +214,14 @@ const CreditCollectionModal = ({ customer, assignment, onSubmit, onClose, loadin
         <div className="credits-modal-body">
           <div className="credits-customer-info">
             <div className="credits-customer-info-row">
+              <span className="credits-customer-info-label">Dirección:</span>
+              <CustomerAddress address={customer.address} district={customer.district} fallback="Sin dirección" clamp={false} />
+            </div>
+            <div className="credits-customer-info-row">
               <span className="credits-customer-info-label">Deuda pendiente:</span>
               <span className="credits-customer-info-value" style={{ color: '#ef4444' }}>
                 {formatCurrency(debt)}
               </span>
-            </div>
-            <div className="credits-customer-info-row">
-              <span className="credits-customer-info-label">Dirección:</span>
-              <span className="credits-customer-info-value">{customer.address}</span>
             </div>
           </div>
 
@@ -452,6 +446,14 @@ const CreditCollectionModal = ({ customer, assignment, onSubmit, onClose, loadin
                     </div>
                   )}
                 </div>
+              </div>
+            )}
+
+            {/* Comportamiento de pago: el repartidor lo ve, solo Gerencia lo modifica */}
+            {(customer?.payment_behavior || assignment?.payment_behavior) && (
+              <div className="credits-form-group">
+                <label className="credits-form-label">Comportamiento de pago</label>
+                <PaymentBehaviorPicker value={customer?.payment_behavior || assignment?.payment_behavior} readOnly compact />
               </div>
             )}
 

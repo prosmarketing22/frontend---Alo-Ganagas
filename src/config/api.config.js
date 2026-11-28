@@ -30,6 +30,15 @@ export const getUploadUrl = (path) => {
   return `${BASE_URL}/${cleanPath}`;
 };
 
+// URL de la imagen de un producto (products.image_path guarda la clave del
+// archivo, p. ej. "product_images/x.jpg", servida en /uploads/...)
+export const getProductImageUrl = (imagePath) => {
+  if (!imagePath) return null;
+  if (imagePath.startsWith('http://') || imagePath.startsWith('https://')) return imagePath;
+  const key = imagePath.replace(/^\/+/, '').replace(/^uploads\//, '');
+  return `${BASE_URL}/uploads/${key}`;
+};
+
 // Entorno actual
 export const IS_PRODUCTION = import.meta.env.PROD;
 export const IS_DEVELOPMENT = import.meta.env.DEV;

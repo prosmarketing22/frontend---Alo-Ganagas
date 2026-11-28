@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { CustomerAddress } from '../common/CustomerIdentity';
 
 const MESES = [
   { value: 1, label: 'Enero' },
@@ -126,14 +127,10 @@ export const CustomerBirthdaysTab = ({ getBirthdays, loading }) => {
                     {getDiaDelMes(cliente.birth_date)}
                   </div>
                   <div className="birthdays-info">
+                    <CustomerAddress address={cliente.address} district={cliente.district} />
                     <p className="birthdays-name">
                       {TYPE_ICONS[cliente.customer_type] || '👤'} {cliente.full_name}
                     </p>
-                    {(cliente.address || cliente.district) && (
-                      <p className="birthdays-address">
-                        📍 {[cliente.address, cliente.district].filter(Boolean).join(', ')}
-                      </p>
-                    )}
                     <div className="birthdays-meta">
                       <span
                         className="birthdays-role"

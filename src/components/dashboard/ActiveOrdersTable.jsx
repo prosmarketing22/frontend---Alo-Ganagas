@@ -1,5 +1,7 @@
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { formatScheduledAtShort } from '../../utils/businessHours';
+import { CustomerIdentity } from '../common/CustomerIdentity';
 
 export const ActiveOrdersTable = ({ orders = [], onView, onViewAll, loading }) => {
   const getStatusConfig = (status) => {
@@ -227,26 +229,11 @@ export const ActiveOrdersTable = ({ orders = [], onView, onViewAll, loading }) =
                       </div>
                     </td>
                     <td style={{ padding: '16px 24px' }}>
-                      <div>
-                        <p style={{
-                          margin: 0,
-                          fontSize: '0.9375rem',
-                          fontWeight: '600',
-                          color: '#1f2937'
-                        }}>
-                          {order.customer_name}
-                        </p>
-                        <p style={{
-                          margin: '2px 0 0 0',
-                          fontSize: '0.8125rem',
-                          color: '#6b7280',
-                          maxWidth: '200px',
-                          whiteSpace: 'nowrap',
-                          overflow: 'hidden',
-                          textOverflow: 'ellipsis'
-                        }}>
-                          {order.delivery_address}
-                        </p>
+                      <div style={{ minWidth: '180px', maxWidth: '240px' }}>
+                        <CustomerIdentity
+                          address={order.delivery_address}
+                          name={order.customer_name}
+                        />
                       </div>
                     </td>
                     <td style={{ padding: '16px 24px' }}>
@@ -318,6 +305,23 @@ export const ActiveOrdersTable = ({ orders = [], onView, onViewAll, loading }) =
                           {formatElapsedTime(order.order_datetime)}
                         </span>
                       </div>
+                      {order.scheduled_at && (
+                        <span
+                          title="Pedido programado por el cliente"
+                          style={{
+                            display: 'inline-block',
+                            marginTop: '4px',
+                            padding: '2px 7px',
+                            borderRadius: '6px',
+                            background: '#e8efff',
+                            color: '#1d4fe8',
+                            fontSize: '0.6875rem',
+                            fontWeight: '700'
+                          }}
+                        >
+                          📅 Programado: {formatScheduledAtShort(order.scheduled_at)}
+                        </span>
+                      )}
                     </td>
                     <td style={{ padding: '16px 24px', textAlign: 'right' }}>
                       <span style={{

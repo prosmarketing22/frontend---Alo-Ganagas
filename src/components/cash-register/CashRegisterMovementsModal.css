@@ -258,6 +258,11 @@
   min-width: 0;
 }
 
+/* Dirección del cliente (CustomerAddress) antes del nombre */
+.movements-modal__item-info > .customer-address {
+  margin: 0.15rem 0 0.25rem;
+}
+
 .movements-modal__item-header {
   display: flex;
   justify-content: space-between;

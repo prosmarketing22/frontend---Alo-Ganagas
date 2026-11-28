@@ -151,6 +151,16 @@
   font-weight: 600;
 }
 
+/* Pedido programado por el cliente */
+.order-detail__scheduled-banner {
+  background: #e8efff;
+  color: #1d3fae;
+  text-align: center;
+  padding: 12px;
+  font-weight: 600;
+  border-bottom: 1px solid #cdd9fb;
+}
+
 /* Content */
 .order-detail__content {
   padding: 24px;
@@ -311,6 +321,28 @@
 
 .order-detail__payment-row.ganagas {
   color: #d97706;
+}
+
+.order-detail__credit-status {
+  padding: 2px 10px;
+  border-radius: 9999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.order-detail__credit-status--pagado {
+  background: #d1fae5;
+  color: #065f46;
+}
+
+.order-detail__credit-status--parcial {
+  background: #fed7aa;
+  color: #9a3412;
+}
+
+.order-detail__credit-status--pendiente {
+  background: #fee2e2;
+  color: #991b1b;
 }
 
 .order-detail__payment-row.total {

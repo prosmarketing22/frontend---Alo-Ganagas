@@ -1,11 +1,34 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { useCustomerApi } from '../../hooks/useApi/useCustomerApi';
 import { useProductApi } from '../../hooks/useApi/useProductApi';
 import { warehouseService } from '../../services/warehouseService';
+import { customerService } from '../../services/customerService';
 import { ModalAlerta } from '../common/ModalAlerta';
+import { CustomerAddress } from '../common/CustomerIdentity';
+import { CustomerOrderContext } from './CustomerOrderContext';
+import { ProductThumb, StarIcon } from '../customers/PurchaseHabits';
 import './OrderFormV2.css';
 
+const EMPTY_CONTEXT = { loading: false, data: null, error: null };
+
 const MIN_GANAGAS_AMOUNT = 5;
+
+const iconProps = {
+  width: 14, height: 14, viewBox: '0 0 24 24', fill: 'currentColor',
+  className: 'order-v2__customer-icon', 'aria-hidden': true
+};
+
+const UserIcon = () => (
+  <svg {...iconProps}>
+    <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9zm0 2.25c-3 0-9 1.5-9 4.5V21h18v-2.25c0-3-6-4.5-9-4.5z"/>
+  </svg>
+);
+
+const PhoneIcon = () => (
+  <svg {...iconProps}>
+    <path d="M6.62 10.79a15.05 15.05 0 0 0 6.59 6.59l2.2-2.2a1 1 0 0 1 1.02-.24c1.12.37 2.33.57 3.57.57a1 1 0 0 1 1 1V20a1 1 0 0 1-1 1C10.61 21 3 13.39 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1.02l-2.2 2.2z"/>
+  </svg>
+);
 
 const DecimalInput = ({ value, onChange, className, min, step }) => {
   const [localValue, setLocalValue] = useState(value.toString());
@@ -54,6 +77,9 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
   const [alertModal, setAlertModal] = useState({ isOpen: false, title: '', message: '', type: 'info' });
   const [specialPrices, setSpecialPrices] = useState([]);
   const [loadingPrices, setLoadingPrices] = useState(false);
+  // Comportamiento de pago, crédito y hábitos de compra del cliente elegido
+  const [orderContext, setOrderContext] = useState(EMPTY_CONTEXT);
+  const contextRequestRef = useRef(0);
 
   // Estados de secciones expandidas
   const [expandedSections, setExpandedSections] = useState({
@@ -131,11 +157,19 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
       c.full_name?.toLowerCase().includes(search) ||
       c.phone?.includes(search) ||
       c.dni?.toLowerCase().includes(search) ||
-      c.address?.toLowerCase().includes(search)
+      c.address?.toLowerCase().includes(search) ||
+      c.district?.toLowerCase().includes(search)
     ).slice(0, 8);
   }, [customers, searchCustomer]);
 
-  // Filtrar productos
+  // Balón habitual del cliente (el que más ha comprado)
+  const habitualProductId = orderContext.data?.purchases?.habitual?.product_id || null;
+  const habitualProduct = useMemo(
+    () => (habitualProductId && products ? products.find(p => p.id === habitualProductId) || null : null),
+    [products, habitualProductId]
+  );
+
+  // Filtrar productos (el balón habitual siempre primero, para que no quede fuera del listado)
   const filteredProducts = useMemo(() => {
     if (!products) return [];
     let filtered = products;
@@ -147,8 +181,18 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
         p.brand_name?.toLowerCase().includes(search)
       );
     }
+    if (habitualProductId) {
+      const habitual = filtered.find(p => p.id === habitualProductId);
+      if (habitual) filtered = [habitual, ...filtered.filter(p => p.id !== habitualProductId)];
+    }
     return filtered.slice(0, 12);
-  }, [products, searchProduct]);
+  }, [products, searchProduct, habitualProductId]);
+
+  const productById = useMemo(() => {
+    const map = new Map();
+    (products || []).forEach(p => map.set(p.id, p));
+    return map;
+  }, [products]);
 
   // Productos agrupados por tipo
   const groupedProducts = useMemo(() => {
@@ -225,6 +269,18 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
     setSearchCustomer('');
     setExpandedSections({ customer: false, products: true, payment: false });
 
+    // Se consulta en cada selección para que la última compra y los días
+    // transcurridos estén siempre al día (solo informativo).
+    const requestId = ++contextRequestRef.current;
+    setOrderContext({ loading: true, data: null, error: null });
+    customerService.getOrderContext(customer.id)
+      .then((response) => {
+        if (requestId === contextRequestRef.current) setOrderContext({ loading: false, data: response.data, error: null });
+      })
+      .catch((err) => {
+        if (requestId === contextRequestRef.current) setOrderContext({ loading: false, data: null, error: err.message || 'error' });
+      });
+
     setLoadingPrices(true);
     try {
       const prices = await getSpecialPrices(customer.id);
@@ -234,6 +290,11 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
     } finally {
       setLoadingPrices(false);
     }
+  };
+
+  const clearCustomerContext = () => {
+    contextRequestRef.current += 1;
+    setOrderContext(EMPTY_CONTEXT);
   };
 
   // Obtener precio aplicable
@@ -424,6 +485,7 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
                       <button type="button" className="order-v2__btn-change" onClick={() => {
                         setSelectedCustomer(null);
                         setSpecialPrices([]);
+                        clearCustomerContext();
                         setCartItems([]);
                         setExpandedSections({ customer: true, products: false, payment: false });
                       }}>
@@ -465,11 +527,22 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
                     <div className="order-v2__customer-list">
                       {filteredCustomers.map(customer => (
                         <div key={customer.id} className="order-v2__customer-item" onClick={() => handleCustomerSelect(customer)}>
-                          <div className="order-v2__customer-avatar">{customer.full_name?.charAt(0).toUpperCase()}</div>
+                          <div className="order-v2__customer-avatar order-v2__customer-avatar--lg">{customer.full_name?.charAt(0).toUpperCase()}</div>
                           <div className="order-v2__customer-info">
-                            <strong>{customer.full_name}</strong>
-                            <span>{customer.phone} {customer.dni && `• ${customer.dni}`}</span>
-                            {customer.address && <span className="order-v2__customer-address">📍 {customer.address}</span>}
+                            <CustomerAddress address={customer.address} district={customer.district} clamp={false} />
+                            <div className="order-v2__customer-row">
+                              <UserIcon />
+                              <span className="order-v2__customer-name">{customer.full_name}</span>
+                            </div>
+                            {(customer.phone || customer.dni) && (
+                              <div className="order-v2__customer-row">
+                                <PhoneIcon />
+                                <span className="order-v2__customer-phone">
+                                  {customer.phone}
+                                  {customer.dni && <span className="order-v2__customer-dni">{customer.phone ? ' • ' : ''}DNI {customer.dni}</span>}
+                                </span>
+                              </div>
+                            )}
                           </div>
                           {customer.ganagas_balance > 0 && (
                             <span className="order-v2__ganagas-mini">S/{parseFloat(customer.ganagas_balance).toFixed(0)}</span>
@@ -482,6 +555,16 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
               </div>
             )}
           </div>
+
+          {/* COMPORTAMIENTO DE PAGO Y HÁBITOS DE COMPRA (informativo) */}
+          {selectedCustomer && (
+            <CustomerOrderContext
+              customerId={selectedCustomer.id}
+              state={orderContext}
+              habitualAvailable={Boolean(habitualProduct)}
+              onAddHabitual={() => habitualProduct && handleAddProduct(habitualProduct)}
+            />
+          )}
 
           {/* SECCIÓN PRODUCTOS Y ALMACÉN */}
           <div className={`order-v2__section ${expandedSections.products ? 'order-v2__section--expanded' : ''} ${cartItems.length > 0 ? 'order-v2__section--completed' : ''}`}>
@@ -535,14 +618,18 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
                           {prods.map(product => {
                             const priceInfo = getApplicablePrice(product);
                             const inCart = cartItems.find(item => item.product_id === product.id);
+                            const isHabitual = product.id === habitualProductId;
                             return (
                               <div
                                 key={product.id}
-                                className={`order-v2__product-card ${inCart ? 'order-v2__product-card--in-cart' : ''}`}
+                                className={`order-v2__product-card ${inCart ? 'order-v2__product-card--in-cart' : ''} ${isHabitual ? 'order-v2__product-card--habitual' : ''}`}
                                 onClick={() => handleAddProduct(product)}
+                                title={isHabitual ? 'Balón habitual del cliente (el que más ha comprado)' : undefined}
                               >
-                                {priceInfo.isSpecial && <span className="order-v2__special-badge">★</span>}
-                                <span className="order-v2__product-name">{product.name}</span>
+                                {priceInfo.isSpecial && <span className="order-v2__special-badge" title="Precio especial del cliente">🏷️</span>}
+                                <span className="order-v2__product-name">
+                                  {isHabitual && <StarIcon size={13} />} {product.name}
+                                </span>
                                 <span className="order-v2__product-price">S/ {priceInfo.price.toFixed(2)}</span>
                                 {inCart && <span className="order-v2__in-cart-badge">{inCart.quantity}</span>}
                               </div>
@@ -570,8 +657,14 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
                         return (
                           <div key={item.product_id} className={`order-v2__cart-item ${stockIssue && !currentOverride ? 'order-v2__cart-item--warning' : ''}`}>
                             <div className="order-v2__cart-item-main">
+                              <ProductThumb
+                                imagePath={productById.get(item.product_id)?.image_path}
+                                name={item.name}
+                                balloonType={item.balloon_type}
+                                size="sm"
+                              />
                               <div className="order-v2__cart-item-info">
-                                <strong>{item.name}</strong>
+                                <strong>{item.product_id === habitualProductId && <StarIcon size={12} />} {item.name}</strong>
                                 <span className="order-v2__cart-item-price">S/ {item.price.toFixed(2)} c/u</span>
                               </div>
                               <div className="order-v2__cart-item-controls">

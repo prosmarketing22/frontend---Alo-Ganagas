@@ -1,30 +1,35 @@
-/* DateRangePicker Container */
+/* ====================================
+   DATE RANGE PICKER - un solo calendario (inicio → fin)
+   ==================================== */
+
 .drp-container {
   position: relative;
   width: 100%;
   min-width: 200px;
 }
 
-/* Input Field */
+/* Campo */
 .drp-input {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 12px;
-  background: #1e293b;
-  border: 1px solid #334155;
+  padding: 0 10px;
+  background: #ffffff;
+  border: 1px solid #d1d5db;
   border-radius: 8px;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
   min-height: 38px;
+  box-sizing: border-box;
 }
 
 .drp-input:hover {
-  border-color: #475569;
-  background: #263449;
+  border-color: #93c5fd;
 }
 
+.drp-input:focus-visible,
 .drp-input--active {
+  outline: none;
   border-color: #3b82f6;
   box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.15);
 }
@@ -32,134 +37,161 @@
 .drp-input--disabled {
   opacity: 0.6;
   cursor: not-allowed;
-}
-
-.drp-input--disabled:hover {
-  border-color: #334155;
-  background: #1e293b;
+  background: #f3f4f6;
 }
 
 .drp-input-icon {
-  font-size: 14px;
   flex-shrink: 0;
+  color: #3b82f6;
 }
 
 .drp-input-text {
   flex: 1;
   font-size: 13px;
-  color: #e2e8f0;
+  color: #1f2937;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
 .drp-input-placeholder {
-  color: #64748b;
+  color: #9ca3af;
 }
 
 .drp-input-clear {
   background: none;
   border: none;
-  color: #64748b;
+  color: #9ca3af;
   cursor: pointer;
-  padding: 2px 4px;
+  padding: 2px 6px;
   font-size: 12px;
   border-radius: 4px;
-  transition: all 0.2s ease;
   flex-shrink: 0;
 }
 
 .drp-input-clear:hover {
-  background: #334155;
-  color: #f87171;
+  background: #fee2e2;
+  color: #dc2626;
 }
 
-/* Dropdown */
+/* Desplegable */
 .drp-dropdown {
   position: absolute;
-  top: calc(100% + 4px);
-  left: 0;
+  top: calc(100% + 6px);
   z-index: 1000;
-  background: #1e293b;
-  border: 1px solid #334155;
+  display: flex;
+  background: #ffffff;
+  border: 1px solid #e5e7eb;
   border-radius: 12px;
-  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
-  animation: drp-slideDown 0.2s ease;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.16);
+  animation: drp-slideDown 0.18s ease;
+  overflow: hidden;
+}
+
+.drp-dropdown--left {
+  left: 0;
+}
+
+.drp-dropdown--right {
+  right: 0;
 }
 
 @keyframes drp-slideDown {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Calendar */
+/* Atajos */
+.drp-presets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 12px 8px;
+  background: #f8fafc;
+  border-right: 1px solid #e5e7eb;
+  min-width: 132px;
+}
+
+.drp-preset {
+  text-align: left;
+  background: none;
+  border: none;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: #374151;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.drp-preset:hover {
+  background: #e0ecff;
+  color: #1d4ed8;
+}
+
+.drp-preset--active {
+  background: #3b82f6;
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* Calendario */
 .drp-calendar {
-  padding: 16px;
-  min-width: 280px;
+  padding: 14px 16px;
+  min-width: 272px;
 }
 
 .drp-calendar-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-bottom: 16px;
+  margin-bottom: 12px;
 }
 
 .drp-nav-btn {
-  background: #334155;
+  background: #f1f5f9;
   border: none;
-  color: #94a3b8;
-  width: 32px;
-  height: 32px;
+  color: #475569;
+  width: 30px;
+  height: 30px;
   border-radius: 6px;
   cursor: pointer;
+  font-size: 18px;
+  line-height: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
-  font-size: 12px;
 }
 
 .drp-nav-btn:hover {
-  background: #475569;
-  color: #e2e8f0;
+  background: #e0ecff;
+  color: #1d4ed8;
 }
 
 .drp-month-label {
   font-size: 14px;
   font-weight: 600;
-  color: #e2e8f0;
+  color: #1f2937;
   text-transform: capitalize;
 }
 
-/* Weekdays */
-.drp-weekdays {
+.drp-weekdays,
+.drp-days {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   gap: 2px;
-  margin-bottom: 8px;
+}
+
+.drp-weekdays {
+  margin-bottom: 6px;
 }
 
 .drp-weekday {
   text-align: center;
   font-size: 11px;
   font-weight: 600;
-  color: #64748b;
+  color: #9ca3af;
   padding: 4px;
-  text-transform: uppercase;
-}
-
-/* Days Grid */
-.drp-days {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 2px;
 }
 
 .drp-day {
@@ -168,21 +200,21 @@
   align-items: center;
   justify-content: center;
   font-size: 13px;
-  color: #e2e8f0;
+  color: #1f2937;
   background: transparent;
   border: none;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
   position: relative;
+  transition: background 0.12s ease;
 }
 
 .drp-day:hover:not(:disabled) {
-  background: #334155;
+  background: #e0ecff;
 }
 
 .drp-day--other-month {
-  color: #475569;
+  color: #d1d5db;
 }
 
 .drp-day--other-month:disabled {
@@ -191,25 +223,31 @@
 
 .drp-day--today {
   font-weight: 700;
-  color: #3b82f6;
+  color: #2563eb;
 }
 
 .drp-day--today::after {
   content: '';
   position: absolute;
-  bottom: 2px;
+  bottom: 3px;
   left: 50%;
   transform: translateX(-50%);
   width: 4px;
   height: 4px;
-  background: #3b82f6;
+  background: currentColor;
   border-radius: 50%;
+}
+
+.drp-day--in-range {
+  background: #dbeafe;
+  color: #1e40af;
+  border-radius: 0;
 }
 
 .drp-day--start,
 .drp-day--end {
   background: #3b82f6 !important;
-  color: white !important;
+  color: #ffffff !important;
   font-weight: 600;
 }
 
@@ -225,71 +263,110 @@
   border-radius: 6px !important;
 }
 
-.drp-day--in-range {
-  background: rgba(59, 130, 246, 0.2);
-  border-radius: 0;
-  color: #93c5fd;
-}
-
-/* Footer */
+/* Pie */
 .drp-footer {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin-top: 16px;
-  padding-top: 12px;
-  border-top: 1px solid #334155;
+  gap: 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #f1f5f9;
 }
 
 .drp-hint {
-  font-size: 11px;
-  color: #64748b;
-  line-height: 1.4;
-}
-
-.drp-hint small {
-  color: #475569;
-}
-
-.drp-actions {
   display: flex;
-  gap: 8px;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.drp-step {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #64748b;
+}
+
+.drp-step--active {
+  background: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 600;
 }
 
 .drp-clear-btn {
-  background: #ef4444;
-  border: none;
-  color: white;
-  padding: 6px 12px;
+  background: none;
+  border: 1px solid #fecaca;
+  color: #dc2626;
+  padding: 5px 10px;
   border-radius: 6px;
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
 }
 
 .drp-clear-btn:hover {
-  background: #dc2626;
+  background: #fef2f2;
 }
 
-/* Responsive */
+/* Móvil: el desplegable se centra en pantalla */
 @media (max-width: 640px) {
   .drp-dropdown {
     position: fixed;
     top: 50%;
-    left: 50%;
+    left: 50% !important;
+    right: auto !important;
     transform: translate(-50%, -50%);
-    max-width: calc(100vw - 32px);
+    flex-direction: column;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    animation: none;
   }
 
-  @keyframes drp-slideDown {
-    from {
-      opacity: 0;
-      transform: translate(-50%, -50%) scale(0.95);
-    }
-    to {
-      opacity: 1;
-      transform: translate(-50%, -50%) scale(1);
-    }
+  .drp-presets {
+    flex-direction: row;
+    flex-wrap: wrap;
+    border-right: none;
+    border-bottom: 1px solid #e5e7eb;
   }
+}
+
+/* ====================================
+   Variante split: campos "Desde" / "Hasta" que abren el mismo calendario
+   ==================================== */
+.drp-container--split {
+  min-width: 0;
+}
+
+.drp-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.drp-split__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.drp-split__label {
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #34445f;
+}
+
+.drp-input--split {
+  justify-content: space-between;
+}
+
+.drp-input--split .drp-input-text {
+  font-weight: 600;
+}
+
+.drp-input-icon--end {
+  color: #1f2f4d;
 }

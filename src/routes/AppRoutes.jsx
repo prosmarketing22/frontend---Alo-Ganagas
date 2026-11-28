@@ -14,6 +14,9 @@ import { ConfigurationsPage } from '../pages/settings/ConfigurationsPage';
 import { PaymentMethodsPage } from '../pages/settings/PaymentMethodsPage';
 import { ExpenseCategoriesPage } from '../pages/settings/ExpenseCategoriesPage';
 import { LegalDocumentsPage } from '../pages/settings/LegalDocumentsPage';
+import { CustomerServicePage } from '../pages/settings/CustomerServicePage';
+import { CreditRiskRulesPage } from '../pages/settings/CreditRiskRulesPage';
+import { MaintenanceSettingsPage } from '../pages/settings/MaintenanceSettingsPage';
 import { LegalPage } from '../pages/legal/LegalPage';
 import { CashRegistersPage } from '../pages/cash-registers/CashRegistersPage';
 import { CustomersPage } from '../pages/customers/CustomersPage';
@@ -44,12 +47,18 @@ import { CustomerCreditsPage } from '../pages/credits/CustomerCreditsPage';
 
 // Reportes - Solo GERENTE
 import { ProfitReportPage } from '../pages/reports/ProfitReportPage';
+import { ReportsPage } from '../pages/reports/ReportsPage';
+import { PurchasesPage } from '../pages/purchases/PurchasesPage';
+
+// Vista 360 del cliente - GERENTE y BASE
+import { CustomerDetailPage } from '../pages/customers/CustomerDetailPage';
 
 // Modulo REPARTIDOR - Importaciones
 import { RepartidorPage } from '../pages/repartidor/RepartidorPage';
 import { RepartidorEntregasPage } from '../pages/repartidor/RepartidorEntregasPage';
 import { RepartidorCobrosPage } from '../pages/repartidor/RepartidorCobrosPage';
 import { RepartidorMantenimientoPage } from '../pages/repartidor/RepartidorMantenimientoPage';
+import { RepartidorServicioMantenimientoPage } from '../pages/repartidor/RepartidorServicioMantenimientoPage';
 import { RepartidorCajaPage } from '../pages/repartidor/RepartidorCajaPage';
 import { RepartidorNotificacionesPage } from '../pages/repartidor/RepartidorNotificacionesPage';
 
@@ -106,6 +115,17 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['GERENTE', 'BASE']}>
               <MainLayout>
                 <CustomersPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        {/* Vista 360 del cliente - GERENTE y BASE */}
+        <Route
+          path="/customers/:id"
+          element={
+            <ProtectedRoute roles={['GERENTE', 'BASE']}>
+              <MainLayout>
+                <CustomerDetailPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -280,6 +300,42 @@ export const AppRoutes = () => {
           }
         />
 
+        {/* Horario de atencion y canales de contacto - Solo GERENTE */}
+        <Route
+          path="/settings/customer-service"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <CustomerServicePage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Mantenimiento técnico: tipos de servicio, checklist y listas del formulario - Solo GERENTE */}
+        <Route
+          path="/settings/maintenance"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <MaintenanceSettingsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Reglas de riesgo de cobranza - Solo GERENTE */}
+        <Route
+          path="/settings/credit-risk"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <CreditRiskRulesPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Categorias de Gastos - Solo GERENTE */}
         <Route
           path="/settings/expense-categories"
@@ -323,6 +379,30 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['GERENTE']}>
               <MainLayout>
                 <OsinergminPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Reportes de clientes, cobranza, billetera y ventas - Solo GERENTE */}
+        <Route
+          path="/reports"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <ReportsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Compras a proveedores y cuentas por pagar (solo GERENTE) */}
+        <Route
+          path="/purchases"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <PurchasesPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -387,6 +467,18 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['REPARTIDOR']}>
               <MainLayout>
                 <RepartidorMantenimientoPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Repartidor - Registro técnico del servicio de mantenimiento */}
+        <Route
+          path="/repartidor/mantenimiento/:scheduleId/servicio"
+          element={
+            <ProtectedRoute roles={['REPARTIDOR']}>
+              <MainLayout>
+                <RepartidorServicioMantenimientoPage />
               </MainLayout>
             </ProtectedRoute>
           }

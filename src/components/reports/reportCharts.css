@@ -1,0 +1,304 @@
+/* ====================================
+   KIT DE GRÁFICOS (prefijo rc-)
+   ==================================== */
+
+.rc-card {
+  background: #ffffff;
+  border: 1px solid rgba(11, 11, 11, 0.08);
+  border-radius: 14px;
+  padding: 1rem 1.1rem;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+
+.rc-card-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.rc-card-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: #0b0b0b;
+}
+
+.rc-card-subtitle {
+  margin: 0.2rem 0 0;
+  font-size: 0.78rem;
+  color: #52514e;
+}
+
+.rc-empty {
+  display: grid;
+  place-items: center;
+  min-height: 140px;
+  color: #898781;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+/* KPI */
+.rc-kpi {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.85rem 0.95rem;
+  border-radius: 14px;
+  background: #ffffff;
+  border: 1px solid rgba(11, 11, 11, 0.08);
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+  min-width: 0;
+}
+
+.rc-kpi-icon {
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 8px;
+  font-size: 0.95rem;
+  background: #f1f5f9;
+}
+
+.rc-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.76rem;
+  line-height: 1.25;
+  color: #52514e;
+}
+
+.rc-kpi-value {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: #0b0b0b;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.rc-kpi-hint {
+  font-size: 0.72rem;
+  color: #898781;
+}
+
+.rc-kpi--good .rc-kpi-icon { background: #e7f6e7; }
+.rc-kpi--warning .rc-kpi-icon { background: #fff4d6; }
+.rc-kpi--critical .rc-kpi-icon { background: #fbe7e7; }
+.rc-kpi--info .rc-kpi-icon { background: #e3eefb; }
+.rc-kpi--violet .rc-kpi-icon { background: #ecebfb; }
+
+/* Leyenda */
+.rc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  list-style: none;
+  margin: 0 0 0.5rem;
+  padding: 0;
+  font-size: 0.78rem;
+  color: #52514e;
+}
+
+.rc-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.rc-legend-swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  display: inline-block;
+}
+
+/* Tooltip */
+.rc-tooltip {
+  background: #ffffff;
+  border: 1px solid rgba(11, 11, 11, 0.1);
+  border-radius: 10px;
+  padding: 0.55rem 0.7rem;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
+  font-size: 0.78rem;
+  min-width: 150px;
+}
+
+.rc-tooltip-title {
+  font-weight: 700;
+  color: #0b0b0b;
+  margin-bottom: 0.3rem;
+  text-transform: capitalize;
+}
+
+.rc-tooltip-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.1rem 0;
+}
+
+.rc-tooltip-label {
+  color: #52514e;
+  flex: 1;
+}
+
+.rc-tooltip-value {
+  font-weight: 700;
+  color: #0b0b0b;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dona */
+.rc-donut {
+  display: grid;
+  grid-template-columns: minmax(150px, 220px) 1fr;
+  gap: 1rem;
+  align-items: center;
+}
+
+.rc-donut-chart {
+  position: relative;
+}
+
+.rc-donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.rc-donut-center-value {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: #0b0b0b;
+}
+
+.rc-donut-center-label {
+  font-size: 0.7rem;
+  color: #52514e;
+}
+
+.rc-donut-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.rc-donut-legend li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto 44px;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.rc-donut-legend-label {
+  color: #0b0b0b;
+}
+
+.rc-donut-legend-value {
+  font-weight: 700;
+  color: #0b0b0b;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.rc-donut-legend-share {
+  color: #898781;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Ranking */
+.rc-ranking {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.rc-ranking-item--link {
+  cursor: pointer;
+}
+
+.rc-ranking-item--link:hover .rc-ranking-label {
+  color: #1d4ed8;
+  text-decoration: underline;
+}
+
+.rc-ranking-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+}
+
+.rc-ranking-label {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #0b0b0b;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rc-ranking-pos {
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 6px;
+  background: #f1f5f9;
+  color: #52514e;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.rc-ranking-value {
+  font-weight: 700;
+  color: #0b0b0b;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.rc-ranking-track {
+  height: 8px;
+  margin-top: 0.3rem;
+  border-radius: 4px;
+  background: #f1f0ec;
+  overflow: hidden;
+}
+
+.rc-ranking-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+.rc-ranking-sub {
+  font-size: 0.7rem;
+  color: #898781;
+}
+
+@media (max-width: 640px) {
+  .rc-donut {
+    grid-template-columns: 1fr;
+  }
+}

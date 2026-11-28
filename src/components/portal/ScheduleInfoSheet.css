@@ -1,0 +1,69 @@
+.schedule-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.schedule-info__subtitle {
+  margin: 6px 0 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: #5b6482;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.schedule-info__note {
+  margin: 0;
+  font-size: 12px;
+  color: #8a91a8;
+}
+
+.schedule-info__loading {
+  margin: 12px 0;
+  font-size: 14px;
+  color: #5b6482;
+}
+
+.schedule-info__btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  font-family: var(--font-family);
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.schedule-info__btn--primary {
+  flex: 1.4;
+}
+
+.schedule-info__btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+.schedule-info__btn--primary {
+  background: linear-gradient(135deg, #2f6bff 0%, #1d4fe8 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(47, 95, 252, 0.35);
+}
+
+.schedule-info__btn--ghost {
+  background: #ffffff;
+  border-color: #c9d6f7;
+  color: #1d4fe8;
+}
+
+.schedule-info__btn:active {
+  transform: scale(0.98);
+}

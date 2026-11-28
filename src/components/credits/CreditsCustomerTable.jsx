@@ -1,3 +1,8 @@
+import { Link } from 'react-router-dom';
+import { PaymentBehaviorBadge } from '../customers/PaymentBehaviorBadge';
+import { CustomerIdentity } from '../common/CustomerIdentity';
+import '../../styles/components/customerDetail.css';
+
 export const CreditsCustomerTable = ({
   customers,
   loading,
@@ -62,8 +67,9 @@ export const CreditsCustomerTable = ({
         <thead>
           <tr>
             <th>Cliente</th>
+            <th>Comportamiento</th>
             <th>Límite</th>
-            <th>Consumido</th>
+            <th>Deuda</th>
             <th>Disponible</th>
             <th>Estado</th>
             <th>Acciones</th>
@@ -79,21 +85,37 @@ export const CreditsCustomerTable = ({
             return (
               <tr key={customer.id}>
                 <td>
-                  <div className="credits-customer-name">{customer.full_name}</div>
-                  <div className="credits-customer-phone">{customer.phone}</div>
-                  {customer.address && (
-                    <div className="credits-customer-address">{customer.address}</div>
-                  )}
+                  <CustomerIdentity
+                    address={customer.address}
+                    district={customer.district}
+                    name={
+                      <Link to={`/customers/${customer.id}?tab=credit`} className="credits-customer-name cd-link" title="Ver vista 360">
+                        {customer.full_name}
+                      </Link>
+                    }
+                    details={[customer.phone && <span className="credits-customer-phone">{customer.phone}</span>]}
+                  />
+                </td>
+                <td>
+                  <PaymentBehaviorBadge behavior={customer.payment_behavior} size="sm" />
                 </td>
                 <td>
                   <span className="credits-amount credits-amount--limit">
                     {formatCurrency(limit)}
                   </span>
+                  {limit > 0 && customer.credit_days > 0 && (
+                    <div className="credits-customer-phone">{customer.credit_days} días de crédito</div>
+                  )}
                 </td>
                 <td>
                   <span className={`credits-amount ${debt > 0 ? 'credits-amount--debt' : ''}`}>
-                    {limit > 0 ? formatCurrency(debt) : '---'}
+                    {limit > 0 || debt > 0 ? formatCurrency(debt) : '---'}
                   </span>
+                  {parseFloat(customer.overdue_debt) > 0 && (
+                    <div className="credits-customer-phone" style={{ color: '#dc2626', fontWeight: 600 }}>
+                      Vencido {formatCurrency(customer.overdue_debt)}
+                    </div>
+                  )}
                 </td>
                 <td>
                   <span className={`credits-amount ${available > 0 ? 'credits-amount--available' : ''}`}>

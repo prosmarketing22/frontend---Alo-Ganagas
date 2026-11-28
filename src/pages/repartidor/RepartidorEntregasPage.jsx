@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useRepartidorApi } from '../../hooks/useApi/useRepartidorApi';
-import { DeliveryCard, DeliveryModal } from '../../components/repartidor';
+import { DeliveryCard, DeliveryModal, DeliverySuccessModal } from '../../components/repartidor';
 import { WarehouseSelectionModal } from '../../components/orders/WarehouseSelectionModal';
+import { CustomerAddress } from '../../components/common/CustomerIdentity';
 import './RepartidorEntregas.css';
 
 // SVG Icons
@@ -53,13 +54,6 @@ const ClipboardListIcon = () => (
     <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2"/>
     <rect x="9" y="3" width="6" height="4" rx="1"/>
     <path d="M9 12h6M9 16h6"/>
-  </svg>
-);
-
-const MapPinIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/>
-    <circle cx="12" cy="10" r="3"/>
   </svg>
 );
 
@@ -157,6 +151,8 @@ export const RepartidorEntregasPage = () => {
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [selectedDelivery, setSelectedDelivery] = useState(null);
   const [completing, setCompleting] = useState(false);
+  // Resumen de la última entrega confirmada ("¡Entrega Confirmada!")
+  const [deliverySuccess, setDeliverySuccess] = useState(null);
   const [historyExpanded, setHistoryExpanded] = useState(false);
   const [arrivedLoading, setArrivedLoading] = useState(false);
   const [availableExpanded, setAvailableExpanded] = useState(true);
@@ -276,10 +272,11 @@ export const RepartidorEntregasPage = () => {
 
     setCompleting(true);
     try {
-      await completeDelivery(selectedDelivery.id, deliveryData);
-      await loadDeliveries();
+      const delivered = selectedDelivery;
+      await completeDelivery(delivered.id, deliveryData);
       handleCloseDeliveryModal();
-      alert('Entrega registrada correctamente');
+      setDeliverySuccess({ delivery: delivered, deliveryData, deliveredAt: new Date() });
+      await loadDeliveries();
     } catch (error) {
       console.error('Error completing delivery:', error);
       alert('Error al completar entrega: ' + error.message);
@@ -408,6 +405,13 @@ export const RepartidorEntregasPage = () => {
                             </div>
                             <div className="available-order-card__order-details">
                               <h3 className="available-order-card__order-number">{order.order_number}</h3>
+                              <CustomerAddress
+                                address={order.delivery_address}
+                                fallback="Sin dirección"
+                                size="lg"
+                                clamp={false}
+                                className="available-order-card__address"
+                              />
                               <p className="available-order-card__customer-name">{order.customer_name}</p>
                               {order.order_datetime && (
                                 <p className="available-order-card__registration-date">
@@ -425,15 +429,6 @@ export const RepartidorEntregasPage = () => {
 
                         {/* Info */}
                         <div className="available-order-card__info">
-                          <div className="available-order-card__info-item available-order-card__info-item--full">
-                            <div className="available-order-card__info-icon">
-                              <MapPinIcon />
-                            </div>
-                            <div className="available-order-card__info-content">
-                              <span className="available-order-card__info-label">Direccion</span>
-                              <span className="available-order-card__info-value">{order.delivery_address}</span>
-                            </div>
-                          </div>
                           <div className="available-order-card__info-item">
                             <div className="available-order-card__info-icon">
                               <PhoneIcon />
@@ -588,6 +583,16 @@ export const RepartidorEntregasPage = () => {
             onConfirm={handleConfirmDelivery}
             onClose={handleCloseDeliveryModal}
             loading={completing}
+          />
+        )}
+
+        {/* Entrega confirmada */}
+        {deliverySuccess && (
+          <DeliverySuccessModal
+            delivery={deliverySuccess.delivery}
+            deliveryData={deliverySuccess.deliveryData}
+            deliveredAt={deliverySuccess.deliveredAt}
+            onClose={() => setDeliverySuccess(null)}
           />
         )}
 

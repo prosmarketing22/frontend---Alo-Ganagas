@@ -297,3 +297,67 @@
     word-break: break-word;
   }
 }
+
+/* Tipo de costo (Reporte de Utilidad) */
+.expense-categories-page__cost-types {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .expense-categories-page__cost-types {
+    grid-template-columns: 1fr;
+  }
+}
+
+.expense-categories-page__cost-type {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid #d7e0ec;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.expense-categories-page__cost-type.is-selected {
+  border-color: #1565e6;
+  background: #f2f7ff;
+}
+
+.expense-categories-page__cost-type input {
+  margin-top: 3px;
+}
+
+.expense-categories-page__cost-type span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.expense-categories-page__cost-type small {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #5a6a86;
+}
+
+.expense-categories-page__cost-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.expense-categories-page__cost-badge--variable {
+  background: #fff5e1;
+  color: #c27c0e;
+}
+
+.expense-categories-page__cost-badge--operativo {
+  background: #e2f6f2;
+  color: #0f9488;
+}

@@ -2,27 +2,71 @@ import { apiClient } from './apiClient.js';
 
 const BASE_ENDPOINT = '/customers';
 
+/** "?a=1&b=2" con solo los parámetros que tienen valor */
+const toQuery = (params = {}) => {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== '') query.append(key, value);
+  });
+  const text = query.toString();
+  return text ? `?${text}` : '';
+};
+
 export const customerService = {
+  /**
+   * Listado con filtros: page, limit, sort, search, customer_type, loyalty_level, status,
+   * has_debt, follow_up, payment_behavior, payment_condition, registered_by, date_from, date_to
+   */
   async getAll(params = {}) {
-    const queryParams = new URLSearchParams();
+    return apiClient.get(BASE_ENDPOINT + toQuery(params));
+  },
 
-    if (params.page) queryParams.append('page', params.page);
-    if (params.limit) queryParams.append('limit', params.limit);
-    if (params.search) queryParams.append('search', params.search);
-    if (params.customer_type) queryParams.append('customer_type', params.customer_type);
-    if (params.loyalty_level) queryParams.append('loyalty_level', params.loyalty_level);
-    if (params.status) queryParams.append('status', params.status);
-    if (params.has_debt) queryParams.append('has_debt', params.has_debt);
-    if (params.follow_up) queryParams.append('follow_up', params.follow_up);
+  async getStats() {
+    return apiClient.get(BASE_ENDPOINT + '/stats');
+  },
 
-    const endpoint = BASE_ENDPOINT + (queryParams.toString() ? '?' + queryParams.toString() : '');
-    return apiClient.get(endpoint);
+  /** Usuarios que registraron clientes (con su cantidad) en un rango de fechas */
+  async getRegistrars(params = {}) {
+    return apiClient.get(BASE_ENDPOINT + '/registrars' + toQuery(params));
+  },
+
+  // ---------- Vista 360 ----------
+  async getProfile(id) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/profile`);
+  },
+
+  /** Al registrar un pedido: comportamiento de pago, crédito y hábitos de compra */
+  async getOrderContext(id) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/order-context`);
+  },
+
+  async getHistory(id, params = {}) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/history` + toQuery(params));
+  },
+
+  async getCreditLedger(id) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/credit-ledger`);
+  },
+
+  async getOrders(id, params = {}) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/orders` + toQuery(params));
+  },
+
+  async getWallet(id, params = {}) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/wallet` + toQuery(params));
+  },
+
+  async getLoans(id) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/loans`);
   },
 
   async getList(filters = {}) {
     const params = new URLSearchParams();
     if (filters.with_credit_only) {
       params.append('with_credit_only', 'true');
+    }
+    if (filters.include_inactive) {
+      params.append('include_inactive', 'true');
     }
     const queryString = params.toString();
     return apiClient.get(BASE_ENDPOINT + '/list' + (queryString ? '?' + queryString : ''));

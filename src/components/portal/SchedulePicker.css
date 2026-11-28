@@ -1,0 +1,202 @@
+/* ============================================================
+   SCHEDULE PICKER - fecha y hora en línea (pedido en un paso)
+   ============================================================ */
+
+.schedule-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  font-family: var(--font-family);
+}
+
+.schedule-picker__row {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+}
+
+.schedule-picker__label {
+  padding-top: 10px;
+  color: #0a1150;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Fechas: carrusel horizontal */
+.schedule-picker__dates {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.schedule-picker__date {
+  flex: 0 0 auto;
+  width: 62px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 4px 8px;
+  border-radius: 13px;
+  border: 1.5px solid #dfe5f3;
+  background: #ffffff;
+  color: #1c2550;
+  font-family: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.schedule-picker__date-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #5b6482;
+}
+
+.schedule-picker__date-number {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.schedule-picker__date-month {
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #7a8299;
+}
+
+.schedule-picker__date:not(:disabled):hover {
+  border-color: #2f5ffc;
+}
+
+.schedule-picker__date--selected {
+  background: linear-gradient(160deg, #3a6dff 0%, #1d4fe8 100%);
+  border-color: transparent;
+  color: #ffffff;
+  box-shadow: 0 6px 14px rgba(47, 95, 252, 0.35);
+}
+
+.schedule-picker__date--selected .schedule-picker__date-label,
+.schedule-picker__date--selected .schedule-picker__date-month {
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.schedule-picker__date:disabled {
+  background: #f4f5f9;
+  border-style: dashed;
+  color: #b3b9ca;
+  cursor: not-allowed;
+}
+
+.schedule-picker__date:disabled .schedule-picker__date-label,
+.schedule-picker__date:disabled .schedule-picker__date-month {
+  color: #b3b9ca;
+}
+
+/* Horas: se ven todas en escritorio; carrusel en el celular */
+.schedule-picker__times {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding: 2px;
+  border-radius: 12px;
+}
+
+.schedule-picker__times--error {
+  box-shadow: 0 0 0 2px #fca5a5;
+}
+
+.schedule-picker__time {
+  flex: 0 0 auto;
+  min-width: 88px;
+  min-height: 38px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px solid #dfe5f3;
+  background: #ffffff;
+  color: #1c2550;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.schedule-picker__time:hover {
+  border-color: #2f5ffc;
+}
+
+.schedule-picker__time--selected {
+  background: #2f5ffc;
+  border-color: #2f5ffc;
+  color: #ffffff;
+  box-shadow: 0 4px 12px rgba(47, 95, 252, 0.35);
+}
+
+.schedule-picker__date:focus-visible,
+.schedule-picker__time:focus-visible {
+  outline: 3px solid rgba(47, 95, 252, 0.45);
+  outline-offset: 2px;
+}
+
+.schedule-picker__summary,
+.schedule-picker__hint,
+.schedule-picker__error,
+.schedule-picker__empty {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.schedule-picker__summary {
+  background: #eef3ff;
+  color: #1c2a66;
+}
+
+.schedule-picker__hint {
+  background: #f6f7fb;
+  color: #5b6482;
+}
+
+.schedule-picker__error {
+  background: #fef2f2;
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.schedule-picker__empty {
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+@media (max-width: 768px) {
+  .schedule-picker__row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .schedule-picker__label {
+    padding-top: 0;
+  }
+
+  .schedule-picker__times {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 6px;
+    scroll-snap-type: x proximity;
+    scrollbar-width: thin;
+  }
+
+  .schedule-picker__time {
+    min-width: 86px;
+    scroll-snap-align: start;
+  }
+}

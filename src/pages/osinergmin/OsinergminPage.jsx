@@ -2,12 +2,16 @@ import { useState, useEffect } from 'react';
 import { useOsinergminApi } from '../../hooks/useApi/useOsinergminApi';
 import { OsinergminTable } from '../../components/osinergmin/OsinergminTable';
 import { OsinergminModal } from '../../components/osinergmin/OsinergminModal';
+import { DocumentPreviewModal } from '../../components/portal/DocumentPreviewModal';
+import { osinergminService } from '../../services/osinergminService';
 import '../../styles/pages/osinergminPage.css';
 
 export const OsinergminPage = () => {
   const { documents, loading, error, getAll, create, update, updateFile, remove, togglePublish } = useOsinergminApi();
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedDocument, setSelectedDocument] = useState(null);
+  // Documento abierto en el visor (mismo visor que usa el portal del cliente)
+  const [previewDoc, setPreviewDoc] = useState(null);
 
   useEffect(() => {
     getAll();
@@ -103,8 +107,16 @@ export const OsinergminPage = () => {
           onEdit={handleEdit}
           onDelete={handleDelete}
           onTogglePublish={handleTogglePublish}
+          onView={setPreviewDoc}
         />
       )}
+
+      <DocumentPreviewModal
+        isOpen={Boolean(previewDoc)}
+        document={previewDoc}
+        onClose={() => setPreviewDoc(null)}
+        loadBlob={osinergminService.getFileBlob}
+      />
 
       <OsinergminModal
         isOpen={isModalOpen}

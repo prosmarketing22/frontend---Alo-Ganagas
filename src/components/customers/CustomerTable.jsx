@@ -1,40 +1,123 @@
+import { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { BadgeNivel } from './BadgeNivel';
+import { PaymentBehaviorBadge } from './PaymentBehaviorBadge';
+import { CustomerIdentity } from '../common/CustomerIdentity';
+import {
+  CUSTOMER_TYPE_LABELS,
+  ROLE_LABELS,
+  SELF_REGISTRATION_LABEL,
+  formatCurrency,
+  formatDate,
+  formatTime
+} from '../../utils/customerProfile';
 
-export const CustomerTable = ({ data, onEdit, onDelete, onViewReferrals, onViewPrices, onToggleStatus, loading }) => {
-  const formatCurrency = (value) => {
-    return `S/ ${parseFloat(value || 0).toFixed(2)}`;
+// Umbral (en días) sin compras a partir del cual se marca "Sin compras recientes".
+const INACTIVITY_DAYS = 30;
+
+// Estado de seguimiento (solo informativo, NO afecta el acceso del cliente).
+const getFollowUpStatus = (customer) => {
+  const referenceDate = customer.last_purchase_date || customer.date_time_registration;
+  if (!referenceDate) return { level: 'unknown', label: 'Sin datos', detail: null, title: 'Sin fecha de compra ni registro' };
+  const days = Math.floor((Date.now() - new Date(referenceDate).getTime()) / 86400000);
+  if (customer.last_purchase_date) {
+    const detail = `Últ. compra ${formatDate(customer.last_purchase_date)}`;
+    return days > INACTIVITY_DAYS
+      ? { level: 'stale', label: 'Sin compras recientes', detail, title: `Última compra hace ${days} día(s)` }
+      : { level: 'ok', label: 'Al día', detail, title: `Última compra hace ${days} día(s)` };
+  }
+  return days > INACTIVITY_DAYS
+    ? { level: 'stale', label: 'Sin compras', detail: `Registrado hace ${days} días`, title: `Registrado hace ${days} día(s), sin compras` }
+    : { level: 'ok', label: 'Cliente nuevo', detail: 'Aún sin compras', title: `Registrado hace ${days} día(s)` };
+};
+
+const SortHeader = ({ label, field, sort, onSortChange }) => {
+  const options = {
+    name: { asc: 'name' },
+    debt: { desc: 'debt_desc' },
+    registered: { desc: 'registered_desc', asc: 'registered_asc' }
+  }[field];
+  const active = Object.values(options).includes(sort);
+  const next = field === 'registered'
+    ? (sort === 'registered_desc' ? 'registered_asc' : 'registered_desc')
+    : Object.values(options)[0];
+  const arrow = !active ? '↕' : sort === 'registered_asc' || sort === 'name' ? '↑' : '↓';
+  return (
+    <button type="button" className={`cp-sort ${active ? 'cp-sort--active' : ''}`} onClick={() => onSortChange(next)}>
+      {label} <span aria-hidden="true">{arrow}</span>
+    </button>
+  );
+};
+
+/** Menú "⋯" con las acciones secundarias de la fila */
+const MENU_WIDTH = 200;
+const MENU_HEIGHT = 140;
+
+const RowMenu = ({ customer, onViewPrices, onViewReferrals, onDelete }) => {
+  const [position, setPosition] = useState(null);
+  const ref = useRef(null);
+  const open = Boolean(position);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const close = (e) => { if (ref.current && !ref.current.contains(e.target)) setPosition(null); };
+    const closeNow = () => setPosition(null);
+    document.addEventListener('mousedown', close);
+    window.addEventListener('scroll', closeNow, true);
+    window.addEventListener('resize', closeNow);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      window.removeEventListener('scroll', closeNow, true);
+      window.removeEventListener('resize', closeNow);
+    };
+  }, [open]);
+
+  // El menú se posiciona fijo junto al botón para no quedar recortado por el scroll de la tabla
+  const toggle = (e) => {
+    if (open) { setPosition(null); return; }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const opensUp = rect.bottom + MENU_HEIGHT > window.innerHeight;
+    setPosition({
+      top: opensUp ? rect.top - MENU_HEIGHT - 4 : rect.bottom + 4,
+      left: Math.max(8, rect.right - MENU_WIDTH)
+    });
   };
 
-  const formatDate = (dateString) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleDateString('es-PE');
-  };
+  const run = (action) => { setPosition(null); action(customer); };
 
-  // Umbral (en dias) sin compras a partir del cual se marca "Sin compras recientes".
-  const INACTIVITY_DAYS = 30;
+  return (
+    <div className="cp-row-menu" ref={ref}>
+      <button type="button" className="customers-action-btn cp-action--more" title="Más acciones" onClick={toggle}>
+        ⋯
+      </button>
+      {open && (
+        <div className="cp-row-menu-list" style={{ top: position.top, left: position.left, width: MENU_WIDTH }}>
+          <button type="button" onClick={() => run(onViewPrices)}>💲 Precios especiales</button>
+          <button type="button" onClick={() => run(onViewReferrals)}>
+            👥 Referidos ({customer.active_referrals_count || 0})
+          </button>
+          {onDelete && (
+            <button type="button" className="cp-row-menu-danger" onClick={() => run(onDelete)}>🗑️ Eliminar</button>
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
 
-  // Estado de seguimiento (solo informativo, NO afecta el acceso del cliente).
-  // Se calcula en vivo: si la ultima compra (o, si nunca compro, su registro)
-  // supera INACTIVITY_DAYS, se considera "Sin compras recientes".
-  const getFollowUpStatus = (customer) => {
-    const referenceDate = customer.last_purchase_date || customer.date_time_registration;
-    if (!referenceDate) {
-      return { level: 'unknown', label: 'Sin datos', days: null, hasPurchase: false };
-    }
-    const days = Math.floor((Date.now() - new Date(referenceDate).getTime()) / 86400000);
-    const hasPurchase = Boolean(customer.last_purchase_date);
-    if (days > INACTIVITY_DAYS) {
-      return { level: 'stale', label: 'Sin compras recientes', days, hasPurchase };
-    }
-    return { level: 'ok', label: 'Al dia', days, hasPurchase };
-  };
-
-  const buildFollowUpTitle = (info) => {
-    if (info.level === 'unknown') return 'Sin fecha de compra ni registro';
-    if (info.hasPurchase) return `Ultima compra hace ${info.days} dia(s)`;
-    return `Registrado hace ${info.days} dia(s), sin compras`;
-  };
-
+export const CustomerTable = ({
+  data,
+  loading,
+  sort,
+  onSortChange,
+  onEdit,
+  onDelete,
+  onViewHistory,
+  onViewReferrals,
+  onViewPrices,
+  onToggleStatus,
+  startIndex = 0
+}) => {
   if (loading) {
     return (
       <div className="customers-table-loading">
@@ -48,135 +131,139 @@ export const CustomerTable = ({ data, onEdit, onDelete, onViewReferrals, onViewP
     return (
       <div className="customers-table-empty">
         <span className="customers-table-empty-icon">👤</span>
-        <p>No se encontraron clientes</p>
+        <p>No se encontraron clientes con los filtros seleccionados</p>
       </div>
     );
   }
 
   return (
     <div className="customers-table-container">
-      <table className="customers-table">
+      <table className="customers-table cp-customers-table">
         <thead>
           <tr>
-            <th>Cliente</th>
-            <th>Codigo</th>
-            <th>DNI</th>
+            <th>#</th>
+            <th><SortHeader label="Cliente" field="name" sort={sort} onSortChange={onSortChange} /></th>
+            <th>Código / DNI</th>
             <th>Tipo</th>
-            <th>Telefono</th>
+            <th>Teléfono</th>
             <th>Nivel</th>
-            <th>Saldo GANAGAS</th>
-            <th>Referidos</th>
+            <th>Comportamiento de pago</th>
+            <th>Condición</th>
+            <th className="cp-num">Límite crédito</th>
+            <th className="cp-num">Saldo Ganagas</th>
+            <th className="cp-num"><SortHeader label="Deuda actual" field="debt" sort={sort} onSortChange={onSortChange} /></th>
             <th>Estado</th>
+            <th><SortHeader label="Registro" field="registered" sort={sort} onSortChange={onSortChange} /></th>
             <th>Seguimiento</th>
             <th>Acciones</th>
           </tr>
         </thead>
         <tbody>
-          {data.map((customer) => (
-            <tr key={customer.id}>
-              <td>
-                <div className="customers-info">
-                  <span className="customers-info-name">{customer.full_name}</span>
-                  <span className="customers-info-email">{customer.email}</span>
-                  {customer.address && (
-                    <span className="customers-info-address" title={customer.address}>
-                      {customer.address}{customer.district ? ` - ${customer.district}` : ''}
+          {data.map((customer, index) => {
+            const followUp = getFollowUpStatus(customer);
+            const debt = parseFloat(customer.pending_debt) || 0;
+            const overdue = parseFloat(customer.overdue_debt) || 0;
+            const isCredit = customer.payment_condition === 'CREDITO';
+            return (
+              <tr key={customer.id}>
+                <td className="cp-muted">{startIndex + index + 1}</td>
+                <td>
+                  <CustomerIdentity
+                    className="customers-info"
+                    address={customer.address}
+                    district={customer.district}
+                    name={
+                      <Link to={`/customers/${customer.id}`} className="customers-info-name cp-name-link">
+                        {customer.full_name}
+                      </Link>
+                    }
+                    details={[customer.email && <span className="customers-info-email">{customer.email}</span>]}
+                  />
+                </td>
+                <td>
+                  <span className="customers-referral-code" title="Código para compartir">{customer.referral_code || '-'}</span>
+                  <span className="cp-cell-sub" title="DNI / RUC">{customer.dni || 'Sin DNI / RUC'}</span>
+                </td>
+                <td>
+                  <span className={`customers-type ${customer.customer_type === 'NEGOCIO' ? 'customers-type--negocio' : ''}`}>
+                    {CUSTOMER_TYPE_LABELS[customer.customer_type] || customer.customer_type}
+                  </span>
+                </td>
+                <td>{customer.phone || '-'}</td>
+                <td><BadgeNivel nivel={customer.loyalty_level} /></td>
+                <td><PaymentBehaviorBadge behavior={customer.payment_behavior} size="sm" /></td>
+                <td>
+                  <span className={`cp-condition cp-condition--${isCredit ? 'credit' : 'cash'}`}>
+                    {isCredit ? 'Crédito' : 'Contado'}
+                  </span>
+                  {isCredit && <span className="cp-cell-sub">{customer.credit_days} días</span>}
+                </td>
+                <td className="cp-num">{isCredit ? formatCurrency(customer.credit_limit) : <span className="cp-muted">—</span>}</td>
+                <td className="cp-num customers-balance">{formatCurrency(customer.ganagas_balance)}</td>
+                <td className="cp-num">
+                  <span className={debt > 0 ? 'cp-debt' : 'cp-debt cp-debt--zero'}>{formatCurrency(debt)}</span>
+                  {overdue > 0 && <span className="cp-cell-sub cp-cell-sub--danger">Vencido {formatCurrency(overdue)}</span>}
+                </td>
+                <td>
+                  <button
+                    onClick={() => onToggleStatus(customer)}
+                    className={`customers-status-btn ${customer.status === 'active' ? 'customers-status-btn--active' : 'customers-status-btn--inactive'}`}
+                    title={customer.status === 'active' ? 'Clic para inactivar' : 'Clic para activar'}
+                  >
+                    {customer.status === 'active' ? 'Activo' : 'Inactivo'}
+                  </button>
+                </td>
+                <td>
+                  <div className="cp-registration">
+                    <span className="cp-registration-date">
+                      {formatDate(customer.date_time_registration)} <em>{formatTime(customer.date_time_registration)}</em>
                     </span>
-                  )}
-                </div>
-              </td>
-              <td>
-                <span className="customers-referral-code" title="Codigo para compartir">
-                  {customer.referral_code || '-'}
-                </span>
-              </td>
-              <td>{customer.dni || '-'}</td>
-              <td>
-                <span className={`customers-type ${customer.customer_type === 'NEGOCIO' ? 'customers-type--negocio' : ''}`}>
-                  {customer.customer_type === 'PERSONA_NATURAL' ? 'Natural' : 'Negocio'}
-                </span>
-              </td>
-              <td>{customer.phone || '-'}</td>
-              <td>
-                <BadgeNivel nivel={customer.loyalty_level} />
-              </td>
-              <td className="customers-balance">
-                {formatCurrency(customer.ganagas_balance)}
-              </td>
-              <td>
-                <button
-                  onClick={() => onViewReferrals(customer)}
-                  className="customers-referrals-btn"
-                  title="Ver referidos"
-                >
-                  {customer.active_referrals_count || 0}
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
-                    <circle cx="9" cy="7" r="4"/>
-                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
-                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
-                  </svg>
-                </button>
-              </td>
-              <td>
-                <button
-                  onClick={() => onToggleStatus(customer)}
-                  className={`customers-status-btn ${customer.status === 'active' ? 'customers-status-btn--active' : 'customers-status-btn--inactive'}`}
-                  title={customer.status === 'active' ? 'Clic para inactivar' : 'Clic para activar'}
-                >
-                  {customer.status === 'active' ? 'Activo' : 'Inactivo'}
-                </button>
-              </td>
-              <td>
-                {(() => {
-                  const followUp = getFollowUpStatus(customer);
-                  return (
-                    <span
-                      className={`customers-followup customers-followup--${followUp.level}`}
-                      title={buildFollowUpTitle(followUp)}
-                    >
-                      {followUp.label}
+                    <span className="cp-registration-by" title="Registrado por">
+                      {customer.registered_by_name || SELF_REGISTRATION_LABEL}
                     </span>
-                  );
-                })()}
-              </td>
-              <td>
-                <div className="customers-actions">
-                  <button
-                    onClick={() => onViewPrices(customer)}
-                    className="customers-action-btn customers-action-btn--prices"
-                    title="Precios especiales"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <line x1="12" y1="1" x2="12" y2="23"/>
-                      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => onEdit(customer)}
-                    className="customers-action-btn customers-action-btn--edit"
-                    title="Editar"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-                    </svg>
-                  </button>
-                  <button
-                    onClick={() => onDelete(customer)}
-                    className="customers-action-btn customers-action-btn--delete"
-                    title="Eliminar"
-                  >
-                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M3 6h18"/>
-                      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/>
-                      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>
-                    </svg>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          ))}
+                    {customer.registered_by_name && (
+                      <span className="cp-cell-sub">{ROLE_LABELS[customer.registration_role] || customer.registration_role}</span>
+                    )}
+                  </div>
+                </td>
+                <td>
+                  <span className={`customers-followup customers-followup--${followUp.level}`} title={followUp.title}>
+                    {followUp.label}
+                  </span>
+                  {followUp.detail && <span className="cp-cell-sub">{followUp.detail}</span>}
+                </td>
+                <td>
+                  <div className="customers-actions">
+                    <Link to={`/customers/${customer.id}`} className="customers-action-btn cp-action--view" title="Ver vista 360">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                    </Link>
+                    <button onClick={() => onEdit(customer)} className="customers-action-btn customers-action-btn--edit" title="Editar">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                        <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                      </svg>
+                    </button>
+                    <button onClick={() => onViewHistory(customer)} className="customers-action-btn cp-action--history" title="Historial de modificaciones">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                        <path d="M3 3v5h5" />
+                        <path d="M12 7v5l3 2" />
+                      </svg>
+                    </button>
+                    <RowMenu
+                      customer={customer}
+                      onViewPrices={onViewPrices}
+                      onViewReferrals={onViewReferrals}
+                      onDelete={onDelete}
+                    />
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

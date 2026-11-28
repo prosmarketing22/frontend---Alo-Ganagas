@@ -1,3 +1,4 @@
+import { CustomerIdentity } from '../common/CustomerIdentity';
 import './GanagasSummaryCards.css';
 
 export const GanagasSummaryCards = ({ summary, loading = false }) => {
@@ -64,15 +65,13 @@ export const GanagasSummaryCards = ({ summary, loading = false }) => {
             {top_customers.map((customer, index) => (
               <div key={customer.id} className="ganagas-summary__top-item">
                 <span className="ganagas-summary__top-rank">{index + 1}</span>
-                <div className="ganagas-summary__top-customer">
-                  <span className="ganagas-summary__top-name">{customer.full_name}</span>
-                  {customer.address && (
-                    <span className="ganagas-summary__top-address">{customer.address}</span>
-                  )}
-                  {customer.district && (
-                    <span className="ganagas-summary__top-district">{customer.district}</span>
-                  )}
-                </div>
+                <CustomerIdentity
+                  className="ganagas-summary__top-customer"
+                  size="sm"
+                  address={customer.address}
+                  district={customer.district}
+                  name={<span className="ganagas-summary__top-name">{customer.full_name}</span>}
+                />
                 <span className="ganagas-summary__top-phone">{customer.phone}</span>
                 <span className="ganagas-summary__top-balance">
                   S/ {parseFloat(customer.ganagas_balance).toFixed(2)}

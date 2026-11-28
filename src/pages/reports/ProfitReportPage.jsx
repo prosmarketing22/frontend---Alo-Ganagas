@@ -1,449 +1,304 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { format, startOfMonth } from 'date-fns';
 import { useProfitReportApi } from '../../hooks/useApi/useProfitReportApi';
-import './ProfitReportPage.css';
+import { useCustomerApi } from '../../hooks/useApi/useCustomerApi';
+import { productService } from '../../services/productService';
+import { LineTabs, UiButton, UiIcon } from '../../components/ui';
+import { AlertToast } from '../../components/common/AlertToast';
+import { ProfitFilters } from '../../components/profit/ProfitFilters';
+import { ProfitSummaryCards } from '../../components/profit/ProfitSummaryCards';
+import { ProfitByProductTable } from '../../components/profit/ProfitByProductTable';
+import { ProfitOrdersTable } from '../../components/profit/ProfitOrdersTable';
+import { ProfitBonusesPanel } from '../../components/profit/ProfitBonusesPanel';
+import { ProfitExpensesPanel } from '../../components/profit/ProfitExpensesPanel';
+import { ProfitOrderDetailModal } from '../../components/profit/ProfitOrderDetailModal';
+import { ProfitError } from '../../components/profit/ProfitStates';
+import { exportProfitReport } from '../../components/profit/exportProfitReport';
+import { formatDate, pluralize } from '../../utils/formatters';
+import { PRODUCT_TYPE_CONFIG, PROFIT_ORDER_STATUS_OPTIONS } from '../../utils/profitLabels';
+import '../../styles/components/profitReport.css';
+
+const PAGE_SIZE = 10;
+
+const TABS = [
+  { value: 'products', label: 'Utilidad por Producto', short: 'Productos' },
+  { value: 'orders', label: 'Detalle de Ventas', short: 'Ventas' },
+  { value: 'bonuses', label: 'Bonos Ganagas', short: 'Bonos' },
+  { value: 'expenses', label: 'Otros Costos y Gastos', short: 'Gastos' }
+];
+
+/** Período por defecto: el mes en curso hasta hoy */
+const buildDefaultFilters = () => {
+  const today = new Date();
+  return {
+    date_from: format(startOfMonth(today), 'yyyy-MM-dd'),
+    date_to: format(today, 'yyyy-MM-dd'),
+    product_type: '',
+    brand_id: '',
+    product_ids: [],
+    balloon_type: '',
+    customer_id: null,
+    staff_id: '',
+    order_status: '',
+    bonus_concept: '',
+    reward_origin: ''
+  };
+};
 
 export const ProfitReportPage = () => {
-  const { data, loading, error, getAll, pagination } = useProfitReportApi();
-  const [filters, setFilters] = useState({
-    date_from: '',
-    date_to: '',
-    product_type: ''
-  });
-  const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const initialTab = TABS.some(t => t.value === searchParams.get('tab')) ? searchParams.get('tab') : 'products';
 
+  const { summary, byProduct, orders, bonuses, expenses, options, getOrderDetail, getExport } = useProfitReportApi();
+  const { getCustomerList } = useCustomerApi();
+
+  const [draft, setDraft] = useState(buildDefaultFilters);
+  const [applied, setApplied] = useState(draft);
+  const [tab, setTab] = useState(initialTab);
+  const [ordersSort, setOrdersSort] = useState('recent');
+  const [clientes, setClientes] = useState([]);
+  const [productos, setProductos] = useState([]);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [exporting, setExporting] = useState(false);
+  const [toast, setToast] = useState(null);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const loadedTabs = useRef({});
+
+  const appliedKey = JSON.stringify(applied);
+
+  // Catálogos (incluye clientes inactivos: es un análisis histórico)
   useEffect(() => {
-    loadData();
-  }, []);
+    options.load();
+    getCustomerList({ include_inactive: true })
+      .then(list => setClientes(list || []))
+      .catch(() => setClientes([]));
+    productService.getAll({ limit: 1000 })
+      .then(response => setProductos(response.data || []))
+      .catch(() => setProductos([]));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [getCustomerList]);
 
-  const loadData = async () => {
-    await getAll(filters);
-    setIsInitialLoad(false);
+  const loadTab = useCallback((tabValue, params, { page = 1, sort = ordersSort } = {}) => {
+    loadedTabs.current[tabValue] = JSON.stringify(params) + refreshKey;
+    if (tabValue === 'orders') return orders.load({ ...params, page, limit: PAGE_SIZE, sort });
+    if (tabValue === 'bonuses') return bonuses.load({ ...params, page, limit: PAGE_SIZE });
+    if (tabValue === 'expenses') return expenses.load(params);
+    return null; // 'products' se carga siempre junto con las tarjetas
+  }, [orders, bonuses, expenses, ordersSort, refreshKey]);
+
+  // Tarjetas + utilidad por producto + pestaña activa al aplicar filtros o actualizar
+  useEffect(() => {
+    const params = JSON.parse(appliedKey);
+    loadedTabs.current = {};
+    summary.load(params);
+    byProduct.load(params);
+    if (tab !== 'products') loadTab(tab, params);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedKey, refreshKey]);
+
+  // Al cambiar de pestaña, cargar sus datos si no están al día con los filtros
+  useEffect(() => {
+    if (tab === 'products') return;
+    if (loadedTabs.current[tab] !== appliedKey + refreshKey) loadTab(tab, applied);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  const handleTabChange = (value) => {
+    setTab(value);
+    const next = new URLSearchParams(searchParams);
+    if (value === 'products') next.delete('tab'); else next.set('tab', value);
+    setSearchParams(next, { replace: true });
   };
 
-  const handleFilterChange = (e) => {
-    const { name, value } = e.target;
-    setFilters(prev => ({ ...prev, [name]: value }));
+  const handleApply = () => {
+    if (JSON.stringify(draft) === appliedKey) {
+      setRefreshKey(key => key + 1);
+    } else {
+      setApplied(draft);
+    }
   };
 
-  const handleApplyFilters = (e) => {
-    e.preventDefault();
-    loadData();
+  const handleClear = () => {
+    const defaults = buildDefaultFilters();
+    setDraft(defaults);
+    setApplied(defaults);
   };
 
-  const handleClearFilters = () => {
-    setFilters({ date_from: '', date_to: '', product_type: '' });
-    setTimeout(() => getAll({}), 0);
+  const handleRefresh = () => {
+    options.load();
+    setRefreshKey(key => key + 1);
   };
 
-  const formatCurrency = (value) => {
-    const num = parseFloat(value || 0);
-    return `S/ ${num.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  const handleSortChange = (sort) => {
+    setOrdersSort(sort);
+    orders.load({ ...applied, page: 1, limit: PAGE_SIZE, sort });
   };
 
-  const formatNumber = (value) => {
-    return parseInt(value || 0).toLocaleString('es-PE');
+  // Textos de los filtros aplicados (tarjeta de bonos y Excel)
+  const filterLabels = useMemo(() => {
+    const opts = options.data || {};
+    const lines = [];
+    if (applied.product_type) lines.push(`Tipo de producto: ${PRODUCT_TYPE_CONFIG[applied.product_type]?.label || applied.product_type}`);
+    if (applied.brand_id) lines.push(`Marca: ${opts.brands?.find(b => String(b.id) === String(applied.brand_id))?.name || applied.brand_id}`);
+    if (applied.product_ids.length > 0) {
+      const names = applied.product_ids.map(id => productos.find(p => p.id === id)?.name || id);
+      lines.push(`Productos: ${names.join(', ')}`);
+    }
+    if (applied.balloon_type) lines.push(`Tipo de balón: ${applied.balloon_type}`);
+    if (applied.customer_id) lines.push(`Cliente: ${clientes.find(c => c.id === applied.customer_id)?.full_name || applied.customer_id}`);
+    if (applied.staff_id) lines.push(`Base / repartidor: ${opts.staff?.find(u => String(u.id) === String(applied.staff_id))?.full_name || applied.staff_id}`);
+    if (applied.order_status) lines.push(`Estado del pedido: ${PROFIT_ORDER_STATUS_OPTIONS.find(o => o.value === applied.order_status)?.label || applied.order_status}`);
+    const concept = applied.bonus_concept ? opts.bonus_concepts?.find(c => c.value === applied.bonus_concept)?.label : null;
+    const origin = applied.reward_origin ? opts.reward_origins?.find(o => o.value === applied.reward_origin)?.label : null;
+    if (concept) lines.push(`Tipo de bono: ${concept}`);
+    if (origin) lines.push(`Origen de la recompensa: ${origin}`);
+    return { lines, bonus: [concept, origin].filter(Boolean).join(' · ') };
+  }, [applied, options.data, productos, clientes]);
+
+  const periodLabel = applied.date_from || applied.date_to
+    ? `${applied.date_from ? formatDate(applied.date_from) : '…'} – ${applied.date_to ? formatDate(applied.date_to) : '…'}`
+    : '';
+
+  const handleExport = async () => {
+    setExporting(true);
+    try {
+      const data = await getExport(applied);
+      exportProfitReport(data, { periodLabel, filterLines: filterLabels.lines });
+    } catch (error) {
+      setToast({ type: 'error', title: 'Error al exportar', errors: [error.message || 'No se pudo generar el archivo.'] });
+    } finally {
+      setExporting(false);
+    }
   };
 
-  const getProductTypeLabel = (type) => {
-    const labels = {
-      'BALON_GAS': 'Balones de Gas',
-      'BIDON_AGUA': 'Bidones de Agua',
-      'ACCESORIO': 'Accesorios'
-    };
-    return labels[type] || type;
-  };
+  const countLabel = (() => {
+    if (tab === 'orders') return pluralize(orders.pagination?.total || 0, 'pedido');
+    if (tab === 'bonuses') return pluralize(bonuses.pagination?.total || 0, 'movimiento');
+    if (tab === 'expenses') return pluralize(expenses.data?.totals?.registers || 0, 'caja');
+    return pluralize(byProduct.data.length, 'producto');
+  })();
 
-  const getProfitClass = (value) => {
-    const num = parseFloat(value || 0);
-    if (num > 0) return 'profit-positive';
-    if (num < 0) return 'profit-negative';
-    return 'profit-neutral';
-  };
-
-  if (error) {
-    return (
-      <div className="profit-report">
-        <div className="profit-report__error">
-          <div className="profit-report__error-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10" />
-              <line x1="12" y1="8" x2="12" y2="12" />
-              <line x1="12" y1="16" x2="12.01" y2="16" />
-            </svg>
-          </div>
-          <h3>Error al cargar los reportes</h3>
-          <p>{error}</p>
-          <button onClick={loadData} className="profit-report__retry-btn">
-            Reintentar
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const activeSection = { products: byProduct, orders, bonuses, expenses }[tab];
+  const openOrder = useCallback((row) => setSelectedOrder(row), []);
 
   return (
-    <div className="profit-report">
-      <div className="profit-report__container">
-        {/* Header */}
-        <header className="profit-report__header">
-          <div className="profit-report__header-content">
-            <div className="profit-report__title-group">
-              <span className="profit-report__badge">Gerencia</span>
-              <h1 className="profit-report__title">Reportes de Utilidad</h1>
-              <p className="profit-report__subtitle">
-                Analisis de rentabilidad por producto, marca y categoria
-              </p>
-            </div>
-            <button
-              onClick={loadData}
-              disabled={loading}
-              className="profit-report__refresh-btn"
-            >
-              <svg className={loading ? 'spinning' : ''} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <path d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-              </svg>
-              <span>Actualizar</span>
-            </button>
-          </div>
-        </header>
+    <div className="profit-page">
+      <header className="profit-page__header">
+        <div className="profit-page__heading">
+          <span className="profit-page__badge">Gerencia</span>
+          <h1 className="profit-page__title">Reportes de Utilidad</h1>
+          <p className="profit-page__subtitle">
+            Análisis de rentabilidad por producto, marca y categoría (incluye bonos Ganagas)
+          </p>
+        </div>
+        <UiButton
+          variant="outline"
+          icon="refresh"
+          className="profit-page__refresh"
+          onClick={handleRefresh}
+          loading={summary.loading && !!summary.data}
+        >
+          Actualizar
+        </UiButton>
+      </header>
 
-        {/* Filters */}
-        <section className="profit-report__filters">
-          <form onSubmit={handleApplyFilters} className="profit-report__filters-form">
-            <div className="profit-report__filter-group">
-              <label className="profit-report__filter-label">Desde</label>
-              <input
-                type="date"
-                name="date_from"
-                value={filters.date_from}
-                onChange={handleFilterChange}
-                className="profit-report__filter-input"
-              />
-            </div>
-            <div className="profit-report__filter-group">
-              <label className="profit-report__filter-label">Hasta</label>
-              <input
-                type="date"
-                name="date_to"
-                value={filters.date_to}
-                onChange={handleFilterChange}
-                className="profit-report__filter-input"
-              />
-            </div>
-            <div className="profit-report__filter-group">
-              <label className="profit-report__filter-label">Tipo de Producto</label>
-              <select
-                name="product_type"
-                value={filters.product_type}
-                onChange={handleFilterChange}
-                className="profit-report__filter-select"
+      <ProfitFilters
+        draft={draft}
+        onChange={setDraft}
+        onApply={handleApply}
+        onClear={handleClear}
+        options={options.data}
+        productos={productos}
+        clientes={clientes}
+        applying={summary.loading}
+        dirty={JSON.stringify(draft) !== appliedKey}
+      />
+
+      {summary.error && <ProfitError message={summary.error} onRetry={handleRefresh} />}
+
+      <ProfitSummaryCards
+        summary={summary.data}
+        loading={summary.loading}
+        bonusFilterLabel={filterLabels.bonus}
+      />
+
+      <section className="profit-panel">
+        <LineTabs
+          tabs={TABS}
+          value={tab}
+          onChange={handleTabChange}
+          ariaLabel="Secciones del reporte de utilidad"
+          actions={(
+            <>
+              <span className="profit-panel__count">{countLabel}</span>
+              <UiButton
+                variant="outline"
+                className="profit-panel__export"
+                onClick={handleExport}
+                loading={exporting}
+                disabled={summary.loading}
               >
-                <option value="">Todos los tipos</option>
-                <option value="BALON_GAS">Balones de Gas</option>
-                <option value="BIDON_AGUA">Bidones de Agua</option>
-                <option value="ACCESORIO">Accesorios</option>
-              </select>
-            </div>
-            <div className="profit-report__filter-actions">
-              <button type="submit" className="profit-report__filter-btn profit-report__filter-btn--primary" disabled={loading}>
-                Aplicar Filtros
-              </button>
-              <button type="button" onClick={handleClearFilters} className="profit-report__filter-btn profit-report__filter-btn--secondary">
-                Limpiar
-              </button>
-            </div>
-          </form>
-        </section>
+                {!exporting && <UiIcon name="fileSpreadsheet" size={16} />}
+                {exporting ? 'Exportando...' : 'Exportar Excel'}
+              </UiButton>
+            </>
+          )}
+        />
 
-        {/* Summary Cards */}
-        <section className="profit-report__summary">
-          <div className="profit-report__summary-grid">
-            <div className="profit-report__summary-card profit-report__summary-card--revenue">
-              <div className="profit-report__summary-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" />
-                </svg>
-              </div>
-              <div className="profit-report__summary-content">
-                <span className="profit-report__summary-label">Ventas Totales</span>
-                <span className="profit-report__summary-value">
-                  {loading && isInitialLoad ? (
-                    <span className="profit-report__skeleton" />
-                  ) : (
-                    formatCurrency(data.summary?.total_revenue)
-                  )}
-                </span>
-                <span className="profit-report__summary-detail">
-                  {formatNumber(data.summary?.order_count)} pedidos
-                </span>
-              </div>
-            </div>
+        <div className="profit-panel__body">
+          {activeSection?.error && (
+            <ProfitError message={activeSection.error} onRetry={() => (tab === 'products' ? byProduct.load(applied) : loadTab(tab, applied))} />
+          )}
 
-            <div className="profit-report__summary-card profit-report__summary-card--cost">
-              <div className="profit-report__summary-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M16 4h2a2 2 0 012 2v14a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h2" />
-                  <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
-                  <path d="M9 14l2 2 4-4" />
-                </svg>
-              </div>
-              <div className="profit-report__summary-content">
-                <span className="profit-report__summary-label">Costo Total</span>
-                <span className="profit-report__summary-value">
-                  {loading && isInitialLoad ? (
-                    <span className="profit-report__skeleton" />
-                  ) : (
-                    formatCurrency(data.summary?.total_cost)
-                  )}
-                </span>
-                <span className="profit-report__summary-detail">
-                  {formatNumber(data.summary?.total_units_sold)} unidades
-                </span>
-              </div>
-            </div>
+          {tab === 'products' && (
+            <ProfitByProductTable rows={byProduct.data} summary={summary.data} loading={byProduct.loading} />
+          )}
 
-            <div className="profit-report__summary-card profit-report__summary-card--profit">
-              <div className="profit-report__summary-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M23 6l-9.5 9.5-5-5L1 18" />
-                  <path d="M17 6h6v6" />
-                </svg>
-              </div>
-              <div className="profit-report__summary-content">
-                <span className="profit-report__summary-label">Utilidad Total</span>
-                <span className={`profit-report__summary-value ${getProfitClass(data.summary?.total_profit)}`}>
-                  {loading && isInitialLoad ? (
-                    <span className="profit-report__skeleton" />
-                  ) : (
-                    formatCurrency(data.summary?.total_profit)
-                  )}
-                </span>
-                <span className="profit-report__summary-detail">
-                  {data.summary?.products_sold || 0} productos vendidos
-                </span>
-              </div>
-            </div>
+          {tab === 'orders' && (
+            <ProfitOrdersTable
+              rows={orders.data}
+              pagination={orders.pagination}
+              loading={orders.loading}
+              sort={ordersSort}
+              onSortChange={handleSortChange}
+              onPageChange={(page) => orders.load({ ...applied, page, limit: PAGE_SIZE, sort: ordersSort })}
+              onOpenOrder={openOrder}
+            />
+          )}
 
-            <div className="profit-report__summary-card profit-report__summary-card--margin">
-              <div className="profit-report__summary-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="12" cy="12" r="10" />
-                  <path d="M12 6v6l4 2" />
-                </svg>
-              </div>
-              <div className="profit-report__summary-content">
-                <span className="profit-report__summary-label">Margen de Utilidad</span>
-                <span className={`profit-report__summary-value ${getProfitClass(data.summary?.profit_margin_percent)}`}>
-                  {loading && isInitialLoad ? (
-                    <span className="profit-report__skeleton" />
-                  ) : (
-                    `${parseFloat(data.summary?.profit_margin_percent || 0).toFixed(1)}%`
-                  )}
-                </span>
-                <span className="profit-report__summary-detail">
-                  Porcentaje sobre ventas
-                </span>
-              </div>
-            </div>
-          </div>
-        </section>
+          {tab === 'bonuses' && (
+            <ProfitBonusesPanel
+              data={bonuses.data}
+              pagination={bonuses.pagination}
+              loading={bonuses.loading}
+              onPageChange={(page) => bonuses.load({ ...applied, page, limit: PAGE_SIZE })}
+              onOpenOrder={openOrder}
+            />
+          )}
 
-        {/* Products Table */}
-        <section className="profit-report__section">
-          <div className="profit-report__section-header">
-            <h2 className="profit-report__section-title">Utilidad por Producto</h2>
-            <span className="profit-report__section-count">
-              {data.byProduct?.length || 0} productos
-            </span>
-          </div>
+          {tab === 'expenses' && (
+            <ProfitExpensesPanel data={expenses.data} loading={expenses.loading} />
+          )}
+        </div>
+      </section>
 
-          <div className="profit-report__table-wrapper">
-            <table className="profit-report__table">
-              <thead>
-                <tr>
-                  <th>Producto</th>
-                  <th>Marca</th>
-                  <th>Tipo</th>
-                  <th className="text-right">Unidades</th>
-                  <th className="text-right">Ventas</th>
-                  <th className="text-right">Costo</th>
-                  <th className="text-right">Utilidad</th>
-                  <th className="text-right">Margen</th>
-                </tr>
-              </thead>
-              <tbody>
-                {loading && isInitialLoad ? (
-                  [...Array(5)].map((_, i) => (
-                    <tr key={i} className="profit-report__table-skeleton">
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                      <td><span className="profit-report__skeleton" /></td>
-                    </tr>
-                  ))
-                ) : data.byProduct?.length > 0 ? (
-                  data.byProduct.map((row, index) => (
-                    <tr key={row.product_id || index}>
-                      <td className="profit-report__product-name">{row.product_name}</td>
-                      <td>
-                        <span className="profit-report__brand-badge">{row.brand_name}</span>
-                      </td>
-                      <td>
-                        <span className={`profit-report__type-badge profit-report__type-badge--${row.product_type?.toLowerCase()}`}>
-                          {getProductTypeLabel(row.product_type)}
-                        </span>
-                      </td>
-                      <td className="text-right">{formatNumber(row.total_quantity_sold)}</td>
-                      <td className="text-right">{formatCurrency(row.total_revenue)}</td>
-                      <td className="text-right">{formatCurrency(row.total_cost)}</td>
-                      <td className={`text-right ${getProfitClass(row.total_profit)}`}>
-                        {formatCurrency(row.total_profit)}
-                      </td>
-                      <td className={`text-right ${getProfitClass(row.profit_margin_percent)}`}>
-                        <span className="profit-report__margin-value">
-                          {parseFloat(row.profit_margin_percent || 0).toFixed(1)}%
-                        </span>
-                      </td>
-                    </tr>
-                  ))
-                ) : (
-                  <tr>
-                    <td colSpan="8" className="profit-report__empty">
-                      No hay datos para mostrar
-                    </td>
-                  </tr>
-                )}
-              </tbody>
-              {filters.product_type && data.byProduct?.length > 0 && (
-                <tfoot>
-                  <tr className="profit-report__table-totals">
-                    <td colSpan="3" className="profit-report__totals-label">
-                      Total {getProductTypeLabel(filters.product_type)}
-                    </td>
-                    <td className="text-right">
-                      {formatNumber(data.byProduct.reduce((sum, row) => sum + parseInt(row.total_quantity_sold || 0), 0))}
-                    </td>
-                    <td className="text-right">
-                      {formatCurrency(data.byProduct.reduce((sum, row) => sum + parseFloat(row.total_revenue || 0), 0))}
-                    </td>
-                    <td className="text-right">
-                      {formatCurrency(data.byProduct.reduce((sum, row) => sum + parseFloat(row.total_cost || 0), 0))}
-                    </td>
-                    <td className={`text-right ${getProfitClass(data.byProduct.reduce((sum, row) => sum + parseFloat(row.total_profit || 0), 0))}`}>
-                      {formatCurrency(data.byProduct.reduce((sum, row) => sum + parseFloat(row.total_profit || 0), 0))}
-                    </td>
-                    <td className="text-right"></td>
-                  </tr>
-                </tfoot>
-              )}
-            </table>
-          </div>
-        </section>
+      <ProfitOrderDetailModal
+        order={selectedOrder}
+        onClose={() => setSelectedOrder(null)}
+        loadDetail={getOrderDetail}
+      />
 
-        {/* Brands Section */}
-        <section className="profit-report__section">
-          <div className="profit-report__section-header">
-            <h2 className="profit-report__section-title">Utilidad por Marca</h2>
-            <span className="profit-report__section-count">
-              {data.byBrand?.length || 0} marcas
-            </span>
-          </div>
-
-          <div className="profit-report__brands-grid">
-            {loading && isInitialLoad ? (
-              [...Array(4)].map((_, i) => (
-                <div key={i} className="profit-report__brand-card profit-report__brand-card--skeleton">
-                  <div className="profit-report__skeleton profit-report__skeleton--title" />
-                  <div className="profit-report__skeleton profit-report__skeleton--value" />
-                  <div className="profit-report__skeleton profit-report__skeleton--detail" />
-                </div>
-              ))
-            ) : data.byBrand?.length > 0 ? (
-              data.byBrand.map((brand, index) => (
-                <div key={brand.brand_id || index} className="profit-report__brand-card">
-                  <div className="profit-report__brand-header">
-                    <h3 className="profit-report__brand-name">{brand.brand_name}</h3>
-                    <span className="profit-report__brand-products">
-                      {brand.product_count} productos
-                    </span>
-                  </div>
-                  <div className="profit-report__brand-stats">
-                    <div className="profit-report__brand-stat">
-                      <span className="profit-report__brand-stat-label">Ventas</span>
-                      <span className="profit-report__brand-stat-value">{formatCurrency(brand.total_revenue)}</span>
-                    </div>
-                    <div className="profit-report__brand-stat">
-                      <span className="profit-report__brand-stat-label">Utilidad</span>
-                      <span className={`profit-report__brand-stat-value ${getProfitClass(brand.total_profit)}`}>
-                        {formatCurrency(brand.total_profit)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="profit-report__brand-footer">
-                    <div className="profit-report__brand-margin">
-                      <span className="profit-report__brand-margin-label">Margen</span>
-                      <span className={`profit-report__brand-margin-value ${getProfitClass(brand.profit_margin_percent)}`}>
-                        {parseFloat(brand.profit_margin_percent || 0).toFixed(1)}%
-                      </span>
-                    </div>
-                    <div className="profit-report__brand-progress">
-                      <div
-                        className={`profit-report__brand-progress-bar ${getProfitClass(brand.profit_margin_percent)}`}
-                        style={{ width: `${Math.min(Math.abs(parseFloat(brand.profit_margin_percent || 0)), 100)}%` }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              ))
-            ) : (
-              <div className="profit-report__empty-brands">
-                No hay datos de marcas para mostrar
-              </div>
-            )}
-          </div>
-        </section>
-
-        {/* Type Summary */}
-        {data.byType?.length > 0 && (
-          <section className="profit-report__section">
-            <div className="profit-report__section-header">
-              <h2 className="profit-report__section-title">Resumen por Tipo de Producto</h2>
-            </div>
-            <div className="profit-report__type-grid">
-              {data.byType.map((type, index) => (
-                <div key={type.product_type || index} className={`profit-report__type-card profit-report__type-card--${type.product_type?.toLowerCase()}`}>
-                  <div className="profit-report__type-header">
-                    <span className="profit-report__type-name">{getProductTypeLabel(type.product_type)}</span>
-                    <span className="profit-report__type-count">{type.product_count} productos</span>
-                  </div>
-                  <div className="profit-report__type-body">
-                    <div className="profit-report__type-metric">
-                      <span className="profit-report__type-metric-label">Ventas</span>
-                      <span className="profit-report__type-metric-value">{formatCurrency(type.total_revenue)}</span>
-                    </div>
-                    <div className="profit-report__type-metric">
-                      <span className="profit-report__type-metric-label">Utilidad</span>
-                      <span className={`profit-report__type-metric-value ${getProfitClass(type.total_profit)}`}>
-                        {formatCurrency(type.total_profit)}
-                      </span>
-                    </div>
-                    <div className="profit-report__type-metric">
-                      <span className="profit-report__type-metric-label">Margen</span>
-                      <span className={`profit-report__type-metric-value ${getProfitClass(type.profit_margin_percent)}`}>
-                        {parseFloat(type.profit_margin_percent || 0).toFixed(1)}%
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-      </div>
+      {toast && (
+        <AlertToast
+          isOpen
+          type={toast.type}
+          title={toast.title}
+          errors={toast.errors}
+          duration={5000}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };

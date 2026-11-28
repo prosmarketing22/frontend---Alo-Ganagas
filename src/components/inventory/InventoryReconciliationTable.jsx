@@ -1,10 +1,13 @@
 import { useState, useEffect, useMemo, Fragment } from 'react';
 import { useInventoryApi } from '../../hooks/useApi/useInventoryApi';
-import { useWarehouseApi } from '../../hooks/useApi/useWarehouseApi';
 import { CONTAINER_TYPE_LABELS } from '../../utils/constants';
 
-export const InventoryReconciliationTable = () => {
-  const [selectedWarehouse, setSelectedWarehouse] = useState('');
+/**
+ * Conteo físico por almacén. El almacén lo elige el padre (CylinderControlDashboard).
+ * onApplied se llama después de aplicar un cuadre para refrescar los totales.
+ */
+export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
+  const selectedWarehouse = warehouseId ? String(warehouseId) : '';
   const [products, setProducts] = useState([]);
   const [emptyContainers, setEmptyContainers] = useState([]);
   const [realValues, setRealValues] = useState({});
@@ -13,11 +16,10 @@ export const InventoryReconciliationTable = () => {
   const [successMessage, setSuccessMessage] = useState('');
 
   const { getStockForReconciliation, saveReconciliation, loading: loadingInventory } = useInventoryApi();
-  const { data: warehouses, fetchWarehouses, loading: loadingWarehouses } = useWarehouseApi();
 
   useEffect(() => {
-    fetchWarehouses();
-  }, []);
+    setSuccessMessage('');
+  }, [selectedWarehouse]);
 
   useEffect(() => {
     if (selectedWarehouse) {
@@ -149,26 +151,6 @@ export const InventoryReconciliationTable = () => {
     return { positiveStock, negativeStock, positiveEmpty, negativeEmpty, productsWithDiff, containersWithDiff };
   }, [products, emptyContainers, realValues, emptyRealValues]);
 
-  const warehouseEmptyTotals = useMemo(() => {
-    let balonesVacios = 0;
-    let bidonesVacios = 0;
-
-    emptyContainers.forEach(container => {
-      const emptyStock = container.empty_system || 0;
-      if (container.container_type === 'BALON_GAS') {
-        balonesVacios += emptyStock;
-      } else if (container.container_type === 'BIDON_AGUA') {
-        bidonesVacios += emptyStock;
-      }
-    });
-
-    return {
-      balones_vacios: balonesVacios,
-      bidones_vacios: bidonesVacios,
-      total_vacios: balonesVacios + bidonesVacios
-    };
-  }, [emptyContainers]);
-
   const handleSaveReconciliation = async () => {
     if (!hasAnyDifference) {
       alert('No hay diferencias para guardar');
@@ -221,6 +203,7 @@ export const InventoryReconciliationTable = () => {
 
       setSuccessMessage(`Cuadre aplicado exitosamente. Se ajustaron ${result.total_adjustments} registros.`);
       loadStock();
+      onApplied?.();
     } catch (err) {
       console.error('Error al guardar cuadre:', err);
       alert('Error al guardar el cuadre: ' + err.message);
@@ -299,23 +282,8 @@ export const InventoryReconciliationTable = () => {
 
   return (
     <div className="reconciliation-container">
-      <div className="reconciliation-header">
-        <div className="reconciliation-warehouse-selector">
-          <label className="reconciliation-label">Seleccionar Almacen:</label>
-          <select
-            value={selectedWarehouse}
-            onChange={(e) => setSelectedWarehouse(e.target.value)}
-            className="reconciliation-select"
-            disabled={loadingWarehouses}
-          >
-            <option value="">-- Seleccione un almacen --</option>
-            {warehouses.map(w => (
-              <option key={w.id} value={w.id}>{w.name}</option>
-            ))}
-          </select>
-        </div>
-
-        {selectedWarehouse && hasAnyDifference && (
+      {selectedWarehouse && hasAnyDifference && (
+        <div className="reconciliation-header reconciliation-header--actions">
           <button
             onClick={handleSaveReconciliation}
             className="reconciliation-btn reconciliation-btn--save"
@@ -323,44 +291,12 @@ export const InventoryReconciliationTable = () => {
           >
             {saving ? 'Guardando...' : 'Aplicar Cuadre'}
           </button>
-        )}
-      </div>
+        </div>
+      )}
 
       {successMessage && (
         <div className="reconciliation-success">
           {successMessage}
-        </div>
-      )}
-
-      {selectedWarehouse && !loadingInventory && hasData && (
-        <div className="reconciliation-global-totals">
-          <div className="reconciliation-global-totals__title">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-              <circle cx="12" cy="12" r="10"/>
-              <path d="M12 6v6l4 2"/>
-            </svg>
-            Total de Envases Vacios - {warehouses.find(w => w.id == selectedWarehouse)?.name || 'Almacen'}
-          </div>
-          <div className="reconciliation-global-totals__grid">
-            <div className="reconciliation-global-totals__item reconciliation-global-totals__item--balones">
-              <div className="reconciliation-global-totals__content">
-                <span className="reconciliation-global-totals__label">Balones Vacios</span>
-                <span className="reconciliation-global-totals__value">{warehouseEmptyTotals.balones_vacios}</span>
-              </div>
-            </div>
-            <div className="reconciliation-global-totals__item reconciliation-global-totals__item--bidones">
-              <div className="reconciliation-global-totals__content">
-                <span className="reconciliation-global-totals__label">Bidones Vacios</span>
-                <span className="reconciliation-global-totals__value">{warehouseEmptyTotals.bidones_vacios}</span>
-              </div>
-            </div>
-            <div className="reconciliation-global-totals__item reconciliation-global-totals__item--total">
-              <div className="reconciliation-global-totals__content">
-                <span className="reconciliation-global-totals__label">Total Vacios</span>
-                <span className="reconciliation-global-totals__value">{warehouseEmptyTotals.total_vacios}</span>
-              </div>
-            </div>
-          </div>
         </div>
       )}
 

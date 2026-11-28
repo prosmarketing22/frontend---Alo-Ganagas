@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { customerService } from '../../services/customerService';
+import { DEFAULT_CREDIT_DAYS, MAX_CREDIT_DAYS } from '../../utils/customerProfile';
 
 export const CreditsLimitModal = ({ customer, onSubmit, onClose }) => {
   const [creditLimit, setCreditLimit] = useState(
     parseFloat(customer.credit_limit) || 0
   );
+  const [creditDays, setCreditDays] = useState(customer.credit_days || DEFAULT_CREDIT_DAYS);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
@@ -27,12 +29,19 @@ export const CreditsLimitModal = ({ customer, onSubmit, onClose }) => {
       return;
     }
 
+    if (creditLimit > 0 && !(Number.isInteger(creditDays) && creditDays >= 1 && creditDays <= MAX_CREDIT_DAYS)) {
+      setError(`Ingrese los días de crédito autorizados (1 a ${MAX_CREDIT_DAYS})`);
+      return;
+    }
+
     setLoading(true);
     setError(null);
 
     try {
+      // Sin límite = contado: el backend deja los días de crédito en 0
       await customerService.update(customer.id, {
-        credit_limit: creditLimit
+        credit_limit: creditLimit,
+        ...(creditLimit > 0 ? { credit_days: creditDays } : {})
       });
       onSubmit();
     } catch (err) {
@@ -142,6 +151,24 @@ export const CreditsLimitModal = ({ customer, onSubmit, onClose }) => {
                   </button>
                 ))}
               </div>
+            </div>
+
+            <div className="credits-form-group">
+              <label className="credits-form-label">Días de crédito autorizados</label>
+              <input
+                type="number"
+                value={creditLimit > 0 ? creditDays : ''}
+                onChange={(e) => setCreditDays(e.target.value === '' ? '' : parseInt(e.target.value, 10))}
+                className="credits-form-input"
+                placeholder={creditLimit > 0 ? String(DEFAULT_CREDIT_DAYS) : 'No aplica (sin crédito)'}
+                step="1"
+                min="1"
+                max={MAX_CREDIT_DAYS}
+                disabled={creditLimit <= 0}
+              />
+              <small style={{ color: '#64748b', marginTop: '0.25rem', display: 'block' }}>
+                Cada pedido a crédito vence a estos días desde la fecha del pedido
+              </small>
             </div>
 
             <div className="credits-form-actions">

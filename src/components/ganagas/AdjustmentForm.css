@@ -251,3 +251,10 @@
 .adjustment-form__btn--subtract:hover:not(:disabled) {
   background: #dc2626;
 }
+
+.adjustment-form__hint {
+  display: block;
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: #64748b;
+}

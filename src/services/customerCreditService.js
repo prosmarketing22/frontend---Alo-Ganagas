@@ -73,6 +73,8 @@ export const customerCreditService = {
     if (data.description) formData.append('description', data.description);
     if (data.voucher) formData.append('voucher', data.voucher);
     if (data.collected_by) formData.append('collected_by', data.collected_by);
+    // Calificación de comportamiento de pago (solo Gerencia puede cambiarla)
+    if (data.payment_behavior) formData.append('payment_behavior', data.payment_behavior);
     if (data.mixed_payment_details) {
       formData.append('mixed_payment_details', JSON.stringify(data.mixed_payment_details));
     }
@@ -95,6 +97,7 @@ export const customerCreditService = {
     formData.append('payment_method', data.payment_method);
     formData.append('deliverer_id', data.deliverer_id);
     if (data.description) formData.append('description', data.description);
+    if (data.payment_behavior) formData.append('payment_behavior', data.payment_behavior);
     if (data.voucher) formData.append('voucher', data.voucher);
 
     return apiClient.post(BASE_ENDPOINT + '/collection-for-deliverer', formData);
@@ -121,6 +124,7 @@ export const customerCreditService = {
     formData.append('amount', data.amount);
     formData.append('payment_method', data.payment_method);
     if (data.notes) formData.append('notes', data.notes);
+    if (data.payment_behavior) formData.append('payment_behavior', data.payment_behavior);
     if (data.fise_dni) formData.append('fise_dni', data.fise_dni);
     if (data.mixed_payment_details) {
       formData.append('mixed_payment_details', JSON.stringify(data.mixed_payment_details));

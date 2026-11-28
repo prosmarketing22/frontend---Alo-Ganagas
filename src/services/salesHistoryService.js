@@ -1,44 +1,49 @@
 import { apiClient } from './apiClient';
 
-const salesHistoryService = {
-  getAll: (params = {}) => {
-    const queryParams = new URLSearchParams();
+/**
+ * Query string del historial de ventas (mismos filtros para listado, totales y exportación).
+ * filtros: customer_id, product_ids [], sale_type, start_date, end_date, status,
+ *          payment_status, page, limit
+ */
+const toQuery = (params = {}) => {
+  const query = new URLSearchParams();
+  const set = (key, value) => {
+    if (value !== undefined && value !== null && value !== '') query.append(key, value);
+  };
 
-    // Mapear nombres de frontend a backend
-    if (params.status) queryParams.append('order_status', params.status);
-    if (params.start_date) queryParams.append('date_from', params.start_date);
-    if (params.end_date) queryParams.append('date_to', params.end_date);
-    if (params.customer_id) queryParams.append('customer_id', params.customer_id);
-    if (params.search) queryParams.append('search', params.search);
-    if (params.page) queryParams.append('page', params.page);
-    if (params.limit) queryParams.append('limit', params.limit);
-
-    // Enviar payment_status directamente al backend
-    if (params.payment_status) queryParams.append('payment_status', params.payment_status);
-
-    return apiClient.get(`/orders?${queryParams.toString()}`);
-  },
-
-  getSummary: (params = {}) => {
-    const queryParams = new URLSearchParams();
-    if (params.start_date) queryParams.append('date_from', params.start_date);
-    if (params.end_date) queryParams.append('date_to', params.end_date);
-
-    return apiClient.get(`/orders/summary?${queryParams.toString()}`);
-  },
-
-  exportToExcel: (params = {}) => {
-    const queryParams = new URLSearchParams();
-    if (params.start_date) queryParams.append('date_from', params.start_date);
-    if (params.end_date) queryParams.append('date_to', params.end_date);
-    if (params.status) queryParams.append('order_status', params.status);
-
-    return apiClient.get(`/orders/export?${queryParams.toString()}`);
-  },
-
-  getById: (id) => {
-    return apiClient.get(`/orders/${id}`);
+  set('customer_id', params.customer_id);
+  if (Array.isArray(params.product_ids) && params.product_ids.length > 0) {
+    set('product_ids', params.product_ids.join(','));
   }
+  set('sale_type', params.sale_type);
+  set('date_from', params.start_date);
+  set('date_to', params.end_date);
+  set('order_status', params.status);
+  set('payment_status', params.payment_status);
+  set('page', params.page);
+  set('limit', params.limit);
+
+  const text = query.toString();
+  return text ? `?${text}` : '';
+};
+
+const salesHistoryService = {
+  /** Pedidos paginados con el detalle de sus productos */
+  getAll: (params = {}) => apiClient.get(`/sales/history${toQuery(params)}`),
+
+  /** Totales de las tarjetas y resumen del cliente seleccionado */
+  getStats: (params = {}) => {
+    const { page, limit, ...filters } = params;
+    return apiClient.get(`/sales/stats${toQuery(filters)}`);
+  },
+
+  /** Datos para Excel con los mismos filtros */
+  exportToExcel: (params = {}) => {
+    const { page, limit, ...filters } = params;
+    return apiClient.get(`/sales/export${toQuery(filters)}`);
+  },
+
+  getById: (id) => apiClient.get(`/orders/${id}`)
 };
 
 export default salesHistoryService;

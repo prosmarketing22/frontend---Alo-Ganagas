@@ -2,12 +2,17 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { usePortalApi } from '../../hooks/useApi/usePortalApi';
+import { useCustomerService } from '../../hooks/useCustomerService';
 import { BalanceCard } from '../../components/portal/BalanceCard';
 import { DebtCard } from '../../components/portal/DebtCard';
 import { SummaryCard } from '../../components/portal/SummaryCard';
 import { OrderTimeline } from '../../components/portal/OrderTimeline';
 import { MaintenanceButton } from '../../components/portal/MaintenanceButton';
 import { WaysToEarnSection } from '../../components/portal/WaysToEarnSection';
+import { ContactButtons } from '../../components/portal/ContactButtons';
+import { ScheduleBanner } from '../../components/portal/ScheduleBanner';
+import { ScheduleInfoSheet } from '../../components/portal/ScheduleInfoSheet';
+import { formatPhoneDisplay, formatScheduledAtShort } from '../../utils/businessHours';
 import logo from '../../assets/logo.png';
 import './PortalHomePage.css';
 
@@ -34,11 +39,12 @@ const UsersIcon = () => (
   </svg>
 );
 
-const ShoppingBagIcon = () => (
-  <svg className="portal-home__section-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z" />
-    <line x1="3" y1="6" x2="21" y2="6" />
-    <path d="M16 10a4 4 0 01-8 0" />
+// Caja naranja del encabezado "Último Pedido" (diseño 2.png)
+const OrderBoxIcon = () => (
+  <svg className="portal-home__section-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M3.6 8.6h16.8v10.1a2.3 2.3 0 01-2.3 2.3H5.9a2.3 2.3 0 01-2.3-2.3V8.6z" />
+    <path d="M3.6 8.6l2.3-4.1A1.6 1.6 0 017.3 3.7h9.4a1.6 1.6 0 011.4.8l2.3 4.1" />
+    <path d="M8.6 11.9l2.3 3.2a1.4 1.4 0 002.2 0l2.3-3.2" />
   </svg>
 );
 
@@ -46,9 +52,11 @@ export const PortalHomePage = () => {
   const navigate = useNavigate();
   const { user, logout } = useAuth();
   const { getSummary, requestMaintenance } = usePortalApi();
+  const customerService = useCustomerService();
   const [summary, setSummary] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [scheduleSheetOpen, setScheduleSheetOpen] = useState(false);
 
   useEffect(() => {
     loadSummary();
@@ -73,7 +81,7 @@ export const PortalHomePage = () => {
 
   const getGreeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return 'Buenos dias';
+    if (hour < 12) return 'Buenos días';
     if (hour < 19) return 'Buenas tardes';
     return 'Buenas noches';
   };
@@ -81,6 +89,20 @@ export const PortalHomePage = () => {
   const getFirstName = () => {
     const fullName = user?.full_name || 'Cliente';
     return fullName.split(' ')[0];
+  };
+
+  const contactSettings = customerService.settings;
+  const supportPhone = formatPhoneDisplay(contactSettings?.phone_number || '990242448');
+  const supportWhatsapp = formatPhoneDisplay(contactSettings?.whatsapp_number || '990242448');
+
+  const goToScheduleOrder = () => {
+    setScheduleSheetOpen(false);
+    navigate('/portal/create-order', { state: { schedule: true } });
+  };
+
+  const goToOrderNow = () => {
+    setScheduleSheetOpen(false);
+    navigate('/portal/create-order');
   };
 
   if (loading) {
@@ -105,15 +127,15 @@ export const PortalHomePage = () => {
           </div>
           <h2 className="portal-home__error-title">Cuenta no configurada</h2>
           <p className="portal-home__error-text">
-            Tu cuenta de usuario no esta asociada a un perfil de cliente.
+            Tu cuenta de usuario no está asociada a un perfil de cliente.
             Por favor, contacta a soporte para completar tu registro.
           </p>
           <div className="portal-home__error-contact">
-            <p>Telefono: <strong>987 654 321</strong></p>
-            <p>WhatsApp: <strong>987 654 321</strong></p>
+            <p>Teléfono: <strong>{supportPhone}</strong></p>
+            <p>WhatsApp: <strong>{supportWhatsapp}</strong></p>
           </div>
           <button className="portal-home__error-btn" onClick={logout}>
-            Cerrar sesion
+            Cerrar sesión
           </button>
         </div>
       </div>
@@ -129,9 +151,9 @@ export const PortalHomePage = () => {
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
             </svg>
           </div>
-          <h2 className="portal-home__error-title">Error de conexion</h2>
+          <h2 className="portal-home__error-title">Error de conexión</h2>
           <p className="portal-home__error-text">
-            No pudimos cargar tu informacion. Por favor, intenta nuevamente.
+            No pudimos cargar tu información. Por favor, intenta nuevamente.
           </p>
           <button className="portal-home__error-btn portal-home__error-btn--retry" onClick={loadSummary}>
             Reintentar
@@ -140,6 +162,9 @@ export const PortalHomePage = () => {
       </div>
     );
   }
+
+  const lastOrder = summary?.last_order;
+  const lastOrderScheduled = lastOrder?.scheduled_at && !['ENTREGADO', 'CANCELADO'].includes(lastOrder.status);
 
   return (
     <div className="portal-home">
@@ -162,12 +187,22 @@ export const PortalHomePage = () => {
       </section>
 
       {/* === MI BILLETERA GANAGAS === */}
-      <section className="portal-home__section">
+      <section className="portal-home__section portal-home__section--wallet">
         <BalanceCard balance={summary?.balance || 0} />
       </section>
 
+      {/* === CONTACTO + PROGRAMAR PEDIDO === */}
+      <section className="portal-home__quick" aria-label="Contacto y programación de pedidos">
+        <ContactButtons
+          phoneNumber={contactSettings?.phone_number}
+          whatsappNumber={contactSettings?.whatsapp_number}
+          whatsappMessage={contactSettings?.whatsapp_message}
+        />
+        <ScheduleBanner onClick={() => setScheduleSheetOpen(true)} />
+      </section>
+
       {/* === TIENES PENDIENTES === */}
-      <section className="portal-home__section">
+      <section className="portal-home__section portal-home__section--debt">
         <DebtCard
           pendingDebt={summary?.pending_debt || 0}
           pendingGasBalloons={summary?.pending_gas_balloons || 0}
@@ -187,26 +222,53 @@ export const PortalHomePage = () => {
         <SummaryCard title="Notificaciones" value={summary?.unread_notifications || 0} icon="🔔" color="purple" />
       </div>
 
-      {/* === ULTIMO PEDIDO === */}
-      {summary?.last_order && (
-        <section className="portal-home__section">
+      {/* === ÚLTIMO PEDIDO === */}
+      {lastOrder && (
+        <section className="portal-home__section portal-home__section--last-order">
           <div className="portal-home__section-header">
-            <ShoppingBagIcon />
-            <h2 className="portal-home__section-title">Ultimo Pedido</h2>
+            <OrderBoxIcon />
+            <h2 className="portal-home__section-title">Último Pedido</h2>
           </div>
-          <div className="portal-home__order-card">
+
+          {/* Mobile: tarjeta compacta del diseño (toca para ver el detalle) */}
+          <button
+            type="button"
+            className="portal-home__last-order portal-home__mobile"
+            onClick={() => navigate(`/portal/orders/${lastOrder.id}`)}
+            aria-label={`Ver detalle del pedido ${lastOrder.id}`}
+          >
+            <span className="portal-home__last-order-row">
+              <span className="portal-home__last-order-number">Pedido #{lastOrder.id}</span>
+              <span className="portal-home__last-order-date">
+                {new Date(lastOrder.created_at).toLocaleDateString('es-PE')}
+              </span>
+            </span>
+            {lastOrderScheduled && (
+              <span className="portal-home__last-order-scheduled">
+                📅 Programado: {formatScheduledAtShort(lastOrder.scheduled_at)}
+              </span>
+            )}
+          </button>
+
+          {/* Desktop: tarjeta con línea de tiempo */}
+          <div className="portal-home__order-card portal-home__desktop">
             <div className="portal-home__order-header">
               <span className="portal-home__order-number">
-                Pedido #{summary.last_order.id}
+                Pedido #{lastOrder.id}
               </span>
               <span className="portal-home__order-date">
-                {new Date(summary.last_order.created_at).toLocaleDateString('es-PE')}
+                {new Date(lastOrder.created_at).toLocaleDateString('es-PE')}
               </span>
             </div>
-            <OrderTimeline currentStatus={summary.last_order.status} />
+            {lastOrderScheduled && (
+              <p className="portal-home__order-scheduled">
+                📅 Programado: {formatScheduledAtShort(lastOrder.scheduled_at)}
+              </p>
+            )}
+            <OrderTimeline currentStatus={lastOrder.status} />
             <button
               className="portal-home__view-order"
-              onClick={() => navigate(`/portal/orders/${summary.last_order.id}`)}
+              onClick={() => navigate(`/portal/orders/${lastOrder.id}`)}
             >
               Ver Detalle
             </button>
@@ -287,6 +349,18 @@ export const PortalHomePage = () => {
         <img src={logo} alt="Alo Ganagas" className="portal-home__footer-logo" />
         <span className="portal-home__footer-ruc">R.U.C. 20606723262</span>
       </footer>
+
+      {/* === HOJA: HORARIO DE ATENCIÓN === */}
+      <ScheduleInfoSheet
+        open={scheduleSheetOpen}
+        onClose={() => setScheduleSheetOpen(false)}
+        settings={customerService.settings}
+        status={customerService.status}
+        nowMs={customerService.nowMs}
+        loading={customerService.loading}
+        onSchedule={goToScheduleOrder}
+        onOrderNow={goToOrderNow}
+      />
     </div>
   );
 };

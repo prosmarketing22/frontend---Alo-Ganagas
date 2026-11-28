@@ -6,7 +6,12 @@ import '../../styles/components/documentPreviewModal.css';
 // pdf.js es pesado: se carga solo al abrir un PDF en APK (lazy chunk).
 const PdfCanvasViewer = lazy(() => import('../common/PdfCanvasViewer'));
 
-export const DocumentPreviewModal = ({ isOpen, onClose, document: doc }) => {
+/**
+ * Visor de documentos OSINERGMIN (imagen / PDF) a pantalla completa.
+ * @param {function} loadBlob - (id) => Promise<{ blob, contentType }>. Por defecto el
+ *   archivo del portal del cliente (solo publicados); Gerencia pasa el suyo.
+ */
+export const DocumentPreviewModal = ({ isOpen, onClose, document: doc, loadBlob }) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [blobUrl, setBlobUrl] = useState(null);
@@ -25,7 +30,9 @@ export const DocumentPreviewModal = ({ isOpen, onClose, document: doc }) => {
       setLoading(true);
       setError(null);
       try {
-        const { blob: b, contentType: type } = await portalService.getPreviewBlob(doc.id);
+        const { blob: b, contentType: type } = loadBlob
+          ? await loadBlob(doc.id)
+          : await portalService.getPreviewBlob(doc.id);
         if (cancelled) return;
         const url = URL.createObjectURL(b);
         revoke = url;
@@ -65,7 +72,13 @@ export const DocumentPreviewModal = ({ isOpen, onClose, document: doc }) => {
   const handleDownload = async () => {
     if (!blob) {
       try {
-        await portalService.downloadDocument(doc.id, { fileNameHint: fileName });
+        if (loadBlob) {
+          const result = await loadBlob(doc.id);
+          if (native) await openBlobInNativeApp({ blob: result.blob, fileName, contentType: result.contentType });
+          else downloadBlobWeb({ blob: result.blob, fileName });
+        } else {
+          await portalService.downloadDocument(doc.id, { fileNameHint: fileName });
+        }
       } catch (err) {
         console.error('Error descargando documento:', err);
         setError('Error al descargar el documento');

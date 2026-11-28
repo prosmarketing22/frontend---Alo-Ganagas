@@ -1,7 +1,9 @@
+import { PasswordInput } from './PasswordInput';
 import '../../styles/components/login.css';
 
 export const Input = ({
   type = 'text',
+  id,
   name,
   value,
   onChange,
@@ -13,17 +15,21 @@ export const Input = ({
 }) => {
   const className = 'input' + (error ? ' input--error' : '');
 
-  return (
-    <input
-      type={type}
-      name={name}
-      value={value}
-      onChange={onChange}
-      placeholder={placeholder}
-      disabled={disabled}
-      className={className}
-      autoComplete={autoComplete}
-      required={required}
-    />
-  );
+  const inputProps = {
+    id,
+    name,
+    value,
+    onChange,
+    placeholder,
+    disabled,
+    className,
+    autoComplete,
+    required
+  };
+
+  if (type === 'password') {
+    return <PasswordInput {...inputProps} />;
+  }
+
+  return <input type={type} {...inputProps} />;
 };

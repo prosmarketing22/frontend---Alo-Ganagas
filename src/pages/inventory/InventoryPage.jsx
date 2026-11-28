@@ -1,13 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useInventoryApi } from '../../hooks/useApi/useInventoryApi';
 import { useCustomerLoanApi } from '../../hooks/useApi/useCustomerLoanApi';
 import { useSupplierLoanApi } from '../../hooks/useApi/useSupplierLoanApi';
-import { MovementForm } from '../../components/inventory/MovementForm';
 import { ExitForm } from '../../components/inventory/ExitForm';
 import { MovementTable } from '../../components/inventory/MovementTable';
 import { TransferForm } from '../../components/inventory/TransferForm';
 import { AdjustmentForm } from '../../components/inventory/AdjustmentForm';
-import { InventoryReconciliationTable } from '../../components/inventory/InventoryReconciliationTable';
+import { CylinderControlDashboard } from '../../components/inventory/CylinderControlDashboard';
 import { CustomerLoanForm } from '../../components/customerLoans/CustomerLoanForm';
 import { CustomerLoanReturnForm } from '../../components/customerLoans/CustomerLoanReturnForm';
 import { CustomerLoanSummaryCards } from '../../components/customerLoans/CustomerLoanSummaryCards';
@@ -17,15 +17,44 @@ import { SupplierLoanReturnForm } from '../../components/supplierLoans/SupplierL
 import { SupplierLoanSummaryCards } from '../../components/supplierLoans/SupplierLoanSummaryCards';
 import { SupplierLoanAccordion } from '../../components/supplierLoans/SupplierLoanAccordion';
 import { DateRangePicker } from '../../components/common/DateRangePicker';
+import { AlertToast } from '../../components/common/AlertToast';
+import { PurchaseFormModal } from '../../components/purchases/PurchaseFormModal';
+import { PurchaseDetailModal } from '../../components/purchases/PurchaseDetailModal';
+import { formatCurrency } from '../../utils/formatters';
 import { useAuth } from '../../features/auth/useAuth';
 import { getContainerLabel } from '../../utils/constants';
 import '../../styles/components/inventory.css';
+
+// Pestañas del módulo (disponibles para Gerencia y Base). La activa va en la
+// URL (?tab=cuadre-inventario) para poder enlazarla y conservarla al recargar.
+const INVENTORY_TABS = ['movimientos', 'prestamos-clientes', 'prestamos-proveedores', 'cuadre-inventario'];
 
 export const InventoryPage = () => {
   const { getUserRole } = useAuth();
   const userRole = getUserRole();
   const isBase = userRole === 'BASE';
-  const [activeTab, setActiveTab] = useState('movimientos');
+  const isGerente = userRole === 'GERENTE';
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabFromUrl = searchParams.get('tab');
+  const [activeTab, setActiveTabState] = useState(
+    INVENTORY_TABS.includes(tabFromUrl) ? tabFromUrl : 'movimientos'
+  );
+
+  const setActiveTab = (tab) => {
+    setActiveTabState(tab);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      next.set('tab', tab);
+      return next;
+    }, { replace: true });
+  };
+
+  // Enlaces directos o navegación con otra pestaña en la URL
+  useEffect(() => {
+    if (INVENTORY_TABS.includes(tabFromUrl) && tabFromUrl !== activeTab) {
+      setActiveTabState(tabFromUrl);
+    }
+  }, [tabFromUrl]);
   const [modalType, setModalType] = useState(null);
   const [selectedLoan, setSelectedLoan] = useState(null);
   const [movementFilters, setMovementFilters] = useState({
@@ -39,7 +68,6 @@ export const InventoryPage = () => {
     loading: loadingMovimientos,
     error: errorMovimientos,
     fetchMovements,
-    createEntry,
     createExit,
     createAdjustment,
     createTransfer
@@ -71,6 +99,9 @@ export const InventoryPage = () => {
   const [supplierLoanRefreshTrigger, setSupplierLoanRefreshTrigger] = useState(0);
 
   const isFirstRender = useRef(true);
+  // Compras: el registro vive en el módulo de compras (crea los movimientos de inventario)
+  const [purchaseDetailId, setPurchaseDetailId] = useState(null);
+  const [toast, setToast] = useState(null);
 
   useEffect(() => {
     if (activeTab === 'movimientos') {
@@ -166,11 +197,33 @@ export const InventoryPage = () => {
     setSelectedLoan(null);
   };
 
+  // Compra registrada: refrescar movimientos y saldos de envases con proveedores
+  const handlePurchaseSaved = (purchase) => {
+    handleCloseModal();
+    loadMovimientos();
+    loadSupplierLoanSummary();
+    setSupplierLoanRefreshTrigger(prev => prev + 1);
+    setToast({
+      type: 'success',
+      title: `Compra ${purchase.purchase_number} registrada`,
+      errors: [
+        `${formatCurrency(purchase.total)} · ${purchase.payment_condition === 'CREDITO'
+          ? `Crédito ${purchase.credit_days} días (saldo ${formatCurrency(purchase.balance)})`
+          : 'Contado'}`,
+        'Puedes ver su pago y saldo en Compras y Cuentas por Pagar.'
+      ]
+    });
+  };
+
+  const handlePurchaseChanged = () => {
+    loadMovimientos();
+    loadSupplierLoanSummary();
+    setSupplierLoanRefreshTrigger(prev => prev + 1);
+  };
+
   const handleMovementSubmit = async (formData) => {
     try {
-      if (formData.movement_type === 'ENTRADA') {
-        await createEntry(formData);
-      } else if (formData.movement_type === 'SALIDA') {
+      if (formData.movement_type === 'SALIDA') {
         await createExit(formData);
       } else if (formData.movement_type === 'AJUSTE') {
         if (formData.items && formData.items.length > 0) {
@@ -357,6 +410,7 @@ export const InventoryPage = () => {
                 >
                   <option value="">Todos</option>
                   <option value="ENTRADA">Entradas</option>
+                  <option value="COMPRA">Compras a proveedores</option>
                   <option value="SALIDA">Salidas (manual)</option>
                   <option value="VENTA">Ventas</option>
                   <option value="AJUSTE">Ajustes</option>
@@ -386,7 +440,11 @@ export const InventoryPage = () => {
               </div>
             )}
 
-            <MovementTable data={movimientos} loading={loadingMovimientos} />
+            <MovementTable
+              data={movimientos}
+              loading={loadingMovimientos}
+              onOpenPurchase={isGerente ? setPurchaseDetailId : null}
+            />
           </div>
         )}
 
@@ -415,17 +473,43 @@ export const InventoryPage = () => {
         )}
 
         {activeTab === 'cuadre-inventario' && (
-          <div className="inventory-tab-content">
-            <InventoryReconciliationTable />
+          <div className="inventory-tab-content inventory-tab-content--plain">
+            <CylinderControlDashboard />
           </div>
         )}
 
-        {modalType && (
+        {/* Registrar compra: formulario del módulo de compras (stock + envases + pago) */}
+        <PurchaseFormModal
+          open={modalType === 'entrada'}
+          onClose={handleCloseModal}
+          onSaved={handlePurchaseSaved}
+        />
+
+        {isGerente && (
+          <PurchaseDetailModal
+            open={Boolean(purchaseDetailId)}
+            purchaseId={purchaseDetailId}
+            onClose={() => setPurchaseDetailId(null)}
+            onChanged={handlePurchaseChanged}
+          />
+        )}
+
+        {toast && (
+          <AlertToast
+            isOpen
+            type={toast.type}
+            title={toast.title}
+            errors={toast.errors}
+            duration={6000}
+            onClose={() => setToast(null)}
+          />
+        )}
+
+        {modalType && modalType !== 'entrada' && (
           <div className="inventory-modal-overlay">
             <div className="inventory-modal">
               <div className="inventory-modal-header">
                 <h3 className="inventory-modal-title">
-                  {modalType === 'entrada' && 'Registrar Compras de Inventario'}
                   {modalType === 'salida' && 'Registrar Salida de Inventario'}
                   {modalType === 'ajuste' && 'Ajuste de Inventario'}
                   {modalType === 'transferencia' && 'Transferencia entre Almacenes'}
@@ -443,13 +527,6 @@ export const InventoryPage = () => {
                 </button>
               </div>
               <div className="inventory-modal-body">
-                {modalType === 'entrada' && (
-                  <MovementForm
-                    tipo="ENTRADA"
-                    onSubmit={handleMovementSubmit}
-                    onCancel={handleCloseModal}
-                  />
-                )}
                 {modalType === 'salida' && (
                   <ExitForm
                     onSubmit={handleMovementSubmit}

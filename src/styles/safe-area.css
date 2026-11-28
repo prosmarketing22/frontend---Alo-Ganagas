@@ -102,6 +102,9 @@
 :root .products-modal-overlay,
 :root .stock-modal-overlay,
 :root .warehouses-modal-overlay,
+:root .mt-sign-overlay,
+:root .cb-modal-overlay,
+:root .mt-viewer,
 :root .inventory-form__preview-modal {
   border-top: var(--sa-top) solid transparent;
   border-right: var(--sa-right) solid transparent;

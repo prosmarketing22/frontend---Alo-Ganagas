@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useCashRegisterApi } from '../../hooks/useApi/useCashRegisterApi';
 import { getUploadUrl } from '../../config/api.config';
+import { CustomerAddress } from '../common/CustomerIdentity';
 import './CashRegisterMovementsModal.css';
 
 export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
@@ -228,6 +229,9 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
                           <strong>{mov.description}</strong>
                           <span className="movements-modal__item-date">{formatDate(mov.date)} {formatTime(mov.date)}</span>
                         </div>
+                        {mov.address && (
+                          <CustomerAddress address={mov.address} size="sm" />
+                        )}
                         <span className="movements-modal__item-detail">
                           {mov.detail}
                           {mov.type === 'collection' && mov.origin && (
@@ -236,9 +240,6 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
                             </span>
                           )}
                         </span>
-                        {mov.address && (
-                          <span className="movements-modal__item-address">{mov.address}</span>
-                        )}
                         <div className="movements-modal__item-meta">
                           <span className="movements-modal__item-method">{mov.method}</span>
                           {mov.type === 'collection' && mov.newDebt !== undefined && (

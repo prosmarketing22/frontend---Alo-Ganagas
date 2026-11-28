@@ -1,258 +1,292 @@
-import { format } from 'date-fns';
-import { es } from 'date-fns/locale';
+import { SmartTooltip, StatusBadge, UiIcon } from '../ui';
+import { formatCurrency, formatDate, formatQuantity, formatTime } from '../../utils/formatters';
+import {
+  PAYMENT_METHOD_LABELS,
+  getEffectivePaymentMethod,
+  getMixedPaymentDetail,
+  getOrderStatusConfig,
+  getSaleTypeConfig
+} from '../../utils/orderLabels';
+import { CustomerIdentity } from '../common/CustomerIdentity';
 import '../../styles/components/salesHistory.css';
 
-export const SalesHistoryTable = ({ sales = [], onView, loading, totalCount = 0 }) => {
-  const formatDate = (datetime) => {
-    try {
-      return format(new Date(datetime), "dd MMM yyyy", { locale: es });
-    } catch {
-      return '-';
-    }
+const COLUMN_COUNT = 15;
+
+const sum = (items, key) => items.reduce((total, item) => total + (Number(item[key]) || 0), 0);
+const unique = (values) => [...new Set(values.filter(Boolean))];
+
+/**
+ * Resume las líneas a mostrar de un pedido. Con filtro de producto / tipo de venta
+ * solo se consideran las líneas que lo cumplen; la nube siempre lista todo el pedido.
+ */
+const summarizeItems = (sale) => {
+  const allItems = Array.isArray(sale.items) ? sale.items : [];
+  const matched = allItems.filter(item => item.matched);
+  const items = matched.length > 0 ? matched : allItems;
+  const brands = unique(items.map(item => item.brand_name));
+  const types = unique(items.map(item => item.sale_type));
+  const prices = unique(items.map(item => Number(item.unit_price).toFixed(2)));
+
+  return {
+    allItems,
+    items,
+    first: items[0] || null,
+    brands,
+    types,
+    quantity: sum(items, 'quantity'),
+    total: sum(items, 'total'),
+    unitPrice: prices.length === 1 ? Number(prices[0]) : null
   };
+};
 
-  const formatTime = (datetime) => {
-    try {
-      return format(new Date(datetime), "HH:mm", { locale: es });
-    } catch {
-      return '';
-    }
-  };
+/** Nube con el detalle de todos los productos del pedido */
+const ProductsTooltipContent = ({ sale, allItems, hasLineFilter }) => (
+  <div className="sales-products-tip">
+    <div className="sales-products-tip__head">
+      <span>Pedido <strong>#{sale.order_number || sale.id}</strong></span>
+      <span>{allItems.length} productos</span>
+    </div>
+    <table className="sales-products-tip__table">
+      <thead>
+        <tr>
+          <th>Producto</th>
+          <th>Marca</th>
+          <th>Tipo</th>
+          <th className="is-num">Cant.</th>
+          <th className="is-num">P. Unit.</th>
+          <th className="is-num">Total</th>
+        </tr>
+      </thead>
+      <tbody>
+        {allItems.map(item => {
+          const type = getSaleTypeConfig(item.sale_type);
+          return (
+            <tr key={item.id} className={hasLineFilter && item.matched ? 'is-match' : ''}>
+              <td className="sales-products-tip__name">{item.product_name}</td>
+              <td>{item.brand_name || '-'}</td>
+              <td><StatusBadge tone={type.tone} size="sm">{type.label}</StatusBadge></td>
+              <td className="is-num">{formatQuantity(item.quantity)}</td>
+              <td className="is-num">{formatCurrency(item.unit_price)}</td>
+              <td className="is-num"><strong>{formatCurrency(item.total)}</strong></td>
+            </tr>
+          );
+        })}
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colSpan={3}>Total productos</td>
+          <td className="is-num">{formatQuantity(sum(allItems, 'quantity'))}</td>
+          <td />
+          <td className="is-num">{formatCurrency(sum(allItems, 'total'))}</td>
+        </tr>
+      </tfoot>
+    </table>
+    {hasLineFilter && (
+      <p className="sales-products-tip__note">Resaltados: productos que cumplen el filtro.</p>
+    )}
+  </div>
+);
 
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('es-PE', {
-      style: 'currency',
-      currency: 'PEN',
-      minimumFractionDigits: 2
-    }).format(value || 0);
-  };
+const PaymentCell = ({ sale }) => {
+  const method = getEffectivePaymentMethod(sale);
+  const isPendingDelivery = sale.order_status !== 'ENTREGADO';
+  const label = method === 'PENDIENTE' && !isPendingDelivery ? '-' : (PAYMENT_METHOD_LABELS[method] || method || '-');
+  const mixedDetail = method === 'MIXTO' ? getMixedPaymentDetail(sale) : null;
 
-  const getPaymentMethodDisplay = (sale) => {
-    const effectiveMethod = sale.actual_payment_method || sale.payment_method;
+  let creditBadge = null;
+  if (sale.credit_status) {
+    creditBadge = sale.credit_status === 'PAGADO'
+      ? <StatusBadge tone="green" size="sm">Pagado</StatusBadge>
+      : <StatusBadge tone={sale.credit_status === 'PARCIAL' ? 'amber' : 'red'} size="sm">Debe {formatCurrency(sale.credit_pending)}</StatusBadge>;
+  }
 
-    if (effectiveMethod === 'MIXTO' && sale.mixed_payment_details) {
-      try {
-        const details = typeof sale.mixed_payment_details === 'string'
-          ? JSON.parse(sale.mixed_payment_details)
-          : sale.mixed_payment_details;
+  return (
+    <div className="sales-payment">
+      <span>{label}</span>
+      {mixedDetail && <small className="sales-payment__detail" title={mixedDetail}>{mixedDetail}</small>}
+      {creditBadge}
+    </div>
+  );
+};
 
-        if (Array.isArray(details) && details.length > 0) {
-          const methods = details.map(d => d.method).join(' + ');
-          return { label: 'Mixto', detail: methods };
-        }
-      } catch (e) {
-        return { label: 'Mixto', detail: null };
-      }
-    }
-
-    const methodLabels = {
-      'EFECTIVO': 'Efectivo',
-      'YAPE': 'Yape',
-      'PLIN': 'Plin',
-      'TRANSFERENCIA': 'Transferencia',
-      'CREDITO': 'Crédito',
-      'FISE': 'FISE',
-      'VALE_FISE': 'Vale FISE',
-      'MIXTO': 'Mixto'
-    };
-
-    return { label: methodLabels[effectiveMethod] || effectiveMethod || '-', detail: null };
-  };
-
-  if (loading) {
+/**
+ * Tabla del historial: un registro por pedido con producto, marca, tipo de venta,
+ * cantidad, precio unitario y total por producto; total del pedido, estado,
+ * forma de pago, repartidor y acceso al detalle.
+ */
+export const SalesHistoryTable = ({
+  sales = [],
+  loading = false,
+  onView,
+  hasLineFilter = false,
+  totals = null,
+  totalsScope = 'DELIVERED',
+  rowOffset = 0
+}) => {
+  if (loading && sales.length === 0) {
     return (
-      <div className="sales-table-container">
-        <div className="sales-table-loading">
-          <div className="sales-loading-spinner"></div>
-          <span className="sales-loading-text">Cargando historial de ventas...</span>
-        </div>
+      <div className="sales-table-state">
+        <span className="sales-table-state__spinner" />
+        <span>Cargando historial de pedidos...</span>
       </div>
     );
   }
 
-  if (!sales || sales.length === 0) {
+  if (!loading && sales.length === 0) {
     return (
-      <div className="sales-table-container">
-        <div className="sales-table-empty">
-          <div className="sales-empty-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" />
-            </svg>
-          </div>
-          <p className="sales-empty-title">No se encontraron ventas</p>
-          <p className="sales-empty-text">Ajusta los filtros de búsqueda o intenta con otro rango de fechas</p>
-        </div>
+      <div className="sales-table-state">
+        <span className="sales-table-state__icon"><UiIcon name="table" size={34} strokeWidth={1.6} /></span>
+        <strong>No se encontraron pedidos</strong>
+        <span>Ajusta los filtros de búsqueda o prueba con otro rango de fechas.</span>
       </div>
     );
   }
 
   return (
-    <div className="sales-table-container">
-      <div className="sales-table-header">
-        <div className="sales-table-title">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-            <polyline points="14 2 14 8 20 8" />
-            <line x1="16" y1="13" x2="8" y2="13" />
-            <line x1="16" y1="17" x2="8" y2="17" />
-          </svg>
-          Registro de Ventas
-          <span className="sales-table-count">{totalCount}</span>
-        </div>
-      </div>
+    <div className={`sales-table-wrapper ${loading ? 'sales-table-wrapper--refreshing' : ''}`}>
+      <table className="sales-table">
+        <thead>
+          <tr>
+            <th className="is-center">#</th>
+            <th>Orden</th>
+            <th>Fecha</th>
+            <th>Cliente</th>
+            <th>Producto</th>
+            <th>Marca</th>
+            <th className="is-center">Tipo</th>
+            <th className="is-center" title="Cantidad">Cant.</th>
+            <th className="is-num" title="Precio unitario">P. Unit.</th>
+            <th className="is-num" title="Total por producto">Total Prod.</th>
+            <th className="is-num">Total</th>
+            <th className="is-center">Estado</th>
+            <th>Forma de Pago</th>
+            <th>Repartidor</th>
+            <th className="is-center sales-table__sticky">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          {sales.map((sale, index) => {
+            const summary = summarizeItems(sale);
+            const status = getOrderStatusConfig(sale.order_status);
+            const type = summary.types.length === 1 ? getSaleTypeConfig(summary.types[0]) : null;
+            const hasMany = summary.allItems.length > 1;
 
-      <div className="sales-table-wrapper">
-        <table className="sales-table">
-          <thead>
-            <tr>
-              <th>Orden</th>
-              <th>Fecha</th>
-              <th>Cliente</th>
-              <th>Repartidor</th>
-              <th>Total</th>
-              <th>Estado</th>
-              <th>Pago</th>
-              <th>Acciones</th>
-            </tr>
-          </thead>
-          <tbody>
-            {sales.map((sale) => (
+            return (
               <tr key={sale.id}>
+                <td className="is-center sales-table__index">{rowOffset + index + 1}</td>
                 <td>
-                  <span className="sales-order-number">#{sale.order_number || sale.id}</span>
+                  <span className="sales-table__order">#{sale.order_number || sale.id}</span>
                 </td>
                 <td>
-                  <div className="sales-date">
-                    <div>{formatDate(sale.order_datetime)}</div>
-                    <small style={{ color: 'var(--color-neutral-500)', fontSize: '11px' }}>
-                      {formatTime(sale.order_datetime)}
-                    </small>
+                  <div className="sales-table__date">
+                    <span>{formatDate(sale.order_datetime)}</span>
+                    <small>{formatTime(sale.order_datetime)}</small>
                   </div>
                 </td>
                 <td>
-                  <div className="sales-customer">
-                    <span className="sales-customer-name">{sale.customer_name}</span>
-                    <span className="sales-customer-address">
-                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                      {sale.delivery_address || 'Sin dirección'}
+                  <CustomerIdentity
+                    className="sales-table__customer"
+                    size="sm"
+                    address={sale.delivery_address}
+                    name={<span className="sales-table__customer-name" title={sale.customer_name}>{sale.customer_name || '-'}</span>}
+                  />
+                </td>
+                <td>
+                  <div className="sales-table__product">
+                    <span className="sales-table__product-name" title={summary.first?.product_name}>
+                      {summary.first?.product_name || '-'}
                     </span>
-                  </div>
-                </td>
-                <td>
-                  <span className="sales-deliverer">{sale.deliverer_name || '-'}</span>
-                </td>
-                <td>
-                  <span className="sales-total">{formatCurrency(sale.total)}</span>
-                </td>
-                <td>
-                  {(() => {
-                    const statusConfig = {
-                      ENTREGADO: {
-                        label: 'Entregado',
-                        className: 'sales-badge--delivered',
-                        icon: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>
-                      },
-                      CANCELADO: {
-                        label: 'Cancelado',
-                        className: 'sales-badge--cancelled',
-                        icon: <><circle cx="12" cy="12" r="10" /><line x1="15" y1="9" x2="9" y2="15" /><line x1="9" y1="9" x2="15" y2="15" /></>
-                      },
-                      EN_CAMINO: {
-                        label: 'En Camino',
-                        className: 'sales-badge--in-transit',
-                        icon: <><circle cx="12" cy="12" r="10" /><polyline points="12 6 12 12 16 14" /></>
-                      },
-                      ASIGNADO: {
-                        label: 'Asignado',
-                        className: 'sales-badge--assigned',
-                        icon: <><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></>
-                      },
-                      CONFIRMADO: {
-                        label: 'Confirmado',
-                        className: 'sales-badge--confirmed',
-                        icon: <><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" /><polyline points="22 4 12 14.01 9 11.01" /></>
-                      },
-                      PENDIENTE: {
-                        label: 'Pendiente',
-                        className: 'sales-badge--pending-order',
-                        icon: <><circle cx="12" cy="12" r="10" /><line x1="12" y1="8" x2="12" y2="12" /><line x1="12" y1="16" x2="12.01" y2="16" /></>
-                      }
-                    };
-                    const config = statusConfig[sale.order_status] || statusConfig.PENDIENTE;
-                    return (
-                      <span className={`sales-badge ${config.className}`}>
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          {config.icon}
-                        </svg>
-                        {config.label}
-                      </span>
-                    );
-                  })()}
-                </td>
-                <td>
-                  {(() => {
-                    const paymentInfo = getPaymentMethodDisplay(sale);
-                    const isPaid = sale.payment_status === 'paid' || sale.order_status === 'ENTREGADO';
-                    const isCredit = (sale.actual_payment_method || sale.payment_method) === 'CREDITO' || sale.is_credit;
-
-                    if (isPaid) {
-                      return (
-                        <div className="sales-payment-info">
-                          <span className={`sales-badge ${isCredit ? 'sales-badge--credit' : 'sales-badge--paid'}`}>
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                              {isCredit ? (
-                                <path d="M12 1v22M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-                              ) : (
-                                <polyline points="20 6 9 17 4 12" />
-                              )}
-                            </svg>
-                            {paymentInfo.label}
-                          </span>
-                          {paymentInfo.detail && (
-                            <small className="sales-payment-detail" title={paymentInfo.detail}>
-                              {paymentInfo.detail}
-                            </small>
-                          )}
-                        </div>
-                      );
-                    } else {
-                      return (
-                        <span className="sales-badge sales-badge--pending">
-                          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                            <circle cx="12" cy="12" r="10" />
-                            <polyline points="12 6 12 12 16 14" />
-                          </svg>
-                          Pendiente
-                        </span>
-                      );
-                    }
-                  })()}
-                </td>
-                <td>
-                  <div className="sales-table-actions">
-                    {onView && (
-                      <button
-                        className="sales-action-btn"
-                        onClick={() => onView(sale)}
-                        title="Ver detalles"
+                    {hasMany && (
+                      <SmartTooltip
+                        className="sales-table__product-count"
+                        ariaLabel={`Ver los ${summary.allItems.length} productos del pedido`}
+                        maxWidth={520}
+                        content={(
+                          <ProductsTooltipContent
+                            sale={sale}
+                            allItems={summary.allItems}
+                            hasLineFilter={hasLineFilter}
+                          />
+                        )}
                       >
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                          <circle cx="12" cy="12" r="3" />
-                        </svg>
-                        Ver Detalles
-                      </button>
+                        {summary.allItems.length}
+                      </SmartTooltip>
                     )}
                   </div>
                 </td>
+                <td>
+                  {summary.brands.length <= 1
+                    ? <span className="sales-table__brand" title={summary.brands[0] || ''}>{summary.brands[0] || '-'}</span>
+                    : <span className="sales-table__muted" title={summary.brands.join(', ')}>Varias ({summary.brands.length})</span>}
+                </td>
+                <td className="is-center">
+                  {type ? (
+                    <StatusBadge tone={type.tone} size="sm" title={type.description}>{type.label}</StatusBadge>
+                  ) : summary.types.length > 1 ? (
+                    <StatusBadge
+                      tone="gray"
+                      size="sm"
+                      title={summary.types.map(t => getSaleTypeConfig(t).label).join(' + ')}
+                    >
+                      Mixto
+                    </StatusBadge>
+                  ) : '-'}
+                </td>
+                <td className="is-center sales-table__strong">{formatQuantity(summary.quantity)}</td>
+                <td className="is-num">
+                  {summary.unitPrice !== null
+                    ? formatCurrency(summary.unitPrice)
+                    : <span className="sales-table__muted" title="Productos con distintos precios">Varios</span>}
+                </td>
+                <td className="is-num">{formatCurrency(summary.total)}</td>
+                <td className="is-num sales-table__total">{formatCurrency(sale.total)}</td>
+                <td className="is-center">
+                  <StatusBadge tone={status.tone}>{status.label}</StatusBadge>
+                </td>
+                <td><PaymentCell sale={sale} /></td>
+                <td>
+                  <span className="sales-table__deliverer" title={sale.deliverer_name || ''}>
+                    {sale.deliverer_name || <span className="sales-table__muted">Sin asignar</span>}
+                  </span>
+                </td>
+                <td className="is-center sales-table__sticky">
+                  {onView && (
+                    <button
+                      type="button"
+                      className="sales-table__view"
+                      onClick={() => onView(sale)}
+                      title="Ver detalle del pedido"
+                      aria-label={`Ver detalle del pedido ${sale.order_number || sale.id}`}
+                    >
+                      <UiIcon name="eye" size={17} />
+                    </button>
+                  )}
+                </td>
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+            );
+          })}
+        </tbody>
+        {totals && (
+          <tfoot>
+            <tr>
+              <td colSpan={7}>
+                Totales (del filtrado)
+                {totalsScope === 'DELIVERED' && (
+                  <span className="sales-table__foot-note">solo pedidos entregados</span>
+                )}
+              </td>
+              <td className="is-center">{formatQuantity(totals.units)}</td>
+              <td />
+              <td className="is-num">{formatCurrency(totals.amount)}</td>
+              <td className="is-num">{formatCurrency(totals.orders_amount)}</td>
+              <td colSpan={COLUMN_COUNT - 12} />
+              <td className="sales-table__sticky" />
+            </tr>
+          </tfoot>
+        )}
+      </table>
     </div>
   );
 };
+
+export default SalesHistoryTable;

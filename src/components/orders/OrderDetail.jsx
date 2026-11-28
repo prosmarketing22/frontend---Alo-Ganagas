@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { getUploadUrl } from '../../config/api.config';
 import { FilePreviewModal } from '../common/FilePreviewModal';
+import { formatScheduledAt } from '../../utils/businessHours';
+import { CustomerAddress } from '../common/CustomerIdentity';
 import './OrderDetail.css';
 
 const STATUS_CONFIG = {
@@ -20,7 +22,7 @@ const PAYMENT_METHODS = {
   YAPE: 'Yape',
   PLIN: 'Plin',
   TRANSFERENCIA: 'Transferencia',
-  CREDITO: 'Credito',
+  CREDITO: 'Crédito',
   VALE_FISE: 'FISE',
   FISE: 'FISE',
   MIXTO: 'Pago Mixto'
@@ -58,6 +60,14 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
   const formatMoney = (amount) => {
     return `S/ ${parseFloat(amount || 0).toFixed(2)}`;
   };
+
+  // payment_method es lo elegido al crear el pedido (suele quedar en PENDIENTE);
+  // el método real con el que se cobró al entregar está en actual_payment_method.
+  const effectivePaymentMethod = (() => {
+    const method = order.actual_payment_method || order.payment_method;
+    if (order.is_credit && (!method || method === 'PENDIENTE')) return 'CREDITO';
+    return method;
+  })();
 
   const currentStatusIndex = STATUS_ORDER.indexOf(order.order_status);
   const isCancelled = order.order_status === 'CANCELADO';
@@ -125,11 +135,21 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
         </div>
       )}
 
+      {order.scheduled_at && (
+        <div className="order-detail__scheduled-banner">
+          📅 Pedido programado por el cliente para el {formatScheduledAt(order.scheduled_at)}
+        </div>
+      )}
+
       <div className="order-detail__content">
         {/* Info Cliente */}
         <div className="order-detail__section">
           <h3>Cliente</h3>
           <div className="order-detail__info-grid">
+            <div className="order-detail__info-item">
+              <label>Dirección</label>
+              <CustomerAddress address={order.delivery_address} fallback="Sin dirección" size="lg" clamp={false} />
+            </div>
             <div className="order-detail__info-item">
               <label>Nombre</label>
               <span>{order.customer_name}</span>
@@ -137,10 +157,6 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
             <div className="order-detail__info-item">
               <label>Telefono</label>
               <span>{order.customer_phone || '-'}</span>
-            </div>
-            <div className="order-detail__info-item">
-              <label>Direccion</label>
-              <span>{order.delivery_address}</span>
             </div>
             <div className="order-detail__info-item">
               <label>Referencia</label>
@@ -233,8 +249,18 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
             </div>
             <div className="order-detail__payment-row">
               <span>Metodo de Pago:</span>
-              <span>{PAYMENT_METHODS[order.payment_method]}</span>
+              <span>{PAYMENT_METHODS[effectivePaymentMethod] || effectivePaymentMethod}</span>
             </div>
+            {order.credit_status && (
+              <div className="order-detail__payment-row">
+                <span>Estado del crédito:</span>
+                <span className={`order-detail__credit-status order-detail__credit-status--${order.credit_status.toLowerCase()}`}>
+                  {order.credit_status === 'PAGADO'
+                    ? 'Pagado'
+                    : `Debe ${formatMoney(order.credit_pending)}`}
+                </span>
+              </div>
+            )}
             {order.order_status === 'ENTREGADO' && (
               <>
                 <div className="order-detail__payment-row">

@@ -10,8 +10,9 @@
   box-sizing: border-box;
 }
 
+/* Ocupa todo el ancho disponible del área de contenido */
 .customers-container {
-  max-width: 1400px;
+  max-width: none;
   margin: 0 auto;
   width: 100%;
 }

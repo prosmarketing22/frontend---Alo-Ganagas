@@ -1,4 +1,7 @@
-export const OsinergminTable = ({ documents, onEdit, onDelete, onTogglePublish }) => {
+/**
+ * @param {function} onView - abre el documento en el visor (publicado u oculto)
+ */
+export const OsinergminTable = ({ documents, onEdit, onDelete, onTogglePublish, onView }) => {
   const formatDate = (dateString) => {
     if (!dateString) return '-';
     const date = new Date(dateString);
@@ -52,9 +55,23 @@ export const OsinergminTable = ({ documents, onEdit, onDelete, onTogglePublish }
                 </td>
                 <td>{truncateFileName(doc.description, 50)}</td>
                 <td>
-                  <span title={doc.fileName}>
-                    {getFileIcon(doc.fileUrl)} {truncateFileName(doc.fileName, 20)}
-                  </span>
+                  <button
+                    type="button"
+                    className="osinergmin-file-btn"
+                    onClick={() => onView(doc)}
+                    title={`Ver ${doc.fileName || 'documento'}`}
+                  >
+                    <span className="osinergmin-file-btn__name">
+                      {getFileIcon(doc.fileUrl || doc.fileName)} {truncateFileName(doc.fileName, 20)}
+                    </span>
+                    <span className="osinergmin-file-btn__view">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                        <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                        <circle cx="12" cy="12" r="3" />
+                      </svg>
+                      Ver
+                    </span>
+                  </button>
                 </td>
                 <td>
                   <span
@@ -80,14 +97,7 @@ export const OsinergminTable = ({ documents, onEdit, onDelete, onTogglePublish }
                     </button>
                     <button
                       className="catalog-btn-icon"
-                      onClick={() => {
-                        console.log('=== TOGGLE CLICK ===');
-                        console.log('doc:', doc);
-                        console.log('doc.isPublished:', doc.isPublished, 'type:', typeof doc.isPublished);
-                        console.log('doc.is_published:', doc.is_published, 'type:', typeof doc.is_published);
-                        console.log('sending:', doc.id, !doc.isPublished);
-                        onTogglePublish(doc.id, !doc.isPublished);
-                      }}
+                      onClick={() => onTogglePublish(doc.id, !doc.isPublished)}
                       title={doc.isPublished ? 'Ocultar' : 'Publicar'}
                     >
                       {doc.isPublished ? (

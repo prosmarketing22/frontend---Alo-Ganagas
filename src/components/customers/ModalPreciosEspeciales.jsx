@@ -2,7 +2,10 @@ import { useState, useEffect } from 'react';
 import { useCustomerApi } from '../../hooks/useApi/useCustomerApi';
 import { useProductApi } from '../../hooks/useApi/useProductApi';
 
-export const ModalPreciosEspeciales = ({ customer, isOpen, onClose }) => {
+/**
+ * @param {function} onBulkAdjust - (solo Gerencia) abre el ajuste masivo con este cliente elegido
+ */
+export const ModalPreciosEspeciales = ({ customer, isOpen, onClose, onBulkAdjust }) => {
   const { getSpecialPrices, saveSpecialPrice, updateSpecialPrice, deleteSpecialPrice, loading } = useCustomerApi();
   const { fetchProducts } = useProductApi();
   const [prices, setPrices] = useState([]);
@@ -356,6 +359,16 @@ export const ModalPreciosEspeciales = ({ customer, isOpen, onClose }) => {
         </div>
 
         <div className="customers-modal-footer">
+          {onBulkAdjust && (
+            <button
+              type="button"
+              onClick={() => onBulkAdjust(customer)}
+              className="customers-btn customers-btn--secondary"
+              title="Subir o bajar todos los precios especiales de este cliente a la vez"
+            >
+              🏷️ Ajuste masivo de este cliente
+            </button>
+          )}
           <button onClick={onClose} className="customers-btn customers-btn--secondary">
             Cerrar
           </button>

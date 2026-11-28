@@ -1,5 +1,6 @@
 import { formatDistanceToNow, format } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { CustomerAddress } from '../common/CustomerIdentity';
 import '../../styles/components/maintenance.css';
 
 export const MaintenanceRequestTable = ({ requests = [], loading, totalCount = 0 }) => {
@@ -121,8 +122,9 @@ export const MaintenanceRequestTable = ({ requests = [], loading, totalCount = 0
                 </td>
                 <td>
                   <div className="maintenance-customer">
+                    <CustomerAddress address={request.address} district={request.district} />
                     <span className="maintenance-customer-name">
-                      {request.customer_name}{request.address ? ` (${request.address}${request.district ? `, ${request.district}` : ''})` : ''}
+                      {request.customer_name}
                     </span>
                     <span className="maintenance-customer-phone">
                       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" width="12" height="12">

@@ -79,6 +79,11 @@ export const inventoryService = {
     return apiClient.get(BASE_ENDPOINT + '/reconciliation/stock/' + warehouseId);
   },
 
+  async getCylinderControl(warehouseId = null) {
+    const query = warehouseId ? '?warehouse_id=' + encodeURIComponent(warehouseId) : '';
+    return apiClient.get(BASE_ENDPOINT + '/cylinder-control' + query);
+  },
+
   async saveReconciliation(data) {
     return apiClient.post(BASE_ENDPOINT + '/reconciliation', data);
   },

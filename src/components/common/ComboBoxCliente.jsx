@@ -1,11 +1,27 @@
 import { useState, useRef, useEffect } from 'react';
+import { CustomerAddress } from './CustomerIdentity';
+import '../../styles/components/combobox.css';
 
+/**
+ * Selector de clientes con búsqueda por nombre, DNI, dirección, teléfono, etc.
+ *
+ * @param {Array}    clientes      Lista de clientes ({ id, full_name, dni, address, phone, ... })
+ * @param {number}   value         id del cliente seleccionado
+ * @param {Function} onChange      Recibe el id seleccionado (o null al limpiar)
+ * @param {'md'|'sm'} size         Tamaño del control ('sm' para barras de filtros)
+ * @param {'search'|'user'} icon   Ícono a la izquierda del control
+ * @param {boolean}  showDocument  Mostrar el DNI junto al nombre seleccionado
+ */
 export const ComboBoxCliente = ({
   clientes = [],
   value,
   onChange,
   placeholder = 'Buscar cliente por nombre, DNI, dirección, teléfono...',
-  disabled = false
+  disabled = false,
+  size = 'md',
+  icon = 'search',
+  showDocument = true,
+  className = ''
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -123,7 +139,7 @@ export const ComboBoxCliente = ({
   const getDisplayValue = () => {
     if (isOpen) return searchTerm;
     if (clienteSeleccionado) {
-      const doc = clienteSeleccionado.dni || '';
+      const doc = showDocument ? (clienteSeleccionado.dni || '') : '';
       return `${clienteSeleccionado.full_name}${doc ? ' - ' + doc : ''}`;
     }
     return searchTerm;
@@ -135,14 +151,28 @@ export const ComboBoxCliente = ({
     return type;
   };
 
+  const rootClass = [
+    'combobox-cliente',
+    `combobox-cliente--${size}`,
+    clienteSeleccionado ? 'combobox-cliente--selected' : '',
+    className
+  ].filter(Boolean).join(' ');
+
   return (
-    <div className="combobox-cliente" ref={containerRef}>
+    <div className={rootClass} ref={containerRef}>
       <div className="combobox-cliente__input-wrapper">
         <span className="combobox-cliente__search-icon">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-            <circle cx="11" cy="11" r="8" />
-            <line x1="21" y1="21" x2="16.65" y2="16.65" />
-          </svg>
+          {icon === 'user' ? (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" stroke="none">
+              <circle cx="12" cy="7.5" r="4.5" />
+              <path d="M3.5 21c0-4.4 3.8-7.5 8.5-7.5s8.5 3.1 8.5 7.5z" />
+            </svg>
+          ) : (
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+          )}
         </span>
         <input
           ref={inputRef}
@@ -216,6 +246,7 @@ export const ComboBoxCliente = ({
                         {cliente.full_name ? cliente.full_name.charAt(0).toUpperCase() : '?'}
                       </div>
                       <div className="combobox-cliente__option-info">
+                        <CustomerAddress address={cliente.address} district={cliente.district} size="sm" />
                         <div className="combobox-cliente__option-main">
                           <span className="combobox-cliente__option-name">{cliente.full_name}</span>
                           <div className="combobox-cliente__option-badges">
@@ -232,15 +263,6 @@ export const ComboBoxCliente = ({
                           </div>
                         </div>
                         <div className="combobox-cliente__option-details">
-                          {cliente.address && (
-                            <span className="combobox-cliente__detail">
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                                <circle cx="12" cy="10" r="3" />
-                              </svg>
-                              {cliente.address}{cliente.district ? `, ${cliente.district}` : ''}
-                            </span>
-                          )}
                           {cliente.phone && (
                             <span className="combobox-cliente__detail">
                               <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

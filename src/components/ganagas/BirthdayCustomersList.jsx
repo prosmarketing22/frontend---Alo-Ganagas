@@ -1,3 +1,4 @@
+import { CustomerIdentity } from '../common/CustomerIdentity';
 import './BirthdayCustomersList.css';
 
 export const BirthdayCustomersList = ({ customers = [], loading = false }) => {
@@ -35,19 +36,19 @@ export const BirthdayCustomersList = ({ customers = [], loading = false }) => {
               key={customer.id}
               className={`birthday-list__item ${bonusGranted ? 'birthday-list__item--granted' : ''}`}
             >
-              <div className="birthday-list__customer-info">
-                <span className="birthday-list__customer-name">{customer.full_name}</span>
-                {customer.address && (
-                  <span className="birthday-list__customer-address">{customer.address}</span>
-                )}
-                {customer.district && (
-                  <span className="birthday-list__customer-district">{customer.district}</span>
-                )}
-                <span className="birthday-list__customer-phone">{customer.phone}</span>
-                <span className="birthday-list__customer-balance">
-                  Saldo: S/ {parseFloat(customer.ganagas_balance || 0).toFixed(2)}
-                </span>
-              </div>
+              <CustomerIdentity
+                className="birthday-list__customer-info"
+                size="sm"
+                address={customer.address}
+                district={customer.district}
+                name={<span className="birthday-list__customer-name">{customer.full_name}</span>}
+                details={[
+                  customer.phone && <span className="birthday-list__customer-phone">{customer.phone}</span>,
+                  <span className="birthday-list__customer-balance">
+                    Saldo: S/ {parseFloat(customer.ganagas_balance || 0).toFixed(2)}
+                  </span>,
+                ]}
+              />
               {bonusGranted ? (
                 <div className="birthday-list__granted-badge">
                   <span className="birthday-list__granted-icon">✓</span>

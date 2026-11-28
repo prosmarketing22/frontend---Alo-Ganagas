@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom';
+import { CustomerAddress } from '../common/CustomerIdentity';
 import './PendingOrdersModal.css';
 
 const formatCurrency = (value) => {
@@ -108,6 +109,10 @@ export const PendingOrdersModal = ({ orders = [], onClose, onConfirm, onAssign, 
                   </div>
 
                   <div className="pending-modal__card-body">
+                    <div className="pending-modal__address">
+                      <CustomerAddress address={order.delivery_address} fallback="Sin dirección" size="lg" clamp={false} />
+                    </div>
+
                     <div className="pending-modal__customer">
                       <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
@@ -118,14 +123,6 @@ export const PendingOrdersModal = ({ orders = [], onClose, onConfirm, onAssign, 
                           <span className="pending-modal__customer-phone">{order.customer_phone}</span>
                         )}
                       </div>
-                    </div>
-
-                    <div className="pending-modal__address">
-                      <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
-                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
-                      </svg>
-                      <span>{order.delivery_address}</span>
                     </div>
 
                     <div className="pending-modal__details">

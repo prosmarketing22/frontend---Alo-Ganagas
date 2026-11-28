@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { usePortalApi } from '../../hooks/useApi/usePortalApi';
 import { OrderTimeline } from '../../components/portal/OrderTimeline';
 import { BASE_URL } from '../../config/api.config';
+import { formatScheduledAt } from '../../utils/businessHours';
 import './OrderDetailPage.css';
 
 const statusLabels = {
@@ -20,6 +21,45 @@ const paymentMethodLabels = {
   YAPE: 'Yape',
   PLIN: 'Plin',
   CREDITO: 'Crédito'
+};
+
+const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
+const formatMoney = (value) => `S/. ${(Number(value) || 0).toFixed(2)}`;
+
+/**
+ * Desglose de descuentos del pedido (solo presentación).
+ * El backend guarda total = subtotal - descuento - saldo GANAGAS, salvo cuando el
+ * repartidor aplica el saldo al entregar: ahí `total` no cambia y el saldo se
+ * descuenta del monto cobrado. Se muestra el total neto para que el desglose cuadre.
+ */
+const buildTotals = (order) => {
+  const subtotal = round2(order.subtotal);
+  const discount = round2(order.discount);
+  const ganagas = round2(order.ganagas_balance_used);
+  const storedTotal = round2(order.total);
+
+  const ganagasInTotal = Math.min(ganagas, Math.max(0, round2(subtotal - discount - storedTotal)));
+  const ganagasAtDelivery = round2(ganagas - ganagasInTotal);
+
+  const discounts = [];
+  if (discount > 0) {
+    discounts.push({ key: 'discount', icon: '🏷️', label: 'Descuento del pedido', amount: discount });
+  }
+  if (ganagas > 0) {
+    discounts.push({
+      key: 'ganagas',
+      icon: '🎁',
+      label: 'Saldo GANAGAS utilizado',
+      note: ganagasAtDelivery > 0 ? 'Aplicado al momento de la entrega' : null,
+      amount: ganagas
+    });
+  }
+
+  return {
+    discounts,
+    totalDiscounts: round2(discount + ganagas),
+    total: Math.max(0, round2(storedTotal - ganagasAtDelivery))
+  };
 };
 
 export const OrderDetailPage = () => {
@@ -75,6 +115,8 @@ export const OrderDetailPage = () => {
     );
   }
 
+  const totals = buildTotals(order);
+
   return (
     <div className="order-detail-page">
       <div className="order-detail-page__header">
@@ -107,6 +149,20 @@ export const OrderDetailPage = () => {
                 {new Date(order.created_at).toLocaleString('es-PE')}
               </div>
             </div>
+            {order.scheduled_at && (
+              <div className="order-detail-page__info-item">
+                <div className="order-detail-page__info-label">Entrega programada:</div>
+                <div className="order-detail-page__info-value order-detail-page__info-value--scheduled">
+                  📅 {formatScheduledAt(order.scheduled_at)}
+                </div>
+              </div>
+            )}
+            {order.notes && (
+              <div className="order-detail-page__info-item">
+                <div className="order-detail-page__info-label">Observaciones:</div>
+                <div className="order-detail-page__info-value">{order.notes}</div>
+              </div>
+            )}
             <div className="order-detail-page__info-item">
               <div className="order-detail-page__info-label">Método de Pago:</div>
               <div className="order-detail-page__info-value">
@@ -202,22 +258,49 @@ export const OrderDetailPage = () => {
           <div className="order-detail-page__totals">
             <div className="order-detail-page__total-row">
               <span>Subtotal:</span>
-              <span>S/. {Number(order.subtotal).toFixed(2)}</span>
+              <span>{formatMoney(order.subtotal)}</span>
             </div>
-            {order.discount > 0 && (
-              <div className="order-detail-page__total-row">
-                <span>Descuento GANAGAS:</span>
-                <span className="order-detail-page__discount">
-                  - S/. {Number(order.discount).toFixed(2)}
-                </span>
+
+            {totals.discounts.length > 0 && (
+              <div className="order-detail-page__discounts">
+                <div className="order-detail-page__discounts-title">
+                  <span aria-hidden="true">🏷️</span> Descuentos aplicados
+                </div>
+                {totals.discounts.map((discount) => (
+                  <div key={discount.key} className="order-detail-page__discount-row">
+                    <span className="order-detail-page__discount-label">
+                      <span className="order-detail-page__discount-icon" aria-hidden="true">{discount.icon}</span>
+                      <span>
+                        {discount.label}
+                        {discount.note && (
+                          <span className="order-detail-page__discount-note">{discount.note}</span>
+                        )}
+                      </span>
+                    </span>
+                    <span className="order-detail-page__discount">- {formatMoney(discount.amount)}</span>
+                  </div>
+                ))}
+                {totals.discounts.length > 1 && (
+                  <div className="order-detail-page__discount-row order-detail-page__discount-row--total">
+                    <span>Total descuentos:</span>
+                    <span>- {formatMoney(totals.totalDiscounts)}</span>
+                  </div>
+                )}
               </div>
             )}
+
             <div className="order-detail-page__total-row order-detail-page__total-row--final">
               <span>Total:</span>
               <span className="order-detail-page__total-amount">
-                S/. {Number(order.total).toFixed(2)}
+                {formatMoney(totals.total)}
               </span>
             </div>
+
+            {totals.totalDiscounts > 0 && (
+              <div className="order-detail-page__savings">
+                🎉 Ahorraste {formatMoney(totals.totalDiscounts)} en este pedido
+              </div>
+            )}
           </div>
         </div>
       </div>

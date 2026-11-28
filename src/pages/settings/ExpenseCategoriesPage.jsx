@@ -1,6 +1,9 @@
 import { useState, useEffect } from 'react';
 import { useExpenseCategoryApi } from '../../hooks/useApi/useExpenseCategoryApi';
+import { COST_TYPE_CONFIG, getCostTypeConfig } from '../../utils/profitLabels';
 import './ExpenseCategoriesPage.css';
+
+const EMPTY_FORM = { name: '', description: '', is_active: true, cost_type: 'OPERATIVO' };
 
 export const ExpenseCategoriesPage = () => {
   const {
@@ -14,11 +17,7 @@ export const ExpenseCategoriesPage = () => {
 
   const [showForm, setShowForm] = useState(false);
   const [editingCategory, setEditingCategory] = useState(null);
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    is_active: true
-  });
+  const [formData, setFormData] = useState(EMPTY_FORM);
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
 
@@ -28,7 +27,7 @@ export const ExpenseCategoriesPage = () => {
 
   const handleNewCategory = () => {
     setEditingCategory(null);
-    setFormData({ name: '', description: '', is_active: true });
+    setFormData(EMPTY_FORM);
     setFormError('');
     setShowForm(true);
   };
@@ -38,7 +37,8 @@ export const ExpenseCategoriesPage = () => {
     setFormData({
       name: category.name,
       description: category.description || '',
-      is_active: category.is_active
+      is_active: category.is_active,
+      cost_type: category.cost_type || 'OPERATIVO'
     });
     setFormError('');
     setShowForm(true);
@@ -47,7 +47,7 @@ export const ExpenseCategoriesPage = () => {
   const handleCancelForm = () => {
     setShowForm(false);
     setEditingCategory(null);
-    setFormData({ name: '', description: '', is_active: true });
+    setFormData(EMPTY_FORM);
     setFormError('');
   };
 
@@ -100,7 +100,10 @@ export const ExpenseCategoriesPage = () => {
       <div className="expense-categories-page__header">
         <div>
           <h1>Categorias de Gastos</h1>
-          <p>Configure las categorias disponibles para que los repartidores registren sus gastos.</p>
+          <p>
+            Configure las categorias disponibles para que los repartidores registren sus gastos y si cada una
+            es un costo variable de la venta o un gasto operativo (se usa en el Reporte de Utilidad).
+          </p>
         </div>
         <button
           className="expense-categories-page__btn-new"
@@ -139,6 +142,30 @@ export const ExpenseCategoriesPage = () => {
                 onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                 placeholder="Descripcion opcional"
               />
+            </div>
+
+            <div className="expense-categories-page__field">
+              <label>Tipo de costo (Reporte de Utilidad)</label>
+              <div className="expense-categories-page__cost-types">
+                {Object.entries(COST_TYPE_CONFIG).map(([value, config]) => (
+                  <label
+                    key={value}
+                    className={`expense-categories-page__cost-type ${formData.cost_type === value ? 'is-selected' : ''}`}
+                  >
+                    <input
+                      type="radio"
+                      name="cost_type"
+                      value={value}
+                      checked={formData.cost_type === value}
+                      onChange={() => setFormData(prev => ({ ...prev, cost_type: value }))}
+                    />
+                    <span>
+                      <strong>{config.label}</strong>
+                      <small>{config.description}</small>
+                    </span>
+                  </label>
+                ))}
+              </div>
             </div>
 
             <div className="expense-categories-page__field expense-categories-page__field--checkbox">
@@ -188,6 +215,7 @@ export const ExpenseCategoriesPage = () => {
                 <th>Orden</th>
                 <th>Nombre</th>
                 <th>Descripcion</th>
+                <th>Tipo de costo</th>
                 <th>Estado</th>
                 <th>Acciones</th>
               </tr>
@@ -201,6 +229,11 @@ export const ExpenseCategoriesPage = () => {
                   <td>{index + 1}</td>
                   <td><strong>{category.name}</strong></td>
                   <td>{category.description || '-'}</td>
+                  <td>
+                    <span className={`expense-categories-page__cost-badge expense-categories-page__cost-badge--${(category.cost_type || 'OPERATIVO').toLowerCase()}`}>
+                      {getCostTypeConfig(category.cost_type).short}
+                    </span>
+                  </td>
                   <td>
                     <span
                       className={`expense-categories-page__status ${

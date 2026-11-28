@@ -379,6 +379,11 @@
   cursor: not-allowed;
 }
 
+.login-form__quick-btn--gerente { background-color: var(--color-primary); }
+.login-form__quick-btn--base { background-color: var(--color-secondary); }
+.login-form__quick-btn--repartidor { background-color: var(--color-warning); }
+.login-form__quick-btn--cliente { background-color: var(--color-success); }
+
 @media (max-width: 480px) {
   .login-form__quick-access-buttons {
     grid-template-columns: repeat(2, 1fr);

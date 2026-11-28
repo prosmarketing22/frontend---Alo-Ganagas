@@ -1,0 +1,63 @@
+/* Panel de contexto del cliente en "Nuevo Pedido" (CustomerOrderContext.jsx) */
+
+.oc-panel {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  padding: 12px;
+  margin: -4px 0 12px;
+  border: 1px solid var(--ui-border-soft, #e6ecf5);
+  border-radius: 14px;
+  background: var(--ui-surface-soft, #f5f8fd);
+}
+
+.oc-panel__col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.oc-panel__row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px 12px;
+}
+
+.oc-panel--error {
+  display: block;
+  font-size: 13px;
+  color: var(--ui-text-muted, #5a6a86);
+}
+
+/* Esqueleto de carga */
+.oc-panel--loading {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.oc-skeleton {
+  display: block;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #e9eef6 0%, #f4f7fb 50%, #e9eef6 100%);
+  background-size: 200% 100%;
+  animation: oc-shimmer 1.2s ease-in-out infinite;
+}
+
+.oc-skeleton--banner { height: 58px; }
+.oc-skeleton--row { height: 48px; }
+.oc-skeleton--card { height: 80px; }
+
+@keyframes oc-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (max-width: 760px) {
+  .oc-panel {
+    grid-template-columns: 1fr;
+    padding: 10px;
+  }
+}

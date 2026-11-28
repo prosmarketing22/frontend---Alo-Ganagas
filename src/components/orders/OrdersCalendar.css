@@ -1,0 +1,940 @@
+/* ============================================================
+   CALENDARIO DE PEDIDOS PROGRAMADOS (gerente)
+   Calendario a la izquierda + panel del día a la derecha
+   ============================================================ */
+
+.ocal {
+  --ocal-border: #e6e9f0;
+  --ocal-muted: #6b7280;
+  --ocal-ink: #111827;
+  --ocal-accent: #2563eb;
+  --tone-pending: #d97706;
+  --tone-pending-bg: #fef3c7;
+  --tone-confirmed: #2563eb;
+  --tone-confirmed-bg: #dbeafe;
+  --tone-assigned: #7c3aed;
+  --tone-assigned-bg: #ede9fe;
+  --tone-transit: #db2777;
+  --tone-transit-bg: #fce7f3;
+  --tone-delivered: #059669;
+  --tone-delivered-bg: #d1fae5;
+  --tone-cancelled: #9ca3af;
+  --tone-cancelled-bg: #f3f4f6;
+
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 29%, 400px);
+  gap: 16px;
+  align-items: start;
+}
+
+/* ---------------- Calendario ---------------- */
+.ocal__main {
+  min-width: 0;
+  padding: 14px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.ocal__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+}
+
+.ocal__nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ocal__nav-btn,
+.ocal__today-btn {
+  height: 34px;
+  border: 1px solid var(--ocal-border);
+  border-radius: 8px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.ocal__nav-btn {
+  width: 34px;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.ocal__today-btn {
+  padding: 0 12px;
+  font-size: 0.8125rem;
+}
+
+.ocal__nav-btn:hover,
+.ocal__today-btn:hover {
+  background: #f3f4f6;
+  border-color: #d1d5db;
+}
+
+.ocal__title {
+  flex: 1;
+  min-width: 160px;
+  margin: 0;
+  color: var(--ocal-ink);
+  font-size: 1.125rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ocal__views {
+  display: flex;
+  padding: 3px;
+  border-radius: 9px;
+  background: #eef1f7;
+}
+
+.ocal__view-btn {
+  padding: 6px 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #4b5563;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ocal__view-btn--active {
+  background: #fff;
+  color: var(--ocal-accent);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+}
+
+/* Leyenda de estados */
+.ocal__legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin: 10px 0 12px;
+  font-size: 0.75rem;
+  color: var(--ocal-muted);
+}
+
+.ocal__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 600;
+}
+
+.ocal__legend-item::before {
+  content: '';
+  width: 9px;
+  height: 9px;
+  border-radius: 3px;
+  background: currentColor;
+}
+
+.ocal__legend-item--confirmed { color: var(--tone-confirmed); }
+.ocal__legend-item--assigned { color: var(--tone-assigned); }
+.ocal__legend-item--transit { color: var(--tone-transit); }
+.ocal__legend-item--delivered { color: var(--tone-delivered); }
+.ocal__legend-item--cancelled { color: var(--tone-cancelled); }
+
+.ocal__legend-hint {
+  margin-left: auto;
+  color: #9ca3af;
+}
+
+.ocal__body {
+  transition: opacity 0.15s;
+}
+
+.ocal__body--loading {
+  opacity: 0.6;
+}
+
+.ocal__error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 40px 16px;
+  color: #b91c1c;
+  text-align: center;
+}
+
+.ocal__error p {
+  margin: 0;
+}
+
+/* ---------------- Vista Mes ---------------- */
+.ocal-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid var(--ocal-border);
+  border-left: 1px solid var(--ocal-border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.ocal-month__weekday {
+  padding: 7px 4px;
+  border-right: 1px solid var(--ocal-border);
+  border-bottom: 1px solid var(--ocal-border);
+  background: #f8fafc;
+  color: var(--ocal-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ocal-day {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 102px;
+  padding: 5px 5px 6px;
+  border: none;
+  border-right: 1px solid var(--ocal-border);
+  border-bottom: 1px solid var(--ocal-border);
+  background: #fff;
+  color: var(--ocal-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s;
+}
+
+.ocal-day:hover {
+  background: #f8faff;
+}
+
+.ocal-day__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.ocal-day__num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 24px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+}
+
+.ocal-day__count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ocal-accent);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ocal-day__chips {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ocal-chip {
+  display: block;
+  overflow: hidden;
+  padding: 1px 5px;
+  border-left: 3px solid currentColor;
+  border-radius: 4px;
+  font-size: 0.6875rem;
+  line-height: 1.45;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.ocal-chip b {
+  font-weight: 700;
+}
+
+.ocal-chip--pending { color: var(--tone-pending); background: var(--tone-pending-bg); }
+.ocal-chip--confirmed { color: var(--tone-confirmed); background: var(--tone-confirmed-bg); }
+.ocal-chip--assigned { color: var(--tone-assigned); background: var(--tone-assigned-bg); }
+.ocal-chip--transit { color: var(--tone-transit); background: var(--tone-transit-bg); }
+.ocal-chip--delivered { color: var(--tone-delivered); background: var(--tone-delivered-bg); }
+.ocal-chip--cancelled { color: var(--tone-cancelled); background: var(--tone-cancelled-bg); text-decoration: line-through; }
+
+.ocal-day__more {
+  padding-left: 4px;
+  color: var(--ocal-muted);
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.ocal-day__closed {
+  margin-top: auto;
+  color: #9ca3af;
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.ocal-day--outside {
+  background: #fafbfc;
+}
+
+.ocal-day--outside .ocal-day__num {
+  color: #b6bcc8;
+}
+
+.ocal-day--past:not(.ocal-day--selected) .ocal-chip {
+  opacity: 0.7;
+}
+
+.ocal-day--closed {
+  background: repeating-linear-gradient(135deg, #fff, #fff 6px, #f6f7f9 6px, #f6f7f9 12px);
+}
+
+.ocal-day--today .ocal-day__num {
+  background: var(--ocal-accent);
+  color: #fff;
+}
+
+.ocal-day--selected {
+  position: relative;
+  background: #eef4ff;
+  box-shadow: inset 0 0 0 2px var(--ocal-accent);
+}
+
+/* ---------------- Vista Semana ---------------- */
+.ocal-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.ocal-week__col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 380px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  background: #f6f8fb;
+}
+
+.ocal-week__col--past .ocal-card {
+  opacity: 0.75;
+}
+
+.ocal-week__col--selected {
+  border-color: var(--ocal-accent);
+  background: #eef4ff;
+}
+
+.ocal-week__head {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 8px 6px;
+  border: none;
+  background: transparent;
+  color: var(--ocal-ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ocal-week__dow {
+  color: var(--ocal-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.ocal-week__date {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 800;
+}
+
+.ocal-week__col--today .ocal-week__date {
+  background: var(--ocal-accent);
+  color: #fff;
+}
+
+.ocal-week__count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--ocal-accent);
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.ocal-week__body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 0 5px 6px;
+}
+
+.ocal-week__empty {
+  padding: 10px 4px;
+  color: #a3a9b6;
+  font-size: 0.75rem;
+  text-align: center;
+}
+
+/* Tarjeta compacta (semana / día) */
+.ocal-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding: 5px 7px;
+  border: none;
+  border-left: 3px solid currentColor;
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: box-shadow 0.12s, transform 0.12s;
+}
+
+.ocal-card:hover {
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.14);
+}
+
+.ocal-card--active {
+  box-shadow: 0 0 0 2px currentColor, 0 3px 8px rgba(15, 23, 42, 0.14);
+}
+
+.ocal-card__time {
+  font-size: 0.75rem;
+  font-weight: 800;
+}
+
+/* Nombre y productos en hasta 2 líneas para que se lean completos */
+.ocal-card__name,
+.ocal-card__items {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
+  line-height: 1.3;
+}
+
+.ocal-card__name {
+  color: var(--ocal-ink);
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.ocal-card__items {
+  color: var(--ocal-muted);
+  font-size: 0.6875rem;
+}
+
+.ocal-card__status {
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.ocal-card--pending { color: var(--tone-pending); }
+.ocal-card--confirmed { color: var(--tone-confirmed); }
+.ocal-card--assigned { color: var(--tone-assigned); }
+.ocal-card--transit { color: var(--tone-transit); }
+.ocal-card--delivered { color: var(--tone-delivered); }
+.ocal-card--cancelled { color: var(--tone-cancelled); }
+.ocal-card--cancelled .ocal-card__name { text-decoration: line-through; color: #9ca3af; }
+
+/* ---------------- Vista Día ---------------- */
+.ocal-dayview {
+  border-top: 1px solid var(--ocal-border);
+}
+
+.ocal-dayview__closed {
+  margin: 0;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--ocal-border);
+  background: #f9fafb;
+  color: var(--ocal-muted);
+  font-size: 0.8125rem;
+}
+
+.ocal-hour {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  min-height: 46px;
+  border-bottom: 1px solid #eff1f5;
+}
+
+.ocal-hour__label {
+  padding: 7px 10px 0 0;
+  color: #9ca3af;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ocal-hour__slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 5px 0 5px 10px;
+  border-left: 1px solid var(--ocal-border);
+}
+
+.ocal-hour--now {
+  background: #f5f8ff;
+}
+
+.ocal-hour--now .ocal-hour__label {
+  color: var(--ocal-accent);
+}
+
+.ocal-card--wide {
+  flex: 0 1 220px;
+}
+
+/* ---------------- Panel del día ---------------- */
+.ocal-panel {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100vh - 24px);
+  min-height: 320px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+.ocal-panel__header {
+  padding: 14px 14px 12px;
+  border-bottom: 1px solid var(--ocal-border);
+}
+
+.ocal-panel__title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ocal-panel__titles {
+  min-width: 0;
+}
+
+.ocal-panel__eyebrow {
+  color: var(--ocal-accent);
+  font-size: 0.6875rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ocal-panel__title {
+  margin: 2px 0 0;
+  color: var(--ocal-ink);
+  font-size: 1.0625rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.ocal-panel__day-btn {
+  flex-shrink: 0;
+  padding: 5px 10px;
+  border: 1px solid #c7d6fb;
+  border-radius: 7px;
+  background: #f5f8ff;
+  color: var(--ocal-accent);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ocal-panel__stats {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 10px;
+  color: var(--ocal-muted);
+  font-size: 0.8125rem;
+}
+
+.ocal-panel__stat strong {
+  color: var(--ocal-ink);
+  font-size: 1rem;
+}
+
+.ocal-panel__closed {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #f3f4f6;
+  color: #6b7280;
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.ocal-panel__statuses {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+
+.ocal-panel__prepare {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: #fff8eb;
+}
+
+.ocal-panel__prepare-label {
+  display: block;
+  margin-bottom: 4px;
+  color: #b45309;
+  font-size: 0.6875rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ocal-panel__prepare-items {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: #78350f;
+  font-size: 0.8125rem;
+}
+
+.ocal-panel__list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  background: #f8fafc;
+}
+
+.ocal-panel__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 36px 12px;
+  color: var(--ocal-muted);
+  text-align: center;
+}
+
+.ocal-panel__empty span {
+  font-size: 1.75rem;
+}
+
+.ocal-panel__empty p {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+/* Estado (chip) */
+.ocal-status {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ocal-status--pending { color: var(--tone-pending); background: var(--tone-pending-bg); }
+.ocal-status--confirmed { color: var(--tone-confirmed); background: var(--tone-confirmed-bg); }
+.ocal-status--assigned { color: var(--tone-assigned); background: var(--tone-assigned-bg); }
+.ocal-status--transit { color: var(--tone-transit); background: var(--tone-transit-bg); }
+.ocal-status--delivered { color: var(--tone-delivered); background: var(--tone-delivered-bg); }
+.ocal-status--cancelled { color: #6b7280; background: var(--tone-cancelled-bg); }
+
+/* Tarjeta de pedido en el panel */
+.ocal-order {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr);
+  gap: 8px;
+  padding: 10px 10px 10px 4px;
+  border-left: 4px solid currentColor;
+  border-radius: 9px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+  transition: box-shadow 0.15s;
+}
+
+.ocal-order--pending { color: var(--tone-pending); }
+.ocal-order--confirmed { color: var(--tone-confirmed); }
+.ocal-order--assigned { color: var(--tone-assigned); }
+.ocal-order--transit { color: var(--tone-transit); }
+.ocal-order--delivered { color: var(--tone-delivered); }
+.ocal-order--cancelled { color: var(--tone-cancelled); opacity: 0.7; }
+
+.ocal-order--active {
+  box-shadow: 0 0 0 2px currentColor, 0 4px 12px rgba(15, 23, 42, 0.12);
+}
+
+.ocal-order__time {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding-top: 1px;
+  line-height: 1.15;
+  text-align: center;
+}
+
+.ocal-order__clock {
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.ocal-order__period {
+  font-size: 0.6875rem;
+  font-weight: 700;
+}
+
+.ocal-order__late {
+  margin-top: 5px;
+}
+
+.ocal-order__late {
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #fee2e2;
+  color: #b91c1c;
+  font-size: 0.625rem;
+  font-weight: 700;
+}
+
+.ocal-order__body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  color: #374151;
+  font-size: 0.8125rem;
+}
+
+.ocal-order__top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ocal-order__name {
+  min-width: 0;
+  color: var(--ocal-ink);
+  font-size: 0.875rem;
+  line-height: 1.3;
+}
+
+.ocal-order__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  color: #9ca3af;
+  font-size: 0.75rem;
+}
+
+.ocal-order__origin {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.ocal-order__created {
+  color: #6b7280;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+.ocal-order__phone {
+  color: var(--ocal-accent);
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.ocal-order__line {
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.ocal-order__ref {
+  color: #9ca3af;
+}
+
+.ocal-order__items {
+  color: var(--ocal-ink);
+  font-weight: 600;
+}
+
+.ocal-order__notes {
+  display: -webkit-box;
+  overflow: hidden;
+  padding: 4px 7px;
+  border-radius: 6px;
+  background: #f9fafb;
+  color: #4b5563;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.ocal-order__foot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  margin-top: 4px;
+}
+
+.ocal-order__total {
+  color: var(--ocal-ink);
+  font-weight: 800;
+}
+
+.ocal-order__deliverer {
+  color: var(--ocal-muted);
+  font-size: 0.75rem;
+}
+
+.ocal-order__actions {
+  display: flex;
+  gap: 5px;
+  margin-left: auto;
+}
+
+.ocal-btn {
+  padding: 4px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #fff;
+  color: #374151;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ocal-btn:hover {
+  background: #f3f4f6;
+}
+
+.ocal-btn--primary {
+  border-color: transparent;
+  background: var(--ocal-accent);
+  color: #fff;
+}
+
+.ocal-btn--primary:hover {
+  background: #1d4ed8;
+}
+
+/* ---------------- Responsive ---------------- */
+@media (max-width: 1180px) {
+  .ocal {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ocal-panel {
+    position: static;
+    max-height: none;
+    min-height: 0;
+  }
+
+  .ocal-panel__list {
+    overflow: visible;
+  }
+}
+
+@media (max-width: 768px) {
+  .ocal__main {
+    padding: 10px;
+  }
+
+  .ocal__title {
+    order: -1;
+    flex-basis: 100%;
+  }
+
+  .ocal__views {
+    margin-left: auto;
+  }
+
+  .ocal__legend-hint {
+    display: none;
+  }
+
+  /* Mes: solo número + contador para que entre en el celular */
+  .ocal-day {
+    min-height: 54px;
+    padding: 4px 2px;
+    align-items: center;
+  }
+
+  .ocal-day__head {
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .ocal-day__chips,
+  .ocal-day__closed {
+    display: none;
+  }
+
+  /* Semana: columnas desplazables */
+  .ocal-week {
+    grid-template-columns: repeat(7, 150px);
+    overflow-x: auto;
+    padding-bottom: 4px;
+  }
+
+  .ocal-week__col {
+    min-height: 220px;
+  }
+
+  .ocal-hour {
+    grid-template-columns: 52px minmax(0, 1fr);
+  }
+
+  .ocal-card--wide {
+    flex-basis: 100%;
+  }
+}

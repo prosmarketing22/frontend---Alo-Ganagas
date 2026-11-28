@@ -109,50 +109,92 @@
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
 }
 
-/* === MOBILE: Mostrar boton, ajustar tamaños === */
+/* === MOBILE: diseño 2.png (pantalla de 412 px) ===
+   Tarjeta naranja con círculo decorativo, ícono $ en círculo y botón
+   "Usar saldo" a todo el ancho. */
 @media (max-width: 767px) {
   .balance-card {
-    padding: 24px;
+    padding: 13px 21px 10px;
+    border-radius: 14px;
+    background: linear-gradient(115deg, #fe9d02 0%, #f68c04 48%, #ee7b02 100%);
+    box-shadow: 0 4px 14px rgba(190, 90, 0, 0.28);
+    opacity: 1;
+  }
+
+  .balance-card::before {
+    top: -66px;
+    right: -30px;
+    width: 182px;
+    height: 182px;
+    background: radial-gradient(circle at 40% 60%, rgba(255, 196, 110, 0.22) 0%, rgba(255, 255, 255, 0.1) 70%);
+  }
+
+  .balance-card__header {
+    gap: 16px;
+    margin-bottom: 7px;
+    position: relative;
+  }
+
+  .balance-card__icon {
+    width: 27px;
+    height: 27px;
+  }
+
+  .balance-card__svg-icon {
+    width: 27px;
+    height: 27px;
   }
 
   .balance-card__title {
-    font-size: 16px;
+    font-size: 14px;
+    font-weight: 700;
+    opacity: 1;
+    letter-spacing: -0.005em;
+  }
+
+  .balance-card__balance {
+    gap: 7px;
+    margin-bottom: 4px;
+    position: relative;
   }
 
   .balance-card__currency {
-    font-size: 22px;
+    font-size: 18px;
+    font-weight: 700;
   }
 
   .balance-card__amount {
-    font-size: 44px;
-    letter-spacing: -1px;
-  }
-
-  .balance-card__footer-text {
-    font-size: 13px;
-  }
-
-  .balance-card__use-btn {
-    display: block;
-  }
-}
-
-@media (max-width: 480px) {
-  .balance-card {
-    padding: 20px;
-  }
-
-  .balance-card__amount {
-    font-size: 36px;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
   }
 
   .balance-card__footer {
     flex-direction: column;
     align-items: stretch;
-    gap: 12px;
+    gap: 6px;
+    opacity: 1;
+    position: relative;
+  }
+
+  .balance-card__footer-text {
+    font-size: 13px;
+    letter-spacing: -0.03em;
+    color: rgba(255, 255, 255, 0.97);
   }
 
   .balance-card__use-btn {
+    display: block;
+    width: 100%;
+    min-height: 28px;
+    padding: 5px 12px;
+    border-radius: 7px;
+    background: #fff5eb;
+    color: #d35a03;
+    font-size: 13px;
+    letter-spacing: -0.02em;
+    font-weight: 700;
     text-align: center;
+    box-shadow: 0 1px 3px rgba(160, 70, 0, 0.18);
   }
 }

@@ -153,4 +153,61 @@
   --aspect-square: 1;
   --aspect-video: 16 / 9;
   --aspect-portrait: 3 / 4;
+
+  /* ============================================================
+     UI KIT - Tokens de los componentes reutilizables (components/ui)
+     Paleta "Aló Ganagas" azul marino + azul energía usada en los
+     módulos rediseñados (Historial de Ventas, filtros, KPIs, tablas).
+     ============================================================ */
+  --ui-navy: #0b2a66;
+  --ui-navy-soft: #1c3d7a;
+  --ui-text: #1d2f4f;
+  --ui-text-muted: #5a6a86;
+  --ui-text-subtle: #8492a9;
+  --ui-primary: #1565e6;
+  --ui-primary-hover: #0f55c9;
+  --ui-primary-soft: #e8f1fe;
+  --ui-primary-softer: #f2f7ff;
+  --ui-border: #d7e0ec;
+  --ui-border-soft: #e6ecf5;
+  --ui-surface: #ffffff;
+  --ui-surface-soft: #f5f8fd;
+  --ui-page-bg: #f2f5fb;
+  --ui-table-head: #eef3fa;
+  --ui-table-foot: #e7effb;
+  --ui-control-h: 36px;
+  --ui-control-radius: 8px;
+  --ui-card-radius: 14px;
+  --ui-card-shadow: 0 1px 2px rgba(15, 42, 102, 0.04), 0 4px 14px rgba(15, 42, 102, 0.05);
+  --ui-focus-ring: 0 0 0 3px rgba(21, 101, 230, 0.14);
+
+  /* Tonos de tarjetas / insignias: fondo, ícono y texto */
+  --ui-tone-blue-bg: #eaf3fe;
+  --ui-tone-blue-fg: #1d6fe0;
+  --ui-tone-green-bg: #e8f7ee;
+  --ui-tone-green-fg: #1f9d55;
+  --ui-tone-sky-bg: #e5f3fd;
+  --ui-tone-sky-fg: #1683d8;
+  --ui-tone-violet-bg: #efeefe;
+  --ui-tone-violet-fg: #5b47d6;
+  --ui-tone-purple-bg: #f3ecfd;
+  --ui-tone-purple-fg: #8a4fe0;
+  --ui-tone-amber-bg: #fff5e1;
+  --ui-tone-amber-fg: #c27c0e;
+  --ui-tone-red-bg: #fdecec;
+  --ui-tone-red-fg: #d23c3c;
+  --ui-tone-gray-bg: #eef1f6;
+  --ui-tone-gray-fg: #5a6a86;
+  --ui-tone-teal-bg: #e2f6f2;
+  --ui-tone-teal-fg: #0f9488;
+  --ui-tone-orange-bg: #fff1dc;
+  --ui-tone-orange-fg: #e98a0c;
+  --ui-tone-pink-bg: #fde8ec;
+  --ui-tone-pink-fg: #e0445f;
+
+  /* Colores de valores de KPI (montos destacados) */
+  --ui-value-green: #16a34a;
+  --ui-value-purple: #7c3aed;
+  --ui-value-blue: #1565e6;
+  --ui-value-red: #dc2626;
 }

@@ -1,5 +1,22 @@
 import { useState } from 'react';
+import { describeScheduledAt } from '../../utils/businessHours';
+import { PAYMENT_METHOD_LABELS, getEffectivePaymentMethod } from '../../utils/orderLabels';
+import { formatDate, formatTime12 } from '../../utils/formatters';
+import { CustomerIdentity } from '../common/CustomerIdentity';
+import { OrderOriginBadge } from '../common/OrderOriginBadge';
 import './OrdersTable.css';
+
+const CLOSED_STATUSES = ['ENTREGADO', 'CANCELADO'];
+
+/**
+ * ¿Un pedido programado ya pasó su hora y todavía no sale a reparto?
+ */
+export const isScheduledOrderLate = (order, nowMs = Date.now()) => Boolean(
+  order.scheduled_at &&
+  !CLOSED_STATUSES.includes(order.order_status) &&
+  order.order_status !== 'EN_CAMINO' &&
+  new Date(order.scheduled_at).getTime() < nowMs
+);
 
 const STATUS_CONFIG = {
   PENDIENTE: { label: 'Pendiente', class: 'status--pending', icon: '📋' },
@@ -8,18 +25,6 @@ const STATUS_CONFIG = {
   EN_CAMINO: { label: 'En Camino', class: 'status--transit', icon: '🚚' },
   ENTREGADO: { label: 'Entregado', class: 'status--delivered', icon: '📦' },
   CANCELADO: { label: 'Cancelado', class: 'status--cancelled', icon: '❌' }
-};
-
-const PAYMENT_METHODS = {
-  PENDIENTE: 'Pendiente',
-  EFECTIVO: 'Efectivo',
-  YAPE: 'Yape',
-  PLIN: 'Plin',
-  TRANSFERENCIA: 'Transferencia',
-  CREDITO: 'Credito',
-  VALE_FISE: 'FISE',
-  FISE: 'FISE',
-  MIXTO: 'Mixto'
 };
 
 export const OrdersTable = ({
@@ -33,23 +38,88 @@ export const OrdersTable = ({
   onCancel,
   onDelete,
   pagination,
-  onPageChange
+  onPageChange,
+  // 'created': "Fecha" (creación) con la entrega programada debajo
+  // 'dispatch': además, columna "Entrega" (programado / lo antes posible) junto al número
+  dateMode = 'created',
+  emptyMessage = 'No hay pedidos para mostrar'
 }) => {
   const [actionOrderId, setActionOrderId] = useState(null);
-
-  const formatDate = (dateString) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleString('es-PE', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  const nowMs = Date.now();
+  const isDispatch = dateMode === 'dispatch';
 
   const formatMoney = (amount) => {
     return `S/ ${parseFloat(amount || 0).toFixed(2)}`;
+  };
+
+  const renderPayment = (order) => {
+    const method = getEffectivePaymentMethod(order);
+    const methodLabel = method === 'PENDIENTE' && order.order_status === 'ENTREGADO'
+      ? null
+      : (PAYMENT_METHOD_LABELS[method] || method);
+
+    let badge = null;
+    if (order.credit_status) {
+      // Pedido con crédito: está pagado cuando el cliente ya cubrió ese cargo
+      badge = order.credit_status === 'PAGADO'
+        ? { text: 'Pagado', modifier: 'paid' }
+        : {
+            text: `Debe ${formatMoney(order.credit_pending)}`,
+            modifier: order.credit_status === 'PARCIAL' ? 'partial' : 'pending'
+          };
+    } else if (order.order_status === 'ENTREGADO') {
+      badge = { text: 'Pagado', modifier: 'paid' };
+    }
+
+    if (!badge) return methodLabel || '-';
+
+    return (
+      <div className="orders-table__payment">
+        {methodLabel && <span>{methodLabel}</span>}
+        <span className={`orders-table__pay-badge orders-table__pay-badge--${badge.modifier}`}>
+          {badge.text}
+        </span>
+      </div>
+    );
+  };
+
+  // Cuándo hay que entregar: hora programada o "lo antes posible"
+  const renderWhen = (order) => {
+    const scheduled = describeScheduledAt(order.scheduled_at, nowMs);
+    if (!scheduled) {
+      return (
+        <span className="orders-table__when orders-table__when--asap">⚡ Lo antes posible</span>
+      );
+    }
+    const late = isScheduledOrderLate(order, nowMs);
+    return (
+      <span
+        className={`orders-table__when orders-table__when--scheduled${late ? ' orders-table__when--late' : ''}`}
+        title="Pedido programado por el cliente"
+      >
+        📅 {scheduled.relative || scheduled.dayShort} · {scheduled.timeLabel}
+        {late && <span className="orders-table__late-chip">Atrasado</span>}
+      </span>
+    );
+  };
+
+  // Fecha y hora de creación del pedido (en "Todos", con la entrega programada debajo)
+  const renderCreatedCell = (order) => {
+    const createdAt = order.created_at || order.order_datetime;
+    const scheduled = isDispatch ? null : describeScheduledAt(order.scheduled_at, nowMs);
+    return (
+      <td className="orders-table__date">
+        <span className="orders-table__created" title="Fecha y hora de creación del pedido">
+          <span>{createdAt ? `${formatDate(createdAt)},` : '-'}</span>
+          {createdAt && <span>{formatTime12(createdAt)}</span>}
+        </span>
+        {scheduled && (
+          <span className="orders-table__scheduled-badge" title="Pedido programado por el cliente">
+            📅 Entrega: {scheduled.relative || scheduled.dayShort} · {scheduled.timeLabel}
+          </span>
+        )}
+      </td>
+    );
   };
 
   const handleAction = async (action, order) => {
@@ -149,7 +219,7 @@ export const OrdersTable = ({
   }
 
   if (!orders.length) {
-    return <div className="orders-table__empty">No hay pedidos para mostrar</div>;
+    return <div className="orders-table__empty">{emptyMessage}</div>;
   }
 
   return (
@@ -158,11 +228,14 @@ export const OrdersTable = ({
         <thead>
           <tr>
             <th>N Pedido</th>
+            {/* En la agenda, "Entrega" va junto al número: es lo primero que se mira */}
+            {isDispatch && <th>Entrega</th>}
             <th>Cliente</th>
+            <th className="orders-table__th-origin">Origen del Pedido</th>
             <th>Estado</th>
             <th>Total</th>
             <th>Pago</th>
-            <th>Fecha</th>
+            <th title="Fecha y hora de creación del pedido">Fecha</th>
             <th>Repartidor</th>
             <th>Acciones</th>
           </tr>
@@ -174,21 +247,24 @@ export const OrdersTable = ({
               <tr key={order.id} className={order.is_credit ? 'orders-table__row--credit' : ''}>
                 <td className="orders-table__number">
                   {order.order_number}
-                  {order.is_credit && <span className="orders-table__credit-badge">Credito</span>}
+                  {order.is_credit && <span className="orders-table__credit-badge">Crédito</span>}
                 </td>
+                {isDispatch && (
+                  <td className="orders-table__date orders-table__date--dispatch">{renderWhen(order)}</td>
+                )}
                 <td>
-                  <div className="orders-table__customer">
-                    <span className="orders-table__customer-name">{order.customer_name}</span>
-                    {order.customer_phone && (
+                  <CustomerIdentity
+                    className="orders-table__customer"
+                    address={order.customer_address}
+                    district={order.customer_district}
+                    name={<span className="orders-table__customer-name">{order.customer_name}</span>}
+                    details={[order.customer_phone && (
                       <span className="orders-table__customer-phone">{order.customer_phone}</span>
-                    )}
-                    {order.customer_address && (
-                      <span className="orders-table__customer-address">{order.customer_address}</span>
-                    )}
-                    {order.customer_district && (
-                      <span className="orders-table__customer-district">{order.customer_district}</span>
-                    )}
-                  </div>
+                    )]}
+                  />
+                </td>
+                <td className="orders-table__origin">
+                  <OrderOriginBadge origin={order.order_origin} createdByName={order.created_by_name} />
                 </td>
                 <td>
                   <span className={`orders-table__status ${statusConfig.class}`}>
@@ -196,8 +272,8 @@ export const OrdersTable = ({
                   </span>
                 </td>
                 <td className="orders-table__total">{formatMoney(order.total)}</td>
-                <td>{PAYMENT_METHODS[order.payment_method] || order.payment_method}</td>
-                <td className="orders-table__date">{formatDate(order.order_datetime)}</td>
+                <td>{renderPayment(order)}</td>
+                {renderCreatedCell(order)}
                 <td>{order.deliverer_name || '-'}</td>
                 <td>{renderActions(order)}</td>
               </tr>

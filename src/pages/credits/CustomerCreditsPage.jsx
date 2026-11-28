@@ -8,6 +8,9 @@ import { CreditsHistoryModal } from '../../components/credits/CreditsHistoryModa
 import { CreditsPaymentModal } from '../../components/credits/CreditsPaymentModal';
 import { CreditsAdjustmentModal } from '../../components/credits/CreditsAdjustmentModal';
 import { CreditsLimitModal } from '../../components/credits/CreditsLimitModal';
+import { LineTabs } from '../../components/ui';
+import { CollectionsReturnsReport } from '../../components/credits/CollectionsReturnsReport';
+import { useSocket } from '../../features/socket/SocketContext';
 import '../../styles/components/customerCredits.css';
 
 export const CustomerCreditsPage = () => {
@@ -22,6 +25,8 @@ export const CustomerCreditsPage = () => {
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAdjustmentModal, setShowAdjustmentModal] = useState(false);
   const [showLimitModal, setShowLimitModal] = useState(false);
+  const [tab, setTab] = useState('credits');
+  const { socket } = useSocket();
 
   const {
     loading,
@@ -64,6 +69,14 @@ export const CustomerCreditsPage = () => {
       console.error('Error al cargar datos:', err);
     }
   };
+
+  // Un repartidor registró un cobro: la deuda de los clientes cambió
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onRegistered = () => { if (initialLoadDone.current) loadData(); };
+    socket.on('customer_collection_registered', onRegistered);
+    return () => socket.off('customer_collection_registered', onRegistered);
+  }, [socket]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handlePageChange = (page) => {
     loadData(page);
@@ -145,7 +158,18 @@ export const CustomerCreditsPage = () => {
           </div>
         </div>
 
-        {error && (
+        <LineTabs
+          value={tab}
+          onChange={setTab}
+          tabs={[
+            { value: 'credits', label: 'Créditos de clientes' },
+            { value: 'collections', label: 'Cobros y devoluciones' }
+          ]}
+        />
+
+        {tab === 'collections' && <CollectionsReturnsReport />}
+
+        {tab === 'credits' && error && (
           <div style={{
             background: '#fef2f2',
             border: '1px solid #ef4444',
@@ -158,6 +182,8 @@ export const CustomerCreditsPage = () => {
           </div>
         )}
 
+        {tab === 'credits' && (
+        <>
         <CreditsSummaryCards summary={summary} loading={loading} />
 
         <div className="credits-filters">
@@ -195,6 +221,8 @@ export const CustomerCreditsPage = () => {
           onRegisterPayment={handleRegisterPayment}
           onEditLimit={handleEditLimit}
         />
+        </>
+        )}
 
         {showHistoryModal && selectedCustomer && (
           <CreditsHistoryModal

@@ -118,6 +118,230 @@
   color: #10b981;
 }
 
+/* ─── Agenda de despacho: pestañas ─────────────────────────────── */
+.orders-page__tabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 18px;
+  padding: 5px;
+  border-radius: 12px;
+  background: #eef1f7;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.orders-page__tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.orders-page__tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 0 auto;
+  justify-content: center;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #4b5563;
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.orders-page__tab:not(.orders-page__tab--active):hover {
+  color: #1f2937;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.orders-page__tab-label--short {
+  display: none;
+}
+
+.orders-page__tab--active {
+  background: #fff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
+}
+
+.orders-page__tab-icon {
+  font-size: 1rem;
+  line-height: 1;
+}
+
+.orders-page__tab-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: #dbe3f0;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.orders-page__tab--active .orders-page__tab-count {
+  background: #1d4ed8;
+  color: #fff;
+}
+
+/* Resumen "Para despachar hoy" */
+.orders-page__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.orders-page__stat {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+  column-gap: 10px;
+  align-items: center;
+  padding: 12px 14px;
+  border: none;
+  border-left: 4px solid transparent;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  font: inherit;
+  text-align: left;
+}
+
+.orders-page__stat-icon {
+  grid-row: 1 / span 2;
+  font-size: 1.35rem;
+}
+
+.orders-page__stat-value {
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.1;
+}
+
+.orders-page__stat-label {
+  color: #6b7280;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.orders-page__stat--late { border-left-color: #dc2626; }
+.orders-page__stat--late .orders-page__stat-value { color: #dc2626; }
+.orders-page__stat--scheduled { border-left-color: #2563eb; }
+.orders-page__stat--scheduled .orders-page__stat-value { color: #2563eb; }
+.orders-page__stat--asap { border-left-color: #d97706; }
+.orders-page__stat--asap .orders-page__stat-value { color: #d97706; }
+.orders-page__stat--upcoming { border-left-color: #7c3aed; }
+.orders-page__stat--upcoming .orders-page__stat-value { color: #7c3aed; }
+
+.orders-page__stat--link {
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+
+.orders-page__stat--link:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+/* Grupos (atrasados / hoy / lo antes posible / por fecha) */
+.orders-page__groups {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.orders-page__group-header {
+  margin-bottom: 8px;
+}
+
+.orders-page__group-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  color: #1f2937;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.orders-page__group-count {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  color: #374151;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.orders-page__group-hint {
+  margin: 3px 0 0;
+  color: #6b7280;
+  font-size: 0.8125rem;
+}
+
+.orders-page__group--late .orders-page__group-title { color: #b91c1c; }
+.orders-page__group--late .orders-page__group-count { background: #fee2e2; color: #b91c1c; }
+.orders-page__group--late .orders-table { box-shadow: 0 0 0 1px #fecaca, 0 1px 3px rgba(0, 0, 0, 0.1); }
+.orders-page__group--scheduled-today .orders-page__group-count { background: #dbeafe; color: #1d4ed8; }
+.orders-page__group--asap .orders-page__group-count { background: #fef3c7; color: #b45309; }
+
+.orders-page__groups-loading,
+.orders-page__groups-empty {
+  padding: 40px 20px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  color: #6b7280;
+  text-align: center;
+}
+
+.orders-page__groups-empty-icon {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 2rem;
+}
+
+.orders-page__groups-empty p {
+  margin: 0;
+  font-size: 0.9375rem;
+}
+
+.orders-page__groups-more {
+  margin: 0;
+  color: #6b7280;
+  font-size: 0.8125rem;
+  text-align: center;
+}
+
+@media (max-width: 1024px) {
+  .orders-page__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+/* Móvil: etiquetas cortas para que las 3 pestañas entren sin desplazar */
+@media (max-width: 600px) {
+  .orders-page__tab {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+  }
+
+  .orders-page__tab-label {
+    display: none;
+  }
+
+  .orders-page__tab-label--short {
+    display: inline;
+  }
+}
+
 /* Filters */
 .orders-page__filters {
   display: flex;
@@ -241,6 +465,23 @@
 
   .orders-page__summary-label {
     font-size: 0.65rem;
+  }
+
+  .orders-page__tab {
+    padding: 9px 12px;
+    font-size: 0.8125rem;
+  }
+
+  .orders-page__stats {
+    gap: 8px;
+  }
+
+  .orders-page__stat {
+    padding: 10px;
+  }
+
+  .orders-page__stat-value {
+    font-size: 1.25rem;
   }
 
   .orders-page__filter-select,
