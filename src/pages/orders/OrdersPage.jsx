@@ -7,8 +7,18 @@ import { OrdersTable, isScheduledOrderLate } from '../../components/orders/Order
 import { OrdersCalendar } from '../../components/orders/OrdersCalendar';
 import { useAuth } from '../../features/auth';
 import orderService from '../../services/orderService';
-import { describeScheduledAt, formatDateLong, relativeDayLabel } from '../../utils/businessHours';
+import {
+  addDays,
+  describeScheduledAt,
+  formatDateLong,
+  formatScheduledAt,
+  getLimaParts,
+  relativeDayLabel
+} from '../../utils/businessHours';
+import { useCustomerService } from '../../hooks/useCustomerService';
 import { OrderFormV2 } from '../../components/orders/OrderFormV2';
+import { OrderModeCards, BusinessHoursBanner, ORDER_MODES, STAFF_MAX_DAYS_AHEAD } from '../../components/orders/OrderScheduling';
+import { ScheduledOrdersPreview, summarizeItems } from '../../components/orders/ScheduledOrdersPreview';
 import { OrderDetail } from '../../components/orders/OrderDetail';
 import { AssignDelivererModal } from '../../components/orders/AssignDelivererModal';
 import { WarehouseSelectionModal } from '../../components/orders/WarehouseSelectionModal';
@@ -44,17 +54,23 @@ const DISPATCH_LIMIT = 200;
 
 const capitalize = (text) => (text ? text.charAt(0).toUpperCase() + text.slice(1) : text);
 
+// Tarjetas visibles en la sección "Pedidos Programados" antes de "Ver todos"
+const SCHEDULED_PREVIEW_LIMIT = 3;
+const OPEN_STATUSES = ['PENDIENTE', 'CONFIRMADO', 'ASIGNADO', 'EN_CAMINO'];
+
 /**
  * Pestaña "Para despachar hoy": atrasados, programados para hoy y lo antes posible.
+ * Con la sección "Pedidos Programados" visible (GERENTE/BASE), los programados
+ * a tiempo se muestran allí y no se repiten en la tabla.
  */
-const groupTodayOrders = (orders, nowMs) => {
+const groupTodayOrders = (orders, nowMs, { skipScheduledOnTime = false } = {}) => {
   const late = [];
   const scheduledToday = [];
   const asap = [];
   orders.forEach((order) => {
     if (!order.scheduled_at) asap.push(order);
     else if (isScheduledOrderLate(order, nowMs)) late.push(order);
-    else scheduledToday.push(order);
+    else if (!skipScheduledOnTime) scheduledToday.push(order);
   });
   return [
     {
@@ -108,6 +124,23 @@ const groupScheduledByDate = (orders, nowMs) => {
   return groups;
 };
 
+/**
+ * Búsqueda local de la sección "Pedidos Programados" (mismos campos que la tabla).
+ */
+const matchesSearch = (order, search) => {
+  const term = String(search || '').trim().toLowerCase();
+  if (!term) return true;
+  return [
+    order.order_number,
+    order.customer_name,
+    order.customer_phone,
+    order.delivery_address,
+    order.customer_district,
+    order.deliverer_name,
+    summarizeItems(order.items)
+  ].some((value) => String(value || '').toLowerCase().includes(term));
+};
+
 export const OrdersPage = () => {
   const { id: orderId } = useParams();
   const navigate = useNavigate();
@@ -151,6 +184,14 @@ export const OrdersPage = () => {
   const canUseCalendar = CALENDAR_ROLES.includes(getUserRole());
   const tabs = [TAB_TODAY, canUseCalendar ? TAB_CALENDAR : TAB_SCHEDULED, TAB_ALL];
   const upcomingTabKey = canUseCalendar ? 'calendar' : 'scheduled';
+
+  // Horario de atención (banner) y tipo de pedido elegido al crear
+  const { settings: serviceSettings, getNow } = useCustomerService();
+  const [createMode, setCreateMode] = useState(ORDER_MODES.IMMEDIATE);
+
+  // Sección "Pedidos Programados" (GERENTE/BASE): programados abiertos y a tiempo
+  const [scheduledPreview, setScheduledPreview] = useState({ loading: false, orders: [] });
+  const previewRequestRef = useRef(0);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [orderToAssign, setOrderToAssign] = useState(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
@@ -188,10 +229,34 @@ export const OrdersPage = () => {
     }
   };
 
+  // Programados desde hoy hasta el máximo que se puede programar (hora de Lima)
+  const loadScheduledPreview = async () => {
+    if (!canUseCalendar) return;
+    const requestId = ++previewRequestRef.current;
+    setScheduledPreview((prev) => ({ ...prev, loading: true }));
+    try {
+      const today = getLimaParts(getNow()).dateStr;
+      const result = await orderService.getCalendar(today, addDays(today, STAFF_MAX_DAYS_AHEAD + 1));
+      if (requestId !== previewRequestRef.current) return;
+      setScheduledPreview({ loading: false, orders: result?.data || [] });
+    } catch (error) {
+      console.error('Error cargando pedidos programados:', error);
+      if (requestId === previewRequestRef.current) {
+        setScheduledPreview((prev) => ({ ...prev, loading: false }));
+      }
+    }
+  };
+
   const refreshCounts = () => {
     fetchStatusCounts();
     loadDispatchCounts();
+    loadScheduledPreview();
     setCalendarRefresh((n) => n + 1);
+  };
+
+  const handleStartCreate = (mode) => {
+    setCreateMode(mode);
+    setView('create');
   };
 
   useEffect(() => {
@@ -241,11 +306,14 @@ export const OrdersPage = () => {
 
   const handleCreateOrder = async (orderData) => {
     try {
-      await createOrder(orderData);
+      const created = await createOrder(orderData);
       setView('list');
       loadOrders();
       refreshCounts();
-      alert('Pedido creado exitosamente');
+      const scheduledAt = created?.data?.scheduled_at || created?.scheduled_at;
+      alert(orderData.scheduled_at
+        ? `Pedido programado para el ${scheduledAt ? formatScheduledAt(scheduledAt) : 'horario elegido'}`
+        : 'Pedido creado exitosamente');
     } catch (error) {
       alert('Error al crear pedido: ' + error.message);
     }
@@ -498,6 +566,26 @@ export const OrdersPage = () => {
     );
   };
 
+  // Sección "Pedidos Programados": abiertos y a tiempo (los atrasados van en la tabla)
+  const renderScheduledPreview = (nowMs) => {
+    if (!canUseCalendar || filters.tab !== 'today') return null;
+    const upcoming = scheduledPreview.orders.filter((order) =>
+      OPEN_STATUSES.includes(order.order_status) &&
+      !isScheduledOrderLate(order, nowMs) &&
+      matchesSearch(order, debouncedSearch)
+    );
+    return (
+      <ScheduledOrdersPreview
+        orders={upcoming}
+        loading={scheduledPreview.loading}
+        nowMs={nowMs}
+        limit={SCHEDULED_PREVIEW_LIMIT}
+        onView={handleViewOrder}
+        onSeeAll={() => handleTabChange(upcomingTabKey)}
+      />
+    );
+  };
+
   const renderDispatchGroups = () => {
     if (loading) {
       return <div className="orders-page__groups-loading">Cargando pedidos...</div>;
@@ -505,7 +593,7 @@ export const OrdersPage = () => {
 
     const nowMs = Date.now();
     const groups = filters.tab === 'today'
-      ? groupTodayOrders(orders, nowMs)
+      ? groupTodayOrders(orders, nowMs, { skipScheduledOnTime: canUseCalendar })
       : groupScheduledByDate(orders, nowMs);
 
     if (groups.length === 0) {
@@ -560,14 +648,6 @@ export const OrdersPage = () => {
     <div className="orders-page">
       <div className="orders-page__header">
         <h1 className="orders-page__title">Pedidos</h1>
-        {view === 'list' && (
-          <button
-            className="orders-page__btn-new"
-            onClick={() => setView('create')}
-          >
-            + Nuevo Pedido
-          </button>
-        )}
         {view !== 'list' && (
           <button
             className="orders-page__btn-back"
@@ -580,6 +660,16 @@ export const OrdersPage = () => {
 
       {view === 'list' && (
         <>
+          {/* Nuevo pedido: inmediato (dentro del horario) o programado (fecha y hora) */}
+          <div className="orders-page__create">
+            <OrderModeCards
+              selected={ORDER_MODES.IMMEDIATE}
+              onSelect={handleStartCreate}
+              ariaLabel="Registrar un nuevo pedido"
+            />
+            <BusinessHoursBanner settings={serviceSettings} />
+          </div>
+
           {renderTabs()}
 
           {filters.tab === 'all' && renderSummary()}
@@ -638,7 +728,10 @@ export const OrdersPage = () => {
                 onPageChange={handlePageChange}
               />
             ) : (
-              renderDispatchGroups()
+              <div className="orders-page__dispatch">
+                {renderScheduledPreview(Date.now())}
+                {renderDispatchGroups()}
+              </div>
             )}
             </>
           )}
@@ -647,6 +740,7 @@ export const OrdersPage = () => {
 
       {view === 'create' && (
         <OrderFormV2
+          initialMode={createMode}
           onSubmit={handleCreateOrder}
           onCancel={() => setView('list')}
           loading={loading}

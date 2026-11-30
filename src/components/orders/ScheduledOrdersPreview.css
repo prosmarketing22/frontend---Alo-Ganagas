@@ -1,0 +1,274 @@
+/* ============================================================
+   PEDIDOS - Sección "Pedidos Programados" (Gerencia/Base, 8.png)
+   ============================================================ */
+
+.sched-preview {
+  padding: 14px 14px 12px;
+  border: 1px solid var(--ui-border-soft, #e6ecf5);
+  border-radius: 14px;
+  background: var(--ui-surface, #fff);
+  box-shadow: var(--ui-card-shadow, 0 1px 3px rgba(15, 42, 102, 0.08));
+}
+
+.sched-preview__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.sched-preview__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: #1d4fd8;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.sched-preview__title svg {
+  width: 22px;
+  height: 22px;
+}
+
+.sched-preview__see-all {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  border: none;
+  background: none;
+  color: #1d4fd8;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.sched-preview__see-all svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sched-preview__see-all:hover {
+  text-decoration: underline;
+}
+
+.sched-preview__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+  gap: 10px;
+}
+
+.sched-preview__empty {
+  margin: 0;
+  padding: 14px 8px;
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.875rem;
+  text-align: center;
+}
+
+.sched-preview__more {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 8px;
+  border: 1px dashed #c3d2f3;
+  border-radius: 10px;
+  background: #f7f9ff;
+  color: #1d4fd8;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ─── Tarjeta de un pedido programado ─────────────────────────── */
+.sched-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 11px 8px 11px 12px;
+  border: 1px solid #e3e9f5;
+  border-radius: 12px;
+  background: #fbfcff;
+  color: var(--ui-text, #1d2f4f);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.sched-card:hover {
+  border-color: #9db8f2;
+  background: #fff;
+  box-shadow: 0 4px 12px rgba(29, 79, 216, 0.08);
+}
+
+.sched-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(21, 101, 230, 0.14));
+}
+
+.sched-card__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.sched-card__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 2px;
+}
+
+.sched-card__chip {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  padding: 2px 9px;
+  border-radius: 7px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sched-card__chip--scheduled { background: #dde8fd; color: #1d4fd8; }
+.sched-card__chip--pending { background: #fff3dc; color: #a16207; }
+.sched-card__chip--assigned { background: #efe9fe; color: #6d28d9; }
+.sched-card__chip--transit { background: #fde7f3; color: #be185d; }
+
+.sched-card__row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  margin: 0;
+  color: #44506b;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.sched-card__row svg {
+  flex-shrink: 0;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  color: #12205a;
+}
+
+.sched-card__row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.sched-card__row--name {
+  color: #12205a;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.sched-card__row--name svg {
+  width: 15px;
+  height: 15px;
+}
+
+.sched-card__address {
+  align-self: flex-start;
+  max-width: 100%;
+}
+
+.sched-card__row--products span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.sched-card__row--products {
+  color: #5b6482;
+  font-size: 0.78rem;
+}
+
+.sched-card__row--products svg {
+  color: #6a7591;
+}
+
+/* Fecha y hora (columna derecha, separada por una línea) */
+.sched-card__when {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-left: 12px;
+  border-left: 1px solid #e1e7f2;
+  color: #12205a;
+}
+
+.sched-card__when-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+.sched-card__when-row svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+  margin-top: 1px;
+  color: #1d4fd8;
+}
+
+.sched-card__when-day {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.sched-card__when-day strong {
+  font-weight: 800;
+}
+
+.sched-card__when-time {
+  font-size: 0.8125rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sched-card__chevron {
+  display: inline-flex;
+  color: #1d4fd8;
+}
+
+.sched-card__chevron svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (max-width: 480px) {
+  .sched-preview {
+    padding: 12px 10px 10px;
+  }
+
+  .sched-preview__list {
+    grid-template-columns: 1fr;
+  }
+
+  .sched-card {
+    gap: 8px;
+    padding: 10px 4px 10px 10px;
+  }
+
+  .sched-card__when {
+    padding-left: 9px;
+  }
+}

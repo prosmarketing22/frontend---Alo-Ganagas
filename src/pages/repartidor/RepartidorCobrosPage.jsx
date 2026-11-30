@@ -12,7 +12,7 @@ import { CollectionModal } from '../../components/repartidor/collection/Collecti
 import {
   formatDayLabel, formatTimeLima, fullAddress, initials, limaDateKey, methodLabel, money, unitLabel
 } from '../../components/repartidor/collection/collectionUtils';
-import './RepartidorCobrosPage.css';
+import '../../styles/components/collection.css';
 
 const FILTERS = [
   { key: 'ALL', label: 'Todos' },
@@ -32,29 +32,44 @@ const applyFilter = (list, filter, userId) => {
   }
 };
 
-const OperationCard = ({ op }) => (
-  <article className="cb-op">
-    <header className="cb-op__head">
-      <span className="cb-avatar cb-avatar--sm" aria-hidden="true">{initials(op.customer_name)}</span>
-      <div className="cb-op__who">
-        <strong>{fullAddress(op.customer_address, op.customer_district) || 'Sin dirección'}</strong>
-        <span>{op.customer_name}</span>
+// Una tarjeta por operación CD- o por registro de otro flujo (cobro de crédito anterior, cobro o
+// devolución en la entrega de un pedido). En estos últimos solo se muestra el saldo que se guardó.
+const OperationCard = ({ op }) => {
+  const isLegacy = op.source === 'LEGACY';
+  const after = [];
+  if (op.debt_after !== null && op.debt_after !== undefined) after.push(<>Queda debiendo <b>{money(op.debt_after)}</b></>);
+  if (op.balloons_after !== null && op.balloons_after !== undefined) after.push(unitLabel(op.balloons_after, 'balón', 'balones'));
+  if (op.bidons_after !== null && op.bidons_after !== undefined) after.push(unitLabel(op.bidons_after, 'bidón', 'bidones'));
+
+  return (
+    <article className={`cb-op ${isLegacy ? 'cb-op--legacy' : ''}`}>
+      <header className="cb-op__head">
+        <span className="cb-avatar cb-avatar--sm" aria-hidden="true">{initials(op.customer_name)}</span>
+        <div className="cb-op__who">
+          <strong>{fullAddress(op.customer_address, op.customer_district) || 'Sin dirección'}</strong>
+          <span>{op.customer_name}</span>
+        </div>
+        <div className="cb-op__meta">
+          <span className="cb-op__time"><CbIcon name="clock" size={13} />{formatTimeLima(op.date_time_registration)}</span>
+          {(op.operation_number || op.order_number) && (
+            <span className={`cb-op__number ${isLegacy ? 'cb-op__number--legacy' : ''}`}>{op.operation_number || op.order_number}</span>
+          )}
+        </div>
+      </header>
+      <div className="cb-op__chips">
+        {isLegacy && op.origin_label && <span className="cb-chip cb-chip--origin">{op.origin_label}</span>}
+        {op.amount > 0 && <span className="cb-chip cb-chip--money"><CbIcon name="wallet" size={14} />{money(op.amount)} · {methodLabel(op.payment_method)}</span>}
+        {op.balloons_returned > 0 && <span className="cb-chip cb-chip--balloon"><CbIcon name="balloon" size={14} />{unitLabel(op.balloons_returned, 'balón', 'balones')}</span>}
+        {op.bidons_returned > 0 && <span className="cb-chip cb-chip--bidon"><CbIcon name="bidon" size={14} />{unitLabel(op.bidons_returned, 'bidón', 'bidones')}</span>}
       </div>
-      <div className="cb-op__meta">
-        <span className="cb-op__time"><CbIcon name="clock" size={13} />{formatTimeLima(op.date_time_registration)}</span>
-        <span className="cb-op__number">{op.operation_number}</span>
-      </div>
-    </header>
-    <div className="cb-op__chips">
-      {op.amount > 0 && <span className="cb-chip cb-chip--money"><CbIcon name="wallet" size={14} />{money(op.amount)} · {methodLabel(op.payment_method)}</span>}
-      {op.balloons_returned > 0 && <span className="cb-chip cb-chip--balloon"><CbIcon name="balloon" size={14} />{unitLabel(op.balloons_returned, 'balón', 'balones')}</span>}
-      {op.bidons_returned > 0 && <span className="cb-chip cb-chip--bidon"><CbIcon name="bidon" size={14} />{unitLabel(op.bidons_returned, 'bidón', 'bidones')}</span>}
-    </div>
-    <p className="cb-op__after">
-      Queda debiendo <b>{money(op.debt_after)}</b> · {unitLabel(op.balloons_after, 'balón', 'balones')} · {unitLabel(op.bidons_after, 'bidón', 'bidones')}
-    </p>
-  </article>
-);
+      {after.length > 0 && (
+        <p className="cb-op__after">
+          {after.map((part, i) => <span key={i}>{i > 0 && ' · '}{part}</span>)}
+        </p>
+      )}
+    </article>
+  );
+};
 
 export const RepartidorCobrosPage = () => {
   const { user } = useAuth();
@@ -259,7 +274,7 @@ export const RepartidorCobrosPage = () => {
                     <span>{money(dayMoney)} · {unitLabel(dayBalloons, 'balón', 'balones')} · {unitLabel(dayBidons, 'bidón', 'bidones')}</span>
                   </header>
                   <div className="cb-list">
-                    {ops.map((op) => <OperationCard key={op.id} op={op} />)}
+                    {ops.map((op) => <OperationCard key={`${op.source || 'OPERATION'}-${op.id}`} op={op} />)}
                   </div>
                 </section>
               );

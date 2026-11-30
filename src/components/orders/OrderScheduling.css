@@ -1,0 +1,400 @@
+/* ============================================================
+   PEDIDOS - Tipo de pedido (Inmediato / Programado), horario de
+   atención y selector de fecha/hora para Gerencia/Base (8.png)
+   ============================================================ */
+
+/* ─── Tarjetas "Pedido Inmediato" / "Programar Pedido" ─────────── */
+.order-mode-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.order-mode-card {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: start;
+  gap: 10px;
+  padding: 14px 14px 13px;
+  border: 1.5px solid var(--ui-border, #d7e0ec);
+  border-radius: 14px;
+  background: var(--ui-surface, #fff);
+  box-shadow: var(--ui-card-shadow, 0 1px 3px rgba(15, 42, 102, 0.08));
+  color: var(--ui-text, #1d2f4f);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.order-mode-card:not(:disabled):hover {
+  border-color: #9db8f2;
+  transform: translateY(-1px);
+}
+
+.order-mode-card:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(21, 101, 230, 0.14));
+}
+
+.order-mode-card:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.order-mode-card--selected {
+  border-color: #3466e4;
+  background: #eef4ff;
+  box-shadow: 0 4px 14px rgba(52, 102, 228, 0.14);
+}
+
+.order-mode-card__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+}
+
+.order-mode-card__icon svg {
+  width: 21px;
+  height: 21px;
+}
+
+.order-mode-card--immediate .order-mode-card__icon {
+  background: linear-gradient(150deg, #3d78ff 0%, #1d4fe0 100%);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(37, 87, 230, 0.3);
+}
+
+.order-mode-card--scheduled .order-mode-card__icon {
+  background: #f0ebff;
+  color: #6a46e0;
+}
+
+.order-mode-card__text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  padding-right: 18px;
+}
+
+.order-mode-card__title {
+  color: #12205a;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.order-mode-card__description {
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.order-mode-card__check {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #3466e4;
+  color: #fff;
+}
+
+.order-mode-card__check svg {
+  width: 12px;
+  height: 12px;
+}
+
+/* ─── Banner del horario de atención ──────────────────────────── */
+.business-hours-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: #e8f0fd;
+  color: #15295e;
+}
+
+.business-hours-banner svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+
+.business-hours-banner p {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.35;
+}
+
+.business-hours-banner strong {
+  font-weight: 800;
+}
+
+/* ─── Selector de fecha y hora (Programar Pedido) ─────────────── */
+.staff-schedule {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.staff-schedule__row {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.staff-schedule__label {
+  color: #12205a;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.staff-schedule__dates {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 2px 6px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: thin;
+}
+
+.staff-schedule__date {
+  flex: 0 0 auto;
+  width: 64px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  padding: 7px 4px 8px;
+  border: 1.5px solid #dfe5f3;
+  border-radius: 12px;
+  background: #fff;
+  color: #1c2550;
+  font: inherit;
+  cursor: pointer;
+  scroll-snap-align: start;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.staff-schedule__date:not(:disabled):hover {
+  border-color: #3466e4;
+}
+
+.staff-schedule__date:disabled {
+  background: #f5f7fb;
+  color: #a0a8bd;
+  cursor: not-allowed;
+}
+
+.staff-schedule__date-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: inherit;
+  opacity: 0.75;
+}
+
+.staff-schedule__date-number {
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.staff-schedule__date-month {
+  font-size: 0.66rem;
+  font-weight: 600;
+  opacity: 0.75;
+}
+
+.staff-schedule__date--selected,
+.staff-schedule__date--selected:not(:disabled):hover {
+  border-color: transparent;
+  background: linear-gradient(160deg, #3a6dff 0%, #1d4fe8 100%);
+  color: #fff;
+  box-shadow: 0 6px 14px rgba(47, 95, 252, 0.3);
+}
+
+.staff-schedule__date--static {
+  cursor: default;
+}
+
+/* "Otra fecha": el input de fecha nativo cubre todo el botón */
+.staff-schedule__other {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 78px;
+  padding: 7px 4px 8px;
+  border: 1.5px dashed #b9c6e6;
+  border-radius: 12px;
+  background: #f7f9ff;
+  color: #3466e4;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+}
+
+.staff-schedule__other svg {
+  width: 20px;
+  height: 20px;
+}
+
+.staff-schedule__other input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.staff-schedule__other:focus-within {
+  box-shadow: var(--ui-focus-ring, 0 0 0 3px rgba(21, 101, 230, 0.14));
+}
+
+.staff-schedule__times {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 8px;
+  max-height: 210px;
+  overflow-y: auto;
+  padding: 2px;
+  border-radius: 12px;
+}
+
+.staff-schedule__times--error {
+  box-shadow: 0 0 0 2px #fecaca;
+}
+
+.staff-schedule__time {
+  padding: 8px 6px;
+  border: 1.5px solid #dfe5f3;
+  border-radius: 10px;
+  background: #fff;
+  color: #1c2550;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.staff-schedule__time:hover {
+  border-color: #3466e4;
+}
+
+.staff-schedule__time--selected,
+.staff-schedule__time--selected:hover {
+  border-color: #3466e4;
+  background: #3466e4;
+  color: #fff;
+}
+
+.staff-schedule__summary,
+.staff-schedule__hint,
+.staff-schedule__error,
+.staff-schedule__empty {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.staff-schedule__summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: #eef4ff;
+  color: #1d3c9b;
+}
+
+.staff-schedule__summary svg {
+  flex-shrink: 0;
+  width: 17px;
+  height: 17px;
+}
+
+.staff-schedule__hint {
+  color: var(--ui-text-muted, #5a6a86);
+}
+
+.staff-schedule__error {
+  color: #b91c1c;
+  font-weight: 600;
+}
+
+.staff-schedule__empty {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+}
+
+@media (max-width: 480px) {
+  .order-mode-cards {
+    gap: 10px;
+  }
+
+  .order-mode-card {
+    gap: 7px;
+    padding: 11px 9px 10px;
+    border-radius: 12px;
+  }
+
+  .order-mode-card__icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+  }
+
+  .order-mode-card__icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  .order-mode-card__text {
+    padding-right: 4px;
+  }
+
+  .order-mode-card__title {
+    padding-right: 14px;
+    font-size: 0.8rem;
+  }
+
+  .order-mode-card__description {
+    font-size: 0.68rem;
+  }
+
+  .order-mode-card__check {
+    top: 6px;
+    right: 6px;
+    width: 17px;
+    height: 17px;
+  }
+
+  .order-mode-card__check svg {
+    width: 10px;
+    height: 10px;
+  }
+
+  .business-hours-banner p {
+    font-size: 0.75rem;
+  }
+}

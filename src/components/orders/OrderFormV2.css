@@ -1081,3 +1081,54 @@
 .order-v2__customer-list::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
+
+/* ─── ¿CUÁNDO SE ENTREGA? (Inmediato / Programado) ──────────────────────── */
+
+.order-v2__when {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  background: #f8fafe;
+}
+
+.order-v2__when--scheduled {
+  border-color: #bcd0f7;
+  background: #f5f8ff;
+}
+
+.order-v2__when-title {
+  color: #12205a;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.order-v2__when-warning {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff7ed;
+  color: #9a3412;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.order-v2__summary-row--when span:last-child {
+  color: #b45309;
+  font-weight: 700;
+  text-align: right;
+}
+
+.order-v2__summary-row--scheduled span:last-child {
+  color: #1d4ed8;
+}
+
+.order-v2__btn-submit--scheduled {
+  background: linear-gradient(135deg, #3a6dff 0%, #1d4fe8 100%);
+}
+
+.order-v2__btn-submit--scheduled:hover:not(:disabled) {
+  box-shadow: 0 6px 20px rgba(47, 95, 252, 0.35);
+}

@@ -1,5 +1,5 @@
-import { formatScheduledAt } from '../../utils/businessHours';
 import { CustomerAddress } from '../common/CustomerIdentity';
+import { DeliverySchedule, DeliveryOrigin } from './DeliveryOrderMeta';
 import { PaymentBehaviorBadge } from '../customers/PaymentBehaviorBadge';
 import { ProductThumb } from '../customers/PurchaseHabits';
 
@@ -57,15 +57,6 @@ const BellIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
     <path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/>
     <path d="M13.73 21a2 2 0 01-3.46 0"/>
-  </svg>
-);
-
-const CalendarIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
-    <line x1="16" y1="2" x2="16" y2="6"/>
-    <line x1="8" y1="2" x2="8" y2="6"/>
-    <line x1="3" y1="10" x2="21" y2="10"/>
   </svg>
 );
 
@@ -181,12 +172,8 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
             <span className="dc-banner__tag">Solo entregar</span>
           </div>
         )}
-        {delivery.scheduled_at && (
-          <div className="dc-banner dc-banner--scheduled">
-            <CalendarIcon />
-            <span><strong>Programado:</strong> {formatScheduledAt(delivery.scheduled_at)}</span>
-          </div>
-        )}
+        {/* Cuándo entregar (igual que la columna "Entrega" de Pedidos) */}
+        <DeliverySchedule order={delivery} showAsap={orderStatus !== 'ENTREGADO'} />
 
         {/* Cabecera: pedido, hora y estado */}
         <div className="dc-head">
@@ -195,7 +182,11 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
           </div>
           <div className="dc-head__main">
             <h3 className="delivery-card__order-number">Pedido {orderNumber}</h3>
-            {orderDateTime && <span className="dc-head__time">{formatRegistrationDateTime(orderDateTime)}</span>}
+            {orderDateTime && (
+              <span className="dc-head__time" title="Fecha y hora de creación del pedido">
+                Creado: {formatRegistrationDateTime(orderDateTime)}
+              </span>
+            )}
           </div>
           <span className={`delivery-card__badge delivery-card__badge--${statusConfig.class}`}>
             <span className="delivery-card__badge-dot"></span>
@@ -218,6 +209,9 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
             <span className="dc-customer__phone dc-customer__phone--none">Sin teléfono</span>
           )}
         </div>
+
+        {/* Quién registró el pedido (cliente desde la app, Base, Gerencia…) */}
+        <DeliveryOrigin order={delivery} />
 
         {isRisk && (
           <div className="dc-risk" role="alert">

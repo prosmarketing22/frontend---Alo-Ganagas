@@ -137,7 +137,7 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
 
       {order.scheduled_at && (
         <div className="order-detail__scheduled-banner">
-          📅 Pedido programado por el cliente para el {formatScheduledAt(order.scheduled_at)}
+          📅 Pedido programado para el {formatScheduledAt(order.scheduled_at)}
         </div>
       )}
 

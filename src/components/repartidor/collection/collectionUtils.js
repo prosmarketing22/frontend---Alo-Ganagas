@@ -69,3 +69,37 @@ export const formatDayLabel = (dateKey) => {
   const [y, m, d] = dateKey.split('-');
   return `${d}/${m}/${y}`;
 };
+
+/** "2026-12-05" → "05/12" (o "05/12/2026" con year) */
+export const formatShortDate = (ymd, { year = false } = {}) => {
+  if (!ymd) return '';
+  const [y, m, d] = String(ymd).slice(0, 10).split('-');
+  return year ? `${d}/${m}/${y}` : `${d}/${m}`;
+};
+
+/**
+ * Estado de la deuda (Gerencia/Base). Lo calcula el backend (collectionStaffModel.debtStatus):
+ * VENCIDA (cargos vencidos) · POR_VENCER (vence en ≤ 3 días) · AL_DIA · SIN_DEUDA (solo debe envases)
+ */
+export const DEBT_STATUS = {
+  VENCIDA: { label: 'Deuda vencida', tone: 'red', icon: 'alert' },
+  POR_VENCER: { label: 'Por vencer', tone: 'amber', icon: 'clock' },
+  AL_DIA: { label: 'Al día', tone: 'green', icon: 'checkCircle' },
+  SIN_DEUDA: { label: 'Sin deuda', tone: 'gray', icon: 'checkCircle' }
+};
+
+const dueText = (days, ymd) => {
+  if (days === 0) return 'vence hoy';
+  if (days === 1) return 'vence mañana';
+  return `vence el ${formatShortDate(ymd)}`;
+};
+
+/** Texto corto del estado: "Vencido S/ 50.00", "Por vencer · vence mañana", "Al día · vence el 15/12"… */
+export const debtStatusText = (customer) => {
+  switch (customer?.debt_status) {
+    case 'VENCIDA': return `Vencido ${money(customer.overdue_debt)}`;
+    case 'POR_VENCER': return `Por vencer · ${dueText(customer.days_to_due, customer.next_due_date)}`;
+    case 'AL_DIA': return customer.next_due_date ? `Al día · ${dueText(customer.days_to_due, customer.next_due_date)}` : 'Al día';
+    default: return 'Sin deuda';
+  }
+};

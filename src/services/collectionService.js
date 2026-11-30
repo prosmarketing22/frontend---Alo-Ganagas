@@ -20,7 +20,14 @@ export const collectionService = {
   register: (formData) => apiClient.post('/collections', formData),
 
   // Gerencia y Base
-  getReport: (params) => apiClient.get(`/collections/report${toQuery(params)}`)
+  getReport: (params) => apiClient.get(`/collections/report${toQuery(params)}`),
+
+  // Gerencia y Base: créditos y cobros unificados (registran a nombre del repartidor)
+  listStaffCustomers: (params) => apiClient.get(`/collections/staff/customers${toQuery(params)}`),
+  getStaffCustomer: (customerId) => apiClient.get(`/collections/staff/customers/${customerId}`),
+  getStaffHistory: (customerId, params) => apiClient.get(`/collections/staff/customers/${customerId}/history${toQuery(params)}`),
+  listStaffOperations: (params) => apiClient.get(`/collections/staff/operations${toQuery(params)}`),
+  registerStaff: (formData) => apiClient.post('/collections/staff', formData)
 };
 
 export default collectionService;

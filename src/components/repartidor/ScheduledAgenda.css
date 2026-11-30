@@ -1,0 +1,425 @@
+/* ============================================================
+   REPARTIDOR - Agenda de pedidos programados
+   ============================================================ */
+
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.agenda__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.875rem 1rem;
+  border: 1px solid #dbe5fb;
+  border-radius: 1rem;
+  background: linear-gradient(135deg, #f3f7ff 0%, #ffffff 100%);
+}
+
+.agenda__title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.agenda__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.75rem;
+  background: linear-gradient(135deg, #3a6dff 0%, #1d4fe8 100%);
+  color: #fff;
+}
+
+.agenda__icon svg {
+  width: 1.3rem;
+  height: 1.3rem;
+}
+
+.agenda__title {
+  margin: 0;
+  color: #12205a;
+  font-size: 1.05rem;
+  font-weight: 800;
+}
+
+.agenda__subtitle {
+  margin: 0.1rem 0 0;
+  color: #5b6482;
+  font-size: 0.78rem;
+}
+
+.agenda__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.agenda__count {
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.agenda__count strong { font-weight: 800; }
+.agenda__count--late { background: #fee2e2; color: #b91c1c; }
+.agenda__count--today { background: #dbeafe; color: #1d4ed8; }
+.agenda__count--upcoming { background: #ede9fe; color: #6d28d9; }
+
+.agenda__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 2rem 1rem;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+  color: #5b6482;
+  text-align: center;
+}
+
+.agenda__empty span { font-size: 2rem; }
+.agenda__empty p { margin: 0; color: #1f2a4d; font-weight: 700; }
+.agenda__empty small { max-width: 320px; font-size: 0.8rem; }
+
+.agenda__group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.agenda__group-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+  color: #12205a;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.agenda__group-count {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: #e2e8f0;
+  color: #334155;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.agenda__group--late .agenda__group-title { color: #b91c1c; }
+.agenda__group--late .agenda__group-count { background: #fee2e2; color: #b91c1c; }
+
+.agenda__list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+/* ─── Tarjeta ─────────────────────────────────────────────────── */
+.agenda-card {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  overflow: hidden;
+  border: 1px solid #e2e8f0;
+  border-radius: 1rem;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.agenda-card--late {
+  border-color: #fca5a5;
+}
+
+.agenda-card__when {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.9rem 0.4rem;
+  background: #eef4ff;
+  color: #1d3c9b;
+  text-align: center;
+}
+
+.agenda-card--available .agenda-card__when { background: #f0fdf4; color: #166534; }
+.agenda-card--transit .agenda-card__when { background: #fdf2f8; color: #9d174d; }
+.agenda-card--late .agenda-card__when { background: #fef2f2; color: #b91c1c; }
+
+.agenda-card__time {
+  font-size: 1rem;
+  font-weight: 800;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+
+.agenda-card__day {
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.agenda-card__late {
+  margin-top: 0.2rem;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.agenda-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  min-width: 0;
+  padding: 0.8rem 0.9rem 0.85rem;
+}
+
+.agenda-card__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.agenda-card__status {
+  padding: 0.15rem 0.55rem;
+  border-radius: 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.agenda-card__status--available { background: #dcfce7; color: #15803d; }
+.agenda-card__status--assigned { background: #dbeafe; color: #1d4ed8; }
+.agenda-card__status--transit { background: #fce7f3; color: #be185d; }
+
+.agenda-card__number {
+  color: #64748b;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.agenda-card__address {
+  align-self: stretch;
+}
+
+.agenda-card__reference {
+  margin: -0.15rem 0 0;
+  color: #64748b;
+  font-size: 0.75rem;
+}
+
+.agenda-card__line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0;
+  color: #334155;
+  font-size: 0.82rem;
+  text-decoration: none;
+}
+
+.agenda-card__line svg {
+  flex-shrink: 0;
+  width: 0.9rem;
+  height: 0.9rem;
+  color: #12205a;
+}
+
+.agenda-card__line--name {
+  color: #12205a;
+  font-weight: 800;
+}
+
+.agenda-card__line--phone {
+  align-self: flex-start;
+  padding: 0.25rem 0.6rem;
+  border-radius: 999px;
+  background: #ecfdf5;
+  color: #047857;
+  font-weight: 700;
+}
+
+.agenda-card__line--phone svg { color: #047857; }
+
+.agenda-card__line--phone small {
+  font-size: 0.68rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+
+.agenda-card__products {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0;
+  padding: 0.5rem 0.6rem;
+  border-radius: 0.6rem;
+  background: #f8fafc;
+  list-style: none;
+}
+
+.agenda-card__products li {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  color: #1f2a4d;
+  font-size: 0.8rem;
+}
+
+.agenda-card__qty {
+  color: #1d4ed8;
+  font-weight: 800;
+}
+
+.agenda-card__container {
+  padding: 0 0.35rem;
+  border-radius: 0.3rem;
+  background: #fef3c7;
+  color: #92400e;
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.agenda-card__notes {
+  margin: 0;
+  color: #475569;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.agenda-card__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-top: 0.15rem;
+}
+
+.agenda-card__total {
+  color: #12205a;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.agenda-card__btn {
+  padding: 0.5rem 0.85rem;
+  border: none;
+  border-radius: 0.6rem;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.agenda-card__btn--take {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: #fff;
+}
+
+.agenda-card__btn--take:disabled {
+  opacity: 0.7;
+  cursor: wait;
+}
+
+.agenda-card__btn--open {
+  background: #eef4ff;
+  color: #1d4ed8;
+}
+
+@media (max-width: 480px) {
+  .agenda__list {
+    grid-template-columns: 1fr;
+  }
+
+  .agenda-card {
+    grid-template-columns: 5.3rem minmax(0, 1fr);
+  }
+
+  .agenda-card__time {
+    font-size: 0.84rem;
+  }
+}
+
+/* ─── Acceso a la agenda desde "Mis Entregas" ─────────────────── */
+.agenda-shortcut {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  margin-bottom: 1rem;
+  padding: 0.75rem 0.9rem;
+  border: 1px solid #c9d8fb;
+  border-radius: 0.9rem;
+  background: linear-gradient(135deg, #eef4ff 0%, #ffffff 100%);
+  color: #12205a;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.agenda-shortcut:hover {
+  border-color: #8fb0f5;
+}
+
+.agenda-shortcut__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 0.65rem;
+  background: linear-gradient(135deg, #3a6dff 0%, #1d4fe8 100%);
+  color: #fff;
+}
+
+.agenda-shortcut__icon svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.agenda-shortcut__text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.agenda-shortcut__text strong {
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.agenda-shortcut__text span {
+  color: #5b6482;
+  font-size: 0.75rem;
+}
+
+.agenda-shortcut__text .agenda-shortcut__late {
+  color: #b91c1c;
+  font-weight: 700;
+}
+
+.agenda-shortcut__cta {
+  flex-shrink: 0;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 800;
+  white-space: nowrap;
+}

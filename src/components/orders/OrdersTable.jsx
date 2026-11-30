@@ -1,22 +1,13 @@
 import { useState } from 'react';
-import { describeScheduledAt } from '../../utils/businessHours';
+import { describeScheduledAt, isScheduledOrderLate } from '../../utils/businessHours';
 import { PAYMENT_METHOD_LABELS, getEffectivePaymentMethod } from '../../utils/orderLabels';
 import { formatDate, formatTime12 } from '../../utils/formatters';
 import { CustomerIdentity } from '../common/CustomerIdentity';
 import { OrderOriginBadge } from '../common/OrderOriginBadge';
 import './OrdersTable.css';
 
-const CLOSED_STATUSES = ['ENTREGADO', 'CANCELADO'];
-
-/**
- * ¿Un pedido programado ya pasó su hora y todavía no sale a reparto?
- */
-export const isScheduledOrderLate = (order, nowMs = Date.now()) => Boolean(
-  order.scheduled_at &&
-  !CLOSED_STATUSES.includes(order.order_status) &&
-  order.order_status !== 'EN_CAMINO' &&
-  new Date(order.scheduled_at).getTime() < nowMs
-);
+// Se mantiene exportado desde aquí para OrdersPage / OrdersCalendar
+export { isScheduledOrderLate };
 
 const STATUS_CONFIG = {
   PENDIENTE: { label: 'Pendiente', class: 'status--pending', icon: '📋' },
@@ -95,7 +86,7 @@ export const OrdersTable = ({
     return (
       <span
         className={`orders-table__when orders-table__when--scheduled${late ? ' orders-table__when--late' : ''}`}
-        title="Pedido programado por el cliente"
+        title="Pedido programado (fecha y hora de entrega)"
       >
         📅 {scheduled.relative || scheduled.dayShort} · {scheduled.timeLabel}
         {late && <span className="orders-table__late-chip">Atrasado</span>}
@@ -114,7 +105,7 @@ export const OrdersTable = ({
           {createdAt && <span>{formatTime12(createdAt)}</span>}
         </span>
         {scheduled && (
-          <span className="orders-table__scheduled-badge" title="Pedido programado por el cliente">
+          <span className="orders-table__scheduled-badge" title="Pedido programado (fecha y hora de entrega)">
             📅 Entrega: {scheduled.relative || scheduled.dayShort} · {scheduled.timeLabel}
           </span>
         )}

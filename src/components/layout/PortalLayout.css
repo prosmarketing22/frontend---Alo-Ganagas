@@ -13,7 +13,8 @@
   display: flex;
   min-height: 100vh;
   min-height: 100dvh;
-  background: linear-gradient(180deg, #4669f7 0%, #486efa 55%, #456cf9 100%);
+  /* Azul intenso del diseño 3.png */
+  background: linear-gradient(180deg, #1d5bfd 0%, #145afc 45%, #0d59fb 100%);
   position: relative;
   overflow: hidden;
   /* clip recorta igual que hidden pero no crea un contenedor de scroll:

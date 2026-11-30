@@ -1,11 +1,15 @@
 /* ============================================================
-   COBROS (repartidor) — cobro y devolución unificados · réplica de 6.png
+   COBRO Y DEVOLUCIÓN UNIFICADOS (prefijo cb-) — compartido por:
+     · Cobros del repartidor (/repartidor/cobros, réplica de 6.png)
+     · Créditos y Cobros de Gerencia/Base (/customer-credits, réplica de 2.png)
    Móvil primero (320 px en adelante); 2 columnas desde 720 px y 3 desde 1180 px.
    Tamaños fluidos con clamp(); las tarjetas se adaptan a su propio ancho (container queries).
    ============================================================ */
 
+/* .cb-scope: cualquier contenedor que use estas piezas fuera de .cb-page (p. ej. Créditos y Cobros) */
 .cb-page,
-.cb-modal {
+.cb-modal,
+.cb-scope {
   --cb-blue: #1565e6;
   --cb-blue-dark: #0d4fc0;
   --cb-blue-soft: #e4eefd;
@@ -396,6 +400,7 @@
 .cb-op__meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; flex-shrink: 0; }
 .cb-op__time { display: inline-flex; align-items: center; gap: 3px; font-size: 0.78rem; color: var(--cb-muted); }
 .cb-op__number { font-size: 0.74rem; font-weight: 800; color: var(--cb-green); }
+.cb-op__number--legacy { color: var(--cb-muted); }
 .cb-op__chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .cb-op__after { margin: 0; font-size: 0.8rem; color: var(--cb-muted); }
 .cb-op__after b { color: var(--cb-navy); }
@@ -404,6 +409,7 @@
 .cb-chip--money { background: var(--cb-green-soft); color: #13803a; }
 .cb-chip--balloon { background: var(--cb-orange-soft); color: #c26a05; }
 .cb-chip--bidon { background: var(--cb-blue-soft); color: var(--cb-blue); }
+.cb-chip--origin { background: #eef1f6; color: var(--cb-navy); font-weight: 600; }
 
 /* ============================================================
    MODAL "COBRO Y DEVOLUCIÓN"
@@ -625,11 +631,19 @@
 .cb-trio__left b { color: var(--cb-red); }
 .cb-trio__ok b { color: var(--cb-green); }
 
+/* Sección resaltada: la del botón con el que se abrió el formulario (Gerencia/Base) */
+.cb-sec--focus { box-shadow: 0 0 0 3px rgba(21, 101, 230, 0.22); border-color: var(--cb-blue); }
+.cb-sec--money.cb-sec--focus { box-shadow: 0 0 0 3px rgba(239, 138, 18, 0.25); border-color: var(--cb-orange); }
+.cb-sec--balloon.cb-sec--focus { box-shadow: 0 0 0 3px rgba(239, 138, 18, 0.25); border-color: var(--cb-orange); }
+
 /* Campos */
 .cb-field { display: flex; flex-direction: column; gap: 5px; }
 .cb-field__label { display: inline-flex; align-items: center; gap: 5px; font-size: 0.88rem; font-weight: 600; color: var(--cb-text); }
 .cb-field__label em { color: var(--cb-red); font-style: normal; }
+.cb-field__optional { font-size: 0.8rem; font-weight: 500; color: var(--cb-muted); }
+.cb-field__hint { font-size: 0.76rem; line-height: 1.35; color: var(--cb-muted); }
 .cb-field--inline { padding: 10px 12px; border: 1px solid var(--cb-line); border-radius: 14px; background: #fff; }
+.cb-collector { border-color: var(--cb-blue-line); }
 
 .cb-input {
   width: 100%;
@@ -685,6 +699,9 @@ textarea.cb-input { resize: vertical; min-height: 64px; }
 
 .cb-money .cb-money__clear { padding: 0 10px; border-color: var(--cb-line); background: #f3f5f9; color: var(--cb-muted); }
 .cb-money:focus-within { border-color: var(--cb-blue); box-shadow: 0 0 0 3px rgba(21, 101, 230, 0.14); }
+/* El contenedor ya muestra el foco (:focus-within): sin el contorno global del input */
+.cb-money input:focus-visible,
+.cb-search input:focus-visible { outline: none; box-shadow: none; }
 .cb-money--sm { min-height: 44px; padding-left: 10px; flex: 1; min-width: 0; }
 .cb-money--sm input { font-size: 1.05rem; }
 
@@ -845,6 +862,7 @@ textarea.cb-input { resize: vertical; min-height: 64px; }
   }
 
   .cb-modal__foot { padding-bottom: 14px; }
+  .cb-modal--staff { max-width: 640px; }
 }
 
 @media (min-width: 720px) {

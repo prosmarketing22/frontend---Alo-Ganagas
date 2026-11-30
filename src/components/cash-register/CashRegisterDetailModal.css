@@ -23,23 +23,30 @@
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
 }
 
+/* Encabezado azul (mismo estilo que "Movimientos de Caja" del Repartidor) */
 .detail-modal__header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 1rem;
-  border-bottom: 1px solid #e9ecef;
+  gap: 0.75rem;
+  padding: 1rem 1.25rem;
+  background: #2196f3;
+  color: #fff;
+  border-radius: 12px 12px 0 0;
 }
 
 .detail-modal__title {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.75rem;
+  min-width: 0;
 }
 
 .detail-modal__title h3 {
   margin: 0;
   font-size: 1.1rem;
+  color: #fff;
 }
 
 .detail-modal__status {
@@ -56,12 +63,20 @@
 .detail-modal__status--red { background: #f8d7da; color: #721c24; }
 
 .detail-modal__close {
-  background: none;
+  flex-shrink: 0;
+  background: rgba(255, 255, 255, 0.2);
   border: none;
-  font-size: 1.2rem;
+  border-radius: 6px;
+  font-size: 1.35rem;
+  line-height: 1;
   cursor: pointer;
-  color: #6c757d;
-  padding: 0.25rem 0.5rem;
+  color: #fff;
+  padding: 0.3rem 0.6rem;
+  transition: background 0.2s;
+}
+
+.detail-modal__close:hover {
+  background: rgba(255, 255, 255, 0.32);
 }
 
 /* Tabs */
@@ -236,39 +251,86 @@
   color: #28a745;
 }
 
-/* Movements Tab - Unified */
+/* Movements Tab - mismo diseño que la caja del Repartidor */
 .detail-modal__movements {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
 }
 
-.detail-modal__movements-summary {
-  display: flex;
-  background: #f8f9fa;
-  border-radius: 8px;
-  padding: 0.5rem;
+/* Resumen: Saldo Inicial · Ingresos · Gastos  →  Saldo Esperado */
+.detail-modal__mv-summary {
+  background: #fff;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  padding: 0.75rem 0.75rem 0.85rem;
 }
 
-.detail-modal__movements-total {
-  flex: 1;
+.detail-modal__mv-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #e9ecef;
+}
+
+.detail-modal__mv-stat {
   text-align: center;
-  padding: 0.5rem;
+  padding: 0.15rem 0.4rem;
+  min-width: 0;
 }
 
-.detail-modal__movements-total span {
+.detail-modal__mv-stat + .detail-modal__mv-stat {
+  border-left: 1px solid #e9ecef;
+}
+
+.detail-modal__mv-stat span {
   display: block;
   font-size: 0.75rem;
   color: #6c757d;
   margin-bottom: 0.25rem;
 }
 
-.detail-modal__movements-total strong {
+.detail-modal__mv-stat strong {
+  display: block;
   font-size: 1rem;
+  color: #212529;
+  overflow-wrap: break-word;
 }
 
-.detail-modal__movements-total--net {
-  border-left: 1px solid #e9ecef;
+.detail-modal__mv-stat strong.detail-modal__amount--positive { color: #28a745; }
+.detail-modal__mv-stat strong.detail-modal__amount--negative { color: #dc3545; }
+
+.detail-modal__mv-expected {
+  text-align: center;
+  padding-top: 0.7rem;
+}
+
+.detail-modal__mv-expected span {
+  display: block;
+  font-size: 0.8rem;
+  color: #495057;
+  margin-bottom: 0.15rem;
+}
+
+.detail-modal__mv-expected strong {
+  display: block;
+  font-size: 1.5rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.detail-modal__mv-credit {
+  margin: 0.6rem 0 0;
+  padding: 0.35rem 0.6rem;
+  font-size: 0.75rem;
+  color: #8a5300;
+  background: #fff4e0;
+  border-radius: 6px;
+  text-align: center;
+}
+
+.detail-modal__mv-credit strong {
+  color: #e65100;
 }
 
 /* Filters */
@@ -279,24 +341,27 @@
 
 .detail-modal__filter {
   flex: 1;
-  padding: 0.5rem 0.75rem;
-  border: 1px solid #e9ecef;
+  min-width: 0;
+  padding: 0.5rem 0.6rem;
+  border: 1px solid #dee2e6;
   background: #fff;
   border-radius: 20px;
   cursor: pointer;
   font-size: 0.8rem;
   font-weight: 500;
-  color: #6c757d;
+  line-height: 1.25;
+  color: #495057;
   transition: all 0.2s;
   text-align: center;
 }
 
 .detail-modal__filter:hover {
   background: #f8f9fa;
-  border-color: #dee2e6;
+  border-color: #ced4da;
 }
 
-.detail-modal__filter--active {
+.detail-modal__filter--active,
+.detail-modal__filter--active:hover {
   background: #2196f3;
   border-color: #2196f3;
   color: white;
@@ -307,36 +372,49 @@
   border-color: #28a745;
 }
 
+.detail-modal__filter--collection.detail-modal__filter--active {
+  background: #17a2b8;
+  border-color: #17a2b8;
+}
+
 .detail-modal__filter--expense.detail-modal__filter--active {
   background: #dc3545;
   border-color: #dc3545;
 }
 
-/* Movements List */
+/* Movements List (el scroll lo maneja el contenido del modal) */
 .detail-modal__movements-list {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
-  max-height: 350px;
-  overflow-y: auto;
+  gap: 0.6rem;
 }
 
 .detail-modal__movement-item {
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
-  padding: 0.75rem;
-  border-radius: 8px;
-  background: #f8f9fa;
+  padding: 0.75rem 0.85rem 0.75rem 0.75rem;
+  border: 1px solid #e9ecef;
+  border-radius: 10px;
+  background: #fff;
   transition: background 0.2s;
 }
 
 .detail-modal__movement-item:hover {
-  background: #f1f3f5;
+  background: #fafbfc;
 }
 
 .detail-modal__movement-item--income {
   border-left: 3px solid #28a745;
+}
+
+.detail-modal__movement-item--collection {
+  border-left: 3px solid #17a2b8;
+  background: #f1fafc;
+}
+
+.detail-modal__movement-item--collection:hover {
+  background: #e6f6fa;
 }
 
 .detail-modal__movement-item--expense {
@@ -359,6 +437,10 @@
   color: #28a745;
 }
 
+.detail-modal__movement-item--collection .detail-modal__movement-icon {
+  color: #17a2b8;
+}
+
 .detail-modal__movement-item--expense .detail-modal__movement-icon {
   color: #dc3545;
 }
@@ -371,43 +453,96 @@
 .detail-modal__movement-info {
   flex: 1;
   min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.25rem;
 }
 
+/* Título a la izquierda, monto a la derecha */
 .detail-modal__movement-header {
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 0.5rem;
-  margin-bottom: 0.15rem;
+  gap: 0.75rem;
+  width: 100%;
 }
 
-.detail-modal__movement-header strong {
-  font-size: 0.9rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+.detail-modal__movement-header .detail-modal__movement-title {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #212529;
+  line-height: 1.3;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .detail-modal__movement-date {
   font-size: 0.75rem;
   color: #6c757d;
-  white-space: nowrap;
+  line-height: 1.3;
+}
+
+/* Cliente (ícono de persona + nombre) */
+.detail-modal__movement-customer {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  max-width: 100%;
+  margin-top: 0.1rem;
+}
+
+.detail-modal__movement-customer-icon {
+  flex-shrink: 0;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  color: #1d6fe8;
+}
+
+.detail-modal__movement-customer-name {
+  min-width: 0;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: #212529;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+/* Dirección de domicilio debajo del nombre, ocupando todo el ancho */
+.detail-modal__movement-info > .detail-modal__movement-address {
+  display: flex;
+  align-self: stretch;
 }
 
 .detail-modal__movement-subtitle {
   display: block;
+  max-width: 100%;
   font-size: 0.8rem;
   color: #495057;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin-bottom: 0.25rem;
+  overflow-wrap: anywhere;
 }
 
 .detail-modal__movement-meta {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.75rem;
   align-items: center;
+  margin-top: 0.1rem;
+}
+
+.detail-modal__movement-origin {
+  font-size: 0.75rem;
+  color: #17a2b8;
+  font-weight: 500;
+}
+
+.detail-modal__movement-debt {
+  font-size: 0.7rem;
+  color: #856404;
+  background: #fff8e1;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
 }
 
 .detail-modal__movement-method {
@@ -433,14 +568,18 @@
 }
 
 .detail-modal__movement-amount {
-  font-weight: 600;
+  flex-shrink: 0;
+  font-weight: 700;
   font-size: 0.95rem;
   white-space: nowrap;
-  margin-top: 2px;
 }
 
 .detail-modal__movement-amount--income {
   color: #28a745;
+}
+
+.detail-modal__movement-amount--collection {
+  color: #17a2b8;
 }
 
 .detail-modal__movement-amount--expense {
@@ -678,6 +817,28 @@
     border-radius: 0;
   }
 
+  .detail-modal__header {
+    border-radius: 0;
+  }
+
+  /* Observar / Aprobar apilados y centrados, como en la caja del Repartidor */
+  .detail-modal__actions .detail-modal__btn {
+    width: min(70%, 260px);
+  }
+
+  .detail-modal__content {
+    padding: 0.75rem;
+  }
+
+  .detail-modal__movements-filters {
+    gap: 0.35rem;
+  }
+
+  .detail-modal__filter {
+    padding: 0.45rem 0.35rem;
+    font-size: 0.78rem;
+  }
+
   .detail-modal__totals {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -702,29 +863,22 @@
 
 /* ─── MOBILE TEXT OVERFLOW FIX (480px) ───────────────────────────────────── */
 @media (max-width: 480px) {
-  .detail-modal__movement-header strong {
-    white-space: normal;
-    overflow-wrap: break-word;
-    word-break: break-word;
+  .detail-modal__mv-stat strong {
+    font-size: 0.95rem;
   }
 
-  .detail-modal__movement-date {
-    white-space: normal;
+  .detail-modal__mv-expected strong {
+    font-size: 1.35rem;
   }
 
-  .detail-modal__movement-subtitle {
-    white-space: normal;
-    overflow-wrap: break-word;
-    word-break: break-word;
+  .detail-modal__movement-item {
+    gap: 0.6rem;
+    padding: 0.65rem 0.7rem 0.65rem 0.6rem;
   }
 
-  .detail-modal__movement-amount {
-    white-space: normal;
-    overflow-wrap: break-word;
-  }
-
-  .detail-modal__movement-info {
-    min-width: 0;
+  .detail-modal__movement-icon {
+    width: 24px;
+    height: 24px;
   }
 
   .detail-modal__info-row {

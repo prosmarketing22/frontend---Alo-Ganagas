@@ -1,5 +1,6 @@
 import { CbIcon } from './CollectionIcons';
 import { fullAddress, formatPhone, initials, money } from './collectionUtils';
+import '../../../styles/components/collection.css';
 
 /** Tres indicadores diferenciados: deuda en soles, balones vacíos y bidones vacíos. */
 export const CollectionStats = ({ debt, balloons, bidons, size = 'md' }) => (

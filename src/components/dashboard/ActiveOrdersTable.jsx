@@ -307,7 +307,7 @@ export const ActiveOrdersTable = ({ orders = [], onView, onViewAll, loading }) =
                       </div>
                       {order.scheduled_at && (
                         <span
-                          title="Pedido programado por el cliente"
+                          title="Pedido programado (fecha y hora de entrega)"
                           style={{
                             display: 'inline-block',
                             marginTop: '4px',

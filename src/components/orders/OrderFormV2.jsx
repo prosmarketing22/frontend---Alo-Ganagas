@@ -7,6 +7,19 @@ import { ModalAlerta } from '../common/ModalAlerta';
 import { CustomerAddress } from '../common/CustomerIdentity';
 import { CustomerOrderContext } from './CustomerOrderContext';
 import { ProductThumb, StarIcon } from '../customers/PurchaseHabits';
+import { useCustomerService } from '../../hooks/useCustomerService';
+import {
+  describeNextOpen,
+  formatScheduleLabel,
+  isScheduleStillValid,
+  joinSentences
+} from '../../utils/businessHours';
+import {
+  OrderModeCards,
+  StaffSchedulePicker,
+  ORDER_MODES,
+  toScheduledLocal
+} from './OrderScheduling';
 import './OrderFormV2.css';
 
 const EMPTY_CONTEXT = { loading: false, data: null, error: null };
@@ -57,7 +70,14 @@ const DecimalInput = ({ value, onChange, className, min, step }) => {
   );
 };
 
-export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
+export const OrderFormV2 = ({ onSubmit, onCancel, loading = false, initialMode = ORDER_MODES.IMMEDIATE }) => {
+  // Pedido Inmediato o Programado (fecha y hora de entrega en hora de Lima)
+  const { settings: serviceSettings, status: serviceStatus, nowMs, getNow } = useCustomerService();
+  const [mode, setMode] = useState(initialMode === ORDER_MODES.SCHEDULED ? ORDER_MODES.SCHEDULED : ORDER_MODES.IMMEDIATE);
+  const [schedule, setSchedule] = useState(null);
+  const [scheduleError, setScheduleError] = useState('');
+  const isScheduled = mode === ORDER_MODES.SCHEDULED;
+
   // Estados del formulario
   const [formData, setFormData] = useState({
     customer_id: '',
@@ -426,6 +446,21 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
       return;
     }
 
+    let scheduledAt = null;
+    if (isScheduled) {
+      if (!schedule?.dateStr || !schedule?.time) {
+        setScheduleError('Elige la fecha y la hora de entrega.');
+        setAlertModal({ isOpen: true, title: 'Falta la hora de entrega', message: 'Elige la fecha y la hora en que el cliente quiere recibir su pedido.', type: 'warning' });
+        return;
+      }
+      if (serviceSettings?.schedule && !isScheduleStillValid(serviceSettings.schedule, schedule, getNow(), { slotMinutes: 30 })) {
+        setSchedule({ dateStr: schedule.dateStr, time: null });
+        setScheduleError('La hora elegida ya pasó. Elige otra hora.');
+        return;
+      }
+      scheduledAt = toScheduledLocal(schedule);
+    }
+
     const details = cartItems.map(item => ({
       product_id: item.product_id,
       quantity: item.quantity,
@@ -434,7 +469,17 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
       warehouse_id: productWarehouseOverrides[item.product_id] || selectedMainWarehouse
     }));
 
-    onSubmit({ ...formData, details });
+    onSubmit({ ...formData, details, scheduled_at: scheduledAt });
+  };
+
+  const handleModeChange = (nextMode) => {
+    setMode(nextMode);
+    setScheduleError('');
+  };
+
+  const handleScheduleChange = (value) => {
+    setSchedule(value);
+    if (value?.time) setScheduleError('');
   };
 
   const allStockOk = productsWithStockIssues.length === 0 && cartItems.length > 0;
@@ -442,7 +487,7 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
   return (
     <div className="order-v2">
       <div className="order-v2__header">
-        <h2 className="order-v2__title">Nuevo Pedido</h2>
+        <h2 className="order-v2__title">{isScheduled ? 'Nuevo Pedido Programado' : 'Nuevo Pedido'}</h2>
         <button type="button" onClick={onCancel} className="order-v2__close" disabled={loading}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M18 6L6 18M6 6l12 12"/>
@@ -452,6 +497,26 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
 
       <form onSubmit={handleSubmit} className="order-v2__form">
         <div className="order-v2__sections">
+
+          {/* CUÁNDO SE ENTREGA: inmediato o programado (fecha y hora) */}
+          <div className={`order-v2__when${isScheduled ? ' order-v2__when--scheduled' : ''}`}>
+            <span className="order-v2__when-title">¿Cuándo se entrega?</span>
+            <OrderModeCards selected={mode} onSelect={handleModeChange} disabled={loading} />
+            {isScheduled ? (
+              <StaffSchedulePicker
+                settings={serviceSettings}
+                nowMs={nowMs}
+                value={schedule}
+                onChange={handleScheduleChange}
+                error={scheduleError}
+              />
+            ) : serviceStatus && !serviceStatus.isOpen ? (
+              <p className="order-v2__when-warning" role="status">
+                ⚠️ {joinSentences('Ahora estamos fuera del horario de atención', describeNextOpen(serviceStatus.nextOpen))}
+                {' '}Si el cliente lo quiere para una hora específica, usa «Programar Pedido».
+              </p>
+            ) : null}
+          </div>
 
           {/* SECCIÓN CLIENTE */}
           <div className={`order-v2__section ${expandedSections.customer ? 'order-v2__section--expanded' : ''} ${selectedCustomer ? 'order-v2__section--completed' : ''}`}>
@@ -826,6 +891,16 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
         {/* FOOTER CON RESUMEN Y BOTÓN */}
         <div className="order-v2__footer">
           <div className="order-v2__summary">
+            <div className={`order-v2__summary-row order-v2__summary-row--when${isScheduled ? ' order-v2__summary-row--scheduled' : ''}`}>
+              <span>Entrega</span>
+              <span>
+                {!isScheduled
+                  ? '⚡ Lo antes posible'
+                  : schedule?.dateStr && schedule?.time
+                    ? `📅 ${formatScheduleLabel(schedule.dateStr, schedule.time)}`
+                    : '📅 Falta elegir la hora'}
+              </span>
+            </div>
             <div className="order-v2__summary-row">
               <span>Subtotal</span>
               <span>S/ {totals.subtotal.toFixed(2)}</span>
@@ -850,10 +925,12 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false }) => {
 
           <button
             type="submit"
-            className="order-v2__btn-submit"
+            className={`order-v2__btn-submit${isScheduled ? ' order-v2__btn-submit--scheduled' : ''}`}
             disabled={loading || !selectedCustomer || cartItems.length === 0}
           >
-            {loading ? 'Creando...' : '✓ Crear Pedido'}
+            {loading
+              ? (isScheduled ? 'Programando...' : 'Creando...')
+              : (isScheduled ? '📅 Programar Pedido' : '✓ Crear Pedido')}
           </button>
         </div>
       </form>

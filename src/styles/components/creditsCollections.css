@@ -1,0 +1,353 @@
+/* ============================================================
+   CRÉDITOS Y COBROS (Gerencia y Base) — réplica de 2.png · prefijo cc-
+   Reutiliza las piezas del cobro unificado del repartidor (collection.css, prefijo cb-):
+   buscador, filtro, pestañas, totales, identidad del cliente, indicadores y modal.
+   Las columnas de la lista dependen del ancho real del contenido (container queries),
+   no de la ventana, porque el menú lateral ocupa espacio.
+   ============================================================ */
+
+.cc-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 100%;
+  /* Ocupa todo el contenido (anula el padding del layout), igual que Historial de Ventas */
+  margin: calc(var(--main-pad, 24px) * -1);
+  padding: 16px clamp(10px, 1.4vw, 22px) 24px;
+  background: var(--ui-page-bg, #f2f5fb);
+}
+
+/* ---------- Encabezado ---------- */
+.cc-header .ui-page-header__icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
+  align-items: center;
+  justify-content: center;
+  background: #e4eefd;
+  flex-shrink: 0;
+}
+
+.cc-header .ui-page-header__actions { flex-wrap: wrap; }
+
+/* ---------- Indicadores ---------- */
+.cc-kpis .ui-kpi { border-left: 4px solid var(--tone-fg); }
+.cc-kpi-alert { display: block; color: var(--ui-value-red, #dc2626); font-weight: 700; }
+
+/* Menú de filtros con textos más largos que el del repartidor */
+.cc-page .cb-filter__menu { min-width: 270px; }
+
+/* ---------- Lista de clientes ---------- */
+.cc-grid,
+.cc-paid { container-type: inline-size; }
+
+.cc-grid { display: flex; flex-direction: column; gap: 12px; }
+
+.cc-page .cc-grid .cb-list,
+.cc-page .cc-paid .cb-list { grid-template-columns: minmax(0, 1fr); }
+
+@container (min-width: 640px) {
+  .cc-page .cc-grid .cb-list,
+  .cc-page .cc-paid .cb-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 1040px) {
+  .cc-page .cc-grid .cb-list,
+  .cc-page .cc-paid .cb-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+.cc-card { cursor: default; }
+.cc-card:active { transform: none; }
+.cc-card--skeleton { height: 262px; }
+
+.cc-card__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  border-radius: 12px;
+}
+
+.cc-card__head:hover .cb-identity__address { color: var(--cb-blue); }
+.cc-card__head:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(21, 101, 230, 0.2); }
+
+/* Estado de la deuda */
+.cc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.cc-status--red { background: #fde8e7; color: var(--cb-red); }
+.cc-status--amber { background: #fff3dc; color: #b86e00; }
+.cc-status--green { background: var(--cb-green-soft); color: #13803a; }
+.cc-status--gray { background: #eef1f6; color: var(--cb-muted); }
+
+.cc-tags { align-items: center; }
+
+/* Acciones: Cobrar · Recojo de balón · Recojo de bidón · Ver detalle */
+.cc-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+
+.cc-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 10px;
+  border: 1.5px solid transparent;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  font-family: inherit;
+  line-height: 1.15;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
+}
+
+.cc-act:not(:disabled):active { transform: translateY(1px); }
+.cc-act:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(21, 101, 230, 0.22); }
+
+.cc-act--pay { background: linear-gradient(180deg, #23a845 0%, #17913a 100%); color: #fff; box-shadow: 0 3px 10px rgba(23, 145, 58, 0.25); }
+.cc-act--pay:not(:disabled):hover { background: linear-gradient(180deg, #1f9a3f 0%, #137f32 100%); }
+.cc-act--balloon { background: #fff; border-color: var(--cb-orange-line); color: #c26a05; }
+.cc-act--balloon:not(:disabled):hover { background: var(--cb-orange-soft); }
+.cc-act--bidon { background: #fff; border-color: var(--cb-blue-line); color: var(--cb-blue); }
+.cc-act--bidon:not(:disabled):hover { background: var(--cb-blue-soft); }
+.cc-act--detail { background: #eef2f8; color: var(--cb-navy); }
+.cc-act--detail:hover { background: #e2e8f2; }
+
+.cc-act:disabled { opacity: 0.42; filter: grayscale(0.6); cursor: not-allowed; box-shadow: none; }
+
+@container (max-width: 300px) {
+  .cc-act { font-size: 0.78rem; padding: 0 6px; gap: 4px; }
+  .cc-act .cb-icon { width: 16px; height: 16px; }
+}
+
+/* Los modales antiguos de ajuste y de límite quedan sobre "Ver detalle" */
+.cc-page .credits-modal-overlay { z-index: 1150; }
+
+/* ============================================================
+   VER DETALLE
+   ============================================================ */
+.cc-detail__body { display: flex; flex-direction: column; gap: 14px; }
+
+.cc-detail__customer {
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1px solid var(--cb-line);
+  border-radius: 16px;
+  background: #fff;
+}
+
+.cc-detail__identity { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+
+.cc-facts {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.cc-facts > div {
+  min-width: 0;
+  padding: 8px 10px;
+  border: 1px solid var(--cb-line);
+  border-radius: 10px;
+  background: #f7f9fd;
+}
+
+.cc-facts dt { font-size: 0.68rem; font-weight: 700; letter-spacing: 0.02em; text-transform: uppercase; color: var(--cb-muted); }
+.cc-facts dd { margin: 3px 0 0; font-size: 0.92rem; font-weight: 800; color: var(--cb-navy); overflow-wrap: anywhere; }
+.cc-facts dd small { font-size: 0.76rem; font-weight: 600; color: var(--cb-muted); }
+
+.cc-detail__actions { display: flex; flex-direction: column; gap: 8px; }
+.cc-detail__actions .cc-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cc-detail__links { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.cc-detail__links .cb-link { font-size: 0.86rem; text-decoration: none; }
+
+.cc-history { display: flex; flex-direction: column; gap: 10px; }
+.cc-history__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.cc-history__head h3 { margin: 0; font-size: 1.05rem; font-weight: 800; color: var(--cb-navy); }
+.cc-history__state { padding: 26px 16px; }
+.cc-history__more { align-self: center; }
+
+/* Botones segmentados (tipo de movimiento) */
+.cc-history__kinds,
+.cc-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 10px;
+  background: #e9eef6;
+}
+
+.cc-history__kinds button,
+.cc-chips button {
+  min-height: 32px;
+  padding: 0 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--cb-text);
+  font-size: 0.84rem;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.cc-history__kinds button.is-on,
+.cc-chips button.is-on { background: #fff; color: var(--cb-blue); font-weight: 700; box-shadow: 0 1px 4px rgba(15, 42, 102, 0.12); }
+
+/* Línea de tiempo */
+.cc-timeline { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; transition: opacity 0.15s; }
+.cc-timeline--loading { opacity: 0.55; }
+
+.cc-ev {
+  --ev: var(--cb-navy);
+  --ev-soft: #eef1f6;
+  display: flex;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--cb-line);
+  border-left: 4px solid var(--ev);
+  border-radius: 12px;
+  background: #fff;
+}
+
+.cc-ev--debt { --ev: var(--cb-red); --ev-soft: #fde8e7; }
+.cc-ev--pay { --ev: var(--cb-green); --ev-soft: var(--cb-green-soft); }
+.cc-ev--balloon { --ev: var(--cb-orange); --ev-soft: var(--cb-orange-soft); }
+.cc-ev--bidon { --ev: var(--cb-blue); --ev-soft: var(--cb-blue-soft); }
+.cc-ev--return { --ev: #0f9488; --ev-soft: #e2f6f2; }
+
+.cc-ev__icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--ev-soft);
+  color: var(--ev);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.cc-ev__main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.cc-ev__top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.cc-ev__title { font-size: 0.92rem; color: var(--cb-navy); overflow-wrap: anywhere; }
+.cc-ev__value { font-size: 0.98rem; color: var(--ev); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+.cc-ev__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 10px; font-size: 0.76rem; color: var(--cb-muted); }
+.cc-ev__meta > span { display: inline-flex; align-items: center; gap: 3px; }
+.cc-ev__chip { padding: 0 7px; border-radius: 6px; background: #eef1f6; color: var(--cb-navy); font-weight: 700; }
+.cc-ev__chip--op { background: var(--cb-green-soft); color: #13803a; }
+
+.cc-ev__state { padding: 0 8px; border-radius: 999px; font-weight: 700; }
+.cc-ev__state--paid { background: var(--cb-green-soft); color: #13803a; }
+.cc-ev__state--pending { background: #fff3dc; color: #b86e00; }
+.cc-ev__state--overdue { background: #fde8e7; color: var(--cb-red); }
+
+.cc-ev__balance { margin: 0; font-size: 0.78rem; color: var(--cb-text); }
+.cc-ev__balance b { color: var(--cb-navy); }
+.cc-ev__desc { margin: 0; font-size: 0.76rem; color: #8492a9; font-style: italic; overflow-wrap: anywhere; }
+
+.cc-ev__vouchers { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 2px; }
+
+.cc-ev__voucher {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--cb-blue-line);
+  border-radius: 8px;
+  background: var(--cb-blue-soft);
+  color: var(--cb-blue);
+  font-size: 0.75rem;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+/* ============================================================
+   PAGADOS
+   ============================================================ */
+.cc-paid { display: flex; flex-direction: column; gap: 12px; }
+.cc-paid--loading .cb-paid { opacity: 0.6; }
+
+.cc-paid__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--cb-line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.cc-paid__date { min-width: 250px; }
+.cc-paid__user { min-width: 220px; background: #fff; }
+
+.cc-methods { display: flex; flex-wrap: wrap; gap: 2px 10px; margin-top: 4px; }
+.cc-methods span { font-size: 0.72rem; color: var(--cb-muted); }
+.cc-methods b { color: var(--cb-navy); }
+
+.cc-card-box { border: 1px solid var(--cb-line); border-radius: 14px; background: #fff; overflow: hidden; }
+.cc-card-box__head { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--cb-line); color: var(--cb-navy); }
+.cc-card-box__head h3 { margin: 0; font-size: 0.95rem; font-weight: 800; }
+
+.cc-table-wrap { overflow-x: auto; }
+.cc-table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+
+.cc-table th {
+  padding: 8px 12px;
+  background: #eef3fa;
+  color: #34445f;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cc-table td { padding: 8px 12px; border-top: 1px solid #edf1f7; color: var(--cb-text); }
+.cc-table td strong { color: var(--cb-navy); }
+.cc-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+.cc-table .nowrap { white-space: nowrap; }
+
+.cc-green { color: #16a34a; }
+.cc-orange { color: #e98a0c; }
+.cc-blue { color: #1565e6; }
+
+.cc-op__by { margin: 0; display: flex; align-items: center; gap: 5px; font-size: 0.78rem; color: var(--cb-muted); }
+.cc-op__by b { color: var(--cb-navy); }
+
+/* ---------- Pantallas angostas ---------- */
+@media (max-width: 760px) {
+  .cc-detail__customer { grid-template-columns: minmax(0, 1fr); }
+  .cc-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cc-detail__actions .cc-actions { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cc-paid__date,
+  .cc-paid__user { min-width: 0; flex: 1 1 220px; }
+}

@@ -1,16 +1,25 @@
 import { useState, useEffect } from 'react';
 import { useCashRegisterApi } from '../../hooks/useApi/useCashRegisterApi';
-import { BASE_URL } from '../../config/api.config';
+import { getUploadUrl } from '../../config/api.config';
+import { CustomerAddress } from '../common/CustomerIdentity';
+import { formatCurrency } from '../../utils/formatters';
+import { PAYMENT_METHOD_LABELS } from '../../utils/orderLabels';
 import './CashRegisterDetailModal.css';
 
-const PAYMENT_METHOD_LABELS = {
-  EFECTIVO: 'Efectivo',
-  YAPE: 'Yape',
-  PLIN: 'Plin',
-  FISE: 'FISE',
-  TRANSFERENCIA: 'Transferencia',
-  CREDITO: 'Credito',
-  MIXTO: 'Mixto'
+const sumBy = (rows, key) => rows.reduce((sum, row) => sum + (parseFloat(row[key]) || 0), 0);
+
+// Filtros de la pestaña Movimientos (mismos que la caja del Repartidor)
+const MOVEMENT_FILTERS = [
+  { key: 'all', label: 'Todos', empty: 'No hay movimientos registrados' },
+  { key: 'income', label: 'Ventas', empty: 'No hay ventas registradas' },
+  { key: 'collection', label: 'Cobros', empty: 'No hay cobros de crédito registrados' },
+  { key: 'expense', label: 'Gastos', empty: 'No hay gastos registrados' }
+];
+
+const MOVEMENT_ICONS = {
+  income: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
+  collection: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
+  expense: 'M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z'
 };
 
 const STATUS_LABELS = {
@@ -41,11 +50,12 @@ export const CashRegisterDetailModal = ({
   const [register, setRegister] = useState(null);
   const [orders, setOrders] = useState([]);
   const [activeTab, setActiveTab] = useState('summary');
-  const [movementFilter, setMovementFilter] = useState('all'); // 'all', 'income', 'expense'
+  const [movementFilter, setMovementFilter] = useState('all'); // 'all', 'income', 'collection', 'expense'
   const [observationText, setObservationText] = useState('');
   const [approvalNotes, setApprovalNotes] = useState('');
   const [showObserveForm, setShowObserveForm] = useState(false);
-  const [voucherModal, setVoucherModal] = useState({ open: false, url: '', expense: null });
+  const [voucherModal, setVoucherModal] = useState({ open: false, url: '', mov: null });
+  const closeVoucher = () => setVoucherModal({ open: false, url: '', mov: null });
 
   useEffect(() => {
     if (registerId) {
@@ -90,24 +100,39 @@ export const CashRegisterDetailModal = ({
     }
   };
 
-  // Combinar movimientos
+  // Combinar movimientos: ventas, cobros de crédito y gastos (igual que la caja del Repartidor)
   const expenses = register?.expenses || [];
+  const creditCollections = register?.credit_collections || [];
   const allMovements = [
     ...orders.map(o => ({
       type: 'income',
       id: `order-${o.id}`,
       date: o.delivery_datetime || o.updated_at,
       title: `Pedido #${o.order_number}`,
-      subtitle: o.customer_name || 'Cliente',
+      customer: o.customer_name || 'Cliente',
+      address: o.customer_address || '',
       method: o.actual_payment_method || o.payment_method,
       amount: parseFloat(o.total || 0)
+    })),
+    ...creditCollections.map(c => ({
+      type: 'collection',
+      id: `collection-${c.id}`,
+      date: c.collection_date,
+      title: 'Cobro de Crédito',
+      customer: c.customer_name || 'Cliente',
+      address: c.customer_address || '',
+      origin: c.origin,
+      newDebt: c.new_debt,
+      method: c.payment_method,
+      amount: parseFloat(c.amount || 0),
+      voucher: c.voucher_path
     })),
     ...expenses.map(e => ({
       type: 'expense',
       id: `expense-${e.id}`,
       date: e.expense_date,
       title: e.category_name || 'Gasto',
-      subtitle: e.description || '-',
+      detail: e.description || '',
       method: e.payment_method,
       amount: parseFloat(e.amount || 0),
       voucher: e.voucher_path,
@@ -115,12 +140,32 @@ export const CashRegisterDetailModal = ({
     }))
   ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
+  const movementCounts = {
+    all: allMovements.length,
+    income: orders.length,
+    collection: creditCollections.length,
+    expense: expenses.length
+  };
+
   const filteredMovements = movementFilter === 'all'
     ? allMovements
     : allMovements.filter(m => m.type === movementFilter);
 
-  const totalIncome = orders.reduce((sum, o) => sum + parseFloat(o.total || 0), 0);
-  const totalExpense = expenses.reduce((sum, e) => sum + parseFloat(e.amount || 0), 0);
+  // Totales desde los balances oficiales de la caja (ventas + cobros, sin ventas a crédito),
+  // así Saldo Inicial + Ingresos - Gastos = Saldo Esperado. Respaldo: totales de la caja.
+  const balances = register?.balances || [];
+  const hasBalances = balances.length > 0;
+  const totalIncome = hasBalances ? sumBy(balances, 'sales_amount') : parseFloat(register?.total_sales || 0);
+  const totalExpense = hasBalances ? sumBy(balances, 'expenses_amount') : parseFloat(register?.total_expenses || 0);
+  const totalExpected = hasBalances ? sumBy(balances, 'expected_amount') : parseFloat(register?.total_expected || 0);
+  const totalOpening = hasBalances
+    ? sumBy(balances, 'opening_amount')
+    : totalExpected - totalIncome + totalExpense;
+
+  // Ventas a crédito: se listan como venta pero no suman dinero a la caja
+  const totalCreditSales = orders
+    .filter(o => (o.actual_payment_method || o.payment_method) === 'CREDITO')
+    .reduce((sum, o) => sum + parseFloat(o.total || 0), 0);
 
   const formatTime = (dateStr) => {
     if (!dateStr) return '-';
@@ -150,7 +195,7 @@ export const CashRegisterDetailModal = ({
               </span>
             )}
           </div>
-          <button className="detail-modal__close" onClick={onClose}>X</button>
+          <button className="detail-modal__close" onClick={onClose} aria-label="Cerrar">×</button>
         </div>
 
         {loading && !register ? (
@@ -296,56 +341,57 @@ export const CashRegisterDetailModal = ({
                 </div>
               )}
 
-              {/* Movements Tab - Unificado */}
+              {/* Movements Tab - mismo diseño que la caja del Repartidor + dirección del cliente */}
               {activeTab === 'movements' && (
                 <div className="detail-modal__movements">
-                  {/* Resumen de totales */}
-                  <div className="detail-modal__movements-summary">
-                    <div className="detail-modal__movements-total">
-                      <span>Ingresos</span>
-                      <strong className="detail-modal__amount--positive">+S/ {totalIncome.toFixed(2)}</strong>
+                  {/* Resumen: Saldo Inicial · Ingresos · Gastos → Saldo Esperado */}
+                  <div className="detail-modal__mv-summary">
+                    <div className="detail-modal__mv-stats">
+                      <div className="detail-modal__mv-stat">
+                        <span>Saldo Inicial</span>
+                        <strong>{formatCurrency(totalOpening)}</strong>
+                      </div>
+                      <div className="detail-modal__mv-stat">
+                        <span>Ingresos</span>
+                        <strong className="detail-modal__amount--positive">+{formatCurrency(totalIncome)}</strong>
+                      </div>
+                      <div className="detail-modal__mv-stat">
+                        <span>Gastos</span>
+                        <strong className="detail-modal__amount--negative">- {formatCurrency(totalExpense)}</strong>
+                      </div>
                     </div>
-                    <div className="detail-modal__movements-total">
-                      <span>Gastos</span>
-                      <strong className="detail-modal__amount--negative">-S/ {totalExpense.toFixed(2)}</strong>
-                    </div>
-                    <div className="detail-modal__movements-total detail-modal__movements-total--net">
-                      <span>Neto</span>
-                      <strong className={totalIncome - totalExpense >= 0 ? 'detail-modal__amount--positive' : 'detail-modal__amount--negative'}>
-                        S/ {(totalIncome - totalExpense).toFixed(2)}
+                    <div className="detail-modal__mv-expected">
+                      <span>Saldo Esperado</span>
+                      <strong className={totalExpected >= 0 ? 'detail-modal__amount--positive' : 'detail-modal__amount--negative'}>
+                        {formatCurrency(totalExpected)}
                       </strong>
                     </div>
+                    {totalCreditSales > 0 && (
+                      <p className="detail-modal__mv-credit">
+                        Ventas a crédito (no suman a caja): <strong>{formatCurrency(totalCreditSales)}</strong>
+                      </p>
+                    )}
                   </div>
 
-                  {/* Filtros */}
+                  {/* Filtros: Todos · Ventas · Cobros · Gastos */}
                   <div className="detail-modal__movements-filters">
-                    <button
-                      className={`detail-modal__filter ${movementFilter === 'all' ? 'detail-modal__filter--active' : ''}`}
-                      onClick={() => setMovementFilter('all')}
-                    >
-                      Todos ({allMovements.length})
-                    </button>
-                    <button
-                      className={`detail-modal__filter detail-modal__filter--income ${movementFilter === 'income' ? 'detail-modal__filter--active' : ''}`}
-                      onClick={() => setMovementFilter('income')}
-                    >
-                      Ingresos ({orders.length})
-                    </button>
-                    <button
-                      className={`detail-modal__filter detail-modal__filter--expense ${movementFilter === 'expense' ? 'detail-modal__filter--active' : ''}`}
-                      onClick={() => setMovementFilter('expense')}
-                    >
-                      Gastos ({expenses.length})
-                    </button>
+                    {MOVEMENT_FILTERS.map(f => (
+                      <button
+                        key={f.key}
+                        type="button"
+                        className={`detail-modal__filter detail-modal__filter--${f.key} ${movementFilter === f.key ? 'detail-modal__filter--active' : ''}`}
+                        onClick={() => setMovementFilter(f.key)}
+                      >
+                        {f.label} ({movementCounts[f.key]})
+                      </button>
+                    ))}
                   </div>
 
                   {/* Lista de movimientos */}
                   <div className="detail-modal__movements-list">
                     {filteredMovements.length === 0 ? (
                       <div className="detail-modal__empty">
-                        {movementFilter === 'all' && 'No hay movimientos registrados'}
-                        {movementFilter === 'income' && 'No hay ingresos registrados'}
-                        {movementFilter === 'expense' && 'No hay gastos registrados'}
+                        {MOVEMENT_FILTERS.find(f => f.key === movementFilter)?.empty}
                       </div>
                     ) : (
                       filteredMovements.map(mov => (
@@ -354,44 +400,71 @@ export const CashRegisterDetailModal = ({
                           className={`detail-modal__movement-item detail-modal__movement-item--${mov.type}`}
                         >
                           <div className="detail-modal__movement-icon">
-                            {mov.type === 'income' ? (
-                              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                            ) : (
-                              <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                              </svg>
-                            )}
+                            <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d={MOVEMENT_ICONS[mov.type]} />
+                            </svg>
                           </div>
                           <div className="detail-modal__movement-info">
                             <div className="detail-modal__movement-header">
-                              <strong>{mov.title}</strong>
-                              <span className="detail-modal__movement-date">
-                                {formatDate(mov.date)} {formatTime(mov.date)}
+                              <strong className="detail-modal__movement-title">{mov.title}</strong>
+                              <span className={`detail-modal__movement-amount detail-modal__movement-amount--${mov.type}`}>
+                                {mov.type === 'expense' ? '-' : '+'}{formatCurrency(mov.amount)}
                               </span>
                             </div>
-                            <span className="detail-modal__movement-subtitle">{mov.subtitle}</span>
+                            <span className="detail-modal__movement-date">
+                              {formatDate(mov.date)} {formatTime(mov.date)}
+                            </span>
+
+                            {/* Cliente y, debajo, su dirección de domicilio */}
+                            {mov.customer && (
+                              <div className="detail-modal__movement-customer">
+                                <svg className="detail-modal__movement-customer-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+                                </svg>
+                                <span className="detail-modal__movement-customer-name">
+                                  {mov.customer}
+                                  {mov.type === 'collection' && mov.origin && (
+                                    <span className="detail-modal__movement-origin">
+                                      {mov.origin === 'PAGO_TOTAL' ? ' (Pago Total)' : ' (Pago Parcial)'}
+                                    </span>
+                                  )}
+                                </span>
+                              </div>
+                            )}
+                            {mov.address && (
+                              <CustomerAddress
+                                address={mov.address}
+                                size="sm"
+                                className="detail-modal__movement-address"
+                              />
+                            )}
+
+                            {mov.detail && (
+                              <span className="detail-modal__movement-subtitle">{mov.detail}</span>
+                            )}
                             <div className="detail-modal__movement-meta">
                               <span className="detail-modal__movement-method">
                                 {PAYMENT_METHOD_LABELS[mov.method] || mov.method}
                               </span>
+                              {mov.type === 'collection' && mov.newDebt != null && (
+                                <span className="detail-modal__movement-debt">
+                                  Deuda restante: {formatCurrency(mov.newDebt)}
+                                </span>
+                              )}
                               {mov.voucher && (
                                 <button
+                                  type="button"
                                   className="detail-modal__movement-voucher"
                                   onClick={() => setVoucherModal({
                                     open: true,
-                                    url: `${BASE_URL}${mov.voucher}`,
-                                    expense: mov.expense
+                                    url: getUploadUrl(mov.voucher),
+                                    mov
                                   })}
                                 >
                                   Ver comprobante
                                 </button>
                               )}
                             </div>
-                          </div>
-                          <div className={`detail-modal__movement-amount detail-modal__movement-amount--${mov.type}`}>
-                            {mov.type === 'income' ? '+' : '-'}S/ {mov.amount.toFixed(2)}
                           </div>
                         </div>
                       ))
@@ -489,26 +562,34 @@ export const CashRegisterDetailModal = ({
 
       {/* Modal de Voucher */}
       {voucherModal.open && (
-        <div className="voucher-modal-overlay" onClick={() => setVoucherModal({ open: false, url: '', expense: null })}>
+        <div className="voucher-modal-overlay" onClick={closeVoucher}>
           <div className="voucher-modal" onClick={e => e.stopPropagation()}>
             <div className="voucher-modal__header">
-              <h4>Comprobante de Gasto</h4>
+              <h4>{voucherModal.mov?.type === 'collection' ? 'Comprobante de Cobro' : 'Comprobante de Gasto'}</h4>
               <button
                 className="voucher-modal__close"
-                onClick={() => setVoucherModal({ open: false, url: '', expense: null })}
+                onClick={closeVoucher}
               >
                 X
               </button>
             </div>
             <div className="voucher-modal__content">
-              {voucherModal.expense && (
+              {voucherModal.mov?.expense && (
                 <div className="voucher-modal__info">
-                  <p><strong>Categoria:</strong> {voucherModal.expense.category_name}</p>
-                  <p><strong>Monto:</strong> S/ {parseFloat(voucherModal.expense.amount).toFixed(2)}</p>
-                  <p><strong>Metodo:</strong> {PAYMENT_METHOD_LABELS[voucherModal.expense.payment_method]}</p>
-                  {voucherModal.expense.description && (
-                    <p><strong>Descripcion:</strong> {voucherModal.expense.description}</p>
+                  <p><strong>Categoria:</strong> {voucherModal.mov.expense.category_name}</p>
+                  <p><strong>Monto:</strong> S/ {parseFloat(voucherModal.mov.expense.amount).toFixed(2)}</p>
+                  <p><strong>Metodo:</strong> {PAYMENT_METHOD_LABELS[voucherModal.mov.expense.payment_method] || voucherModal.mov.expense.payment_method}</p>
+                  {voucherModal.mov.expense.description && (
+                    <p><strong>Descripcion:</strong> {voucherModal.mov.expense.description}</p>
                   )}
+                </div>
+              )}
+              {voucherModal.mov?.type === 'collection' && (
+                <div className="voucher-modal__info">
+                  <p><strong>{voucherModal.mov.title}</strong></p>
+                  <p><strong>Cliente:</strong> {voucherModal.mov.customer}</p>
+                  <p><strong>Monto:</strong> {formatCurrency(voucherModal.mov.amount)}</p>
+                  <p><strong>Metodo:</strong> {PAYMENT_METHOD_LABELS[voucherModal.mov.method] || voucherModal.mov.method}</p>
                 </div>
               )}
               <div className="voucher-modal__image-container">

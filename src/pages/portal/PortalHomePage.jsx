@@ -201,6 +201,35 @@ export const PortalHomePage = () => {
         <ScheduleBanner onClick={() => setScheduleSheetOpen(true)} />
       </section>
 
+      {/* === ACCIONES MOBILE: Tarjetas en grid (diseño 3.png: van antes de los pendientes) === */}
+      <section className="portal-home__actions-mobile portal-home__mobile">
+        <button
+          className="portal-home__action-card"
+          onClick={() => navigate('/portal/create-order')}
+        >
+          <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--blue">
+            <CartIcon />
+          </div>
+          <span className="portal-home__action-label">Hacer Pedido</span>
+        </button>
+
+        <MaintenanceButton
+          onRequest={requestMaintenance}
+          canRequest={summary?.can_request_maintenance || false}
+          currentOrders={summary?.maintenance_purchase_count || 0}
+          requiredOrders={summary?.orders_required_for_maintenance || 12}
+          lastMaintenanceDate={summary?.last_maintenance_date}
+          renderTrigger={({ onClick }) => (
+            <button className="portal-home__action-card" onClick={onClick}>
+              <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--amber">
+                <WrenchIcon />
+              </div>
+              <span className="portal-home__action-label">Solicitar<br />Mantenimiento</span>
+            </button>
+          )}
+        />
+      </section>
+
       {/* === TIENES PENDIENTES === */}
       <section className="portal-home__section portal-home__section--debt">
         <DebtCard
@@ -293,35 +322,6 @@ export const PortalHomePage = () => {
           lastMaintenanceDate={summary?.last_maintenance_date}
         />
       </div>
-
-      {/* === ACCIONES MOBILE: Tarjetas en grid === */}
-      <section className="portal-home__actions-mobile portal-home__mobile">
-        <button
-          className="portal-home__action-card"
-          onClick={() => navigate('/portal/create-order')}
-        >
-          <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--blue">
-            <CartIcon />
-          </div>
-          <span className="portal-home__action-label">Hacer Pedido</span>
-        </button>
-
-        <MaintenanceButton
-          onRequest={requestMaintenance}
-          canRequest={summary?.can_request_maintenance || false}
-          currentOrders={summary?.maintenance_purchase_count || 0}
-          requiredOrders={summary?.orders_required_for_maintenance || 12}
-          lastMaintenanceDate={summary?.last_maintenance_date}
-          renderTrigger={({ onClick }) => (
-            <button className="portal-home__action-card" onClick={onClick}>
-              <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--amber">
-                <WrenchIcon />
-              </div>
-              <span className="portal-home__action-label">Solicitar<br />Mantenimiento</span>
-            </button>
-          )}
-        />
-      </section>
 
       {/* === INVITAR Y GANAR - Solo mobile === */}
       <section className="portal-home__section portal-home__mobile">

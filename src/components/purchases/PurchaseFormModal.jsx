@@ -30,6 +30,8 @@ import {
 import '../../styles/components/purchases.css';
 
 const CONTAINER_LABELS = { BALON_GAS: 'Balones de gas', BIDON_AGUA: 'Bidones de agua' };
+const CONTAINER_NOUNS = { BALON_GAS: ['balón', 'balones'], BIDON_AGUA: ['bidón', 'bidones'] };
+const plural = (count, [one, many]) => (count === 1 ? one : many);
 const SUPPLIER_METHOD_VALUES = PAYMENT_METHOD_OPTIONS.map(option => option.value);
 const newMixedRows = () => createMixedRows(SUPPLIER_METHOD_VALUES, { operation_number: '' });
 
@@ -235,6 +237,29 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
     };
   }), [rows, productsById]);
 
+  // Fila de totales: solo cuenta envases (balones/bidones); otros productos no se suman a los llenos
+  const containerTotals = useMemo(() => {
+    const byType = { BALON_GAS: { full: 0, empties: 0 }, BIDON_AGUA: { full: 0, empties: 0 } };
+    let hasOthers = false;
+    lines.forEach(line => {
+      if (!line.product) return;
+      if (!line.envase) { hasOthers = true; return; }
+      byType[line.product.product_type].full += line.quantity;
+      byType[line.product.product_type].empties += line.empties;
+    });
+    const types = lines
+      .filter(line => line.envase)
+      .map(line => line.product.product_type)
+      .filter((type, i, all) => all.indexOf(type) === i);
+    return {
+      types,
+      hasOthers,
+      byType,
+      full: byType.BALON_GAS.full + byType.BIDON_AGUA.full,
+      empties: byType.BALON_GAS.empties + byType.BIDON_AGUA.empties
+    };
+  }, [lines]);
+
   const total = round2(lines.reduce((sum, line) => sum + line.subtotal, 0));
   const paidToday = condition === 'CONTADO' ? total : Math.min(round2(toNumber(initialPayment)), total);
   const balance = round2(total - paidToday);
@@ -344,6 +369,22 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
   };
 
   const costChanges = lines.filter(line => line.costChanged);
+
+  // Textos de la fila de totales (un solo tipo de envase → sustantivo y diferencia; mixto → desglose)
+  const totalsType = containerTotals.types.length === 1 ? containerTotals.types[0] : null;
+  const totalsDifference = containerTotals.empties - containerTotals.full;
+  const describeByType = (field) => containerTotals.types
+    .map(type => {
+      const count = containerTotals.byType[type][field];
+      return `${count} ${plural(count, CONTAINER_NOUNS[type])}`;
+    })
+    .join(' · ');
+  const fullHint = totalsType
+    ? `${plural(containerTotals.full, CONTAINER_NOUNS[totalsType])} ${containerTotals.full === 1 ? 'comprado' : 'comprados'}`
+    : describeByType('full');
+  const emptiesHint = totalsType
+    ? (containerTotals.empties === 1 ? 'vacío entregado' : 'vacíos entregados')
+    : describeByType('empties');
 
   return (
     <UiModal
@@ -572,6 +613,40 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
               </div>
             );
           })}
+
+          {containerTotals.types.length > 0 && (
+            <div className="pf-item pf-items__total" aria-live="polite">
+              <div className="pf-item__cell pf-items__total-label">
+                <strong>Totales</strong>
+                {containerTotals.hasOthers && <small className="pf-item__hint">Solo se suman balones y bidones</small>}
+              </div>
+
+              <div className="pf-item__cell pf-items__total-num" data-label="Llenos comprados">
+                <strong className="pf-items__total-value">{containerTotals.full}</strong>
+                <small className="pf-item__hint">{fullHint}</small>
+              </div>
+
+              <div className="pf-item__cell pf-items__total-num" data-label="Vacíos entregados">
+                <strong className="pf-items__total-value">{containerTotals.empties}</strong>
+                <small className="pf-item__hint">{emptiesHint}</small>
+                {totalsType && containerTotals.full > 0 && totalsDifference !== 0 && (
+                  <small className="pf-item__hint">
+                    <span className={totalsDifference < 0 ? 'is-owe' : 'is-credit'}>
+                      {totalsDifference < 0 ? `Debemos ${Math.abs(totalsDifference)}` : `Nos deben ${totalsDifference}`}
+                    </span>
+                  </small>
+                )}
+              </div>
+
+              <div className="pf-item__cell pf-items__total-spacer" aria-hidden="true" />
+
+              <div className="pf-item__cell pf-item__subtotal" data-label="Total de la compra">
+                {formatCurrency(total)}
+              </div>
+
+              <div className="pf-items__total-spacer" aria-hidden="true" />
+            </div>
+          )}
 
           <div className="pf-items__foot">
             <UiButton variant="outline" size="sm" icon="plus" onClick={() => setRows(prev => [...prev, newRow()])}>

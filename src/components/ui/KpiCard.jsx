@@ -4,7 +4,7 @@ import '../../styles/components/ui.css';
 /**
  * Tarjeta KPI blanca con ícono en recuadro de color (estilo "Reportes de Utilidad").
  * @param {'blue'|'green'|'sky'|'violet'|'purple'|'amber'|'orange'|'red'|'pink'|'teal'|'gray'} tone  Color del ícono
- * @param {string} icon        Nombre de ícono de <UiIcon />
+ * @param {string|node} icon  Nombre de ícono de <UiIcon /> o un nodo React (ícono propio)
  * @param {node}   label       Etiqueta (se muestra en mayúsculas)
  * @param {node}   value       Valor destacado
  * @param {'navy'|'green'|'purple'|'blue'|'red'} valueTone  Color del valor
@@ -31,7 +31,7 @@ export const KpiCard = ({
   >
     {icon && (
       <span className="ui-kpi__icon" aria-hidden="true">
-        <UiIcon name={icon} size={24} strokeWidth={2} />
+        {typeof icon === 'string' ? <UiIcon name={icon} size={24} strokeWidth={2} /> : icon}
       </span>
     )}
     <div className="ui-kpi__content">

@@ -264,6 +264,35 @@
   align-items: center;
 }
 
+/* Fila de totales: llenos comprados y vacíos entregados (alineados con los inputs numéricos) */
+.pf-items__total {
+  background: var(--ui-primary-softer);
+  border-bottom: 1px solid var(--ui-border-soft);
+}
+
+.pf-items__total-label {
+  justify-content: center;
+  min-height: var(--ui-control-h);
+  font-size: 0.82rem;
+  color: var(--ui-navy);
+}
+
+.pf-items__total-num {
+  align-items: flex-end;
+  padding-right: 11px;
+  text-align: right;
+}
+
+.pf-items__total-value {
+  display: flex;
+  align-items: center;
+  height: var(--ui-control-h);
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--ui-navy);
+  font-variant-numeric: tabular-nums;
+}
+
 .pf-items__foot {
   display: flex;
   flex-wrap: wrap;
@@ -1383,6 +1412,29 @@
   .pf-item__actions {
     align-items: flex-end;
     justify-content: flex-end;
+  }
+
+  .pf-items__total {
+    background: var(--ui-primary-softer);
+  }
+
+  .pf-items__total-label {
+    grid-column: 1 / -1;
+    min-height: 0;
+  }
+
+  .pf-items__total-num {
+    align-items: flex-start;
+    padding-right: 0;
+    text-align: left;
+  }
+
+  .pf-items__total-value {
+    height: auto;
+  }
+
+  .pf-items__total-spacer {
+    display: none;
   }
 
   .pf-items__foot {

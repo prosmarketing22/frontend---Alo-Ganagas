@@ -1,7 +1,17 @@
-import { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef, useMemo } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useRepartidorApi } from '../../hooks/useApi/useRepartidorApi';
-import { DeliveryCard, DeliveryModal, DeliverySuccessModal } from '../../components/repartidor';
+import { useSocket } from '../../features/socket/SocketContext';
+import {
+  DeliveryCard,
+  DeliveryModal,
+  DeliverySuccessModal,
+  DeliverySchedule,
+  DeliveryOrigin,
+  ScheduledAgenda,
+  ScheduledAgendaShortcut,
+  buildScheduledAgenda
+} from '../../components/repartidor';
 import { WarehouseSelectionModal } from '../../components/orders/WarehouseSelectionModal';
 import { CustomerAddress } from '../../components/common/CustomerIdentity';
 import './RepartidorEntregas.css';
@@ -147,7 +157,13 @@ export const RepartidorEntregasPage = () => {
     markArrived,
     completeDelivery
   } = useRepartidorApi();
-  const [filter, setFilter] = useState('all');
+  const [searchParams] = useSearchParams();
+  // "?vista=programados" abre directamente la agenda de pedidos programados
+  const [filter, setFilter] = useState(searchParams.get('vista') === 'programados' ? 'scheduled' : 'all');
+  const { socket } = useSocket();
+  // Re-render cada minuto para que "Atrasado" y "Hoy/Mañana" se actualicen solos
+  const [nowMs, setNowMs] = useState(() => Date.now());
+  const [pendingScrollId, setPendingScrollId] = useState(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [selectedDelivery, setSelectedDelivery] = useState(null);
   const [completing, setCompleting] = useState(false);
@@ -164,7 +180,67 @@ export const RepartidorEntregasPage = () => {
   useEffect(() => {
     loadDeliveries();
     loadAvailableOrders();
+    const clock = setInterval(() => setNowMs(Date.now()), 60000);
+    return () => clearInterval(clock);
   }, []);
+
+  // Tiempo real: pedidos nuevos (inmediatos o programados) y asignaciones de
+  // Gerencia/Base aparecen sin recargar. Refresco silencioso y agrupado.
+  const refreshTimerRef = useRef(null);
+  const silentRefreshRef = useRef(() => {});
+  silentRefreshRef.current = () => {
+    fetchMyDeliveries(null, { silent: true }).catch(() => {});
+    fetchAvailableOrders({ silent: true }).catch(() => {});
+    setNowMs(Date.now());
+  };
+
+  useEffect(() => {
+    const scheduleRefresh = () => {
+      clearTimeout(refreshTimerRef.current);
+      refreshTimerRef.current = setTimeout(() => silentRefreshRef.current(), 600);
+    };
+    const onNotification = (payload) => {
+      const type = payload?.notification?.notification_type;
+      if (!type || type === 'PEDIDO') scheduleRefresh();
+    };
+    // Al volver a la app (APK en segundo plano) se sincroniza de nuevo
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') scheduleRefresh();
+    };
+
+    document.addEventListener('visibilitychange', onVisibility);
+    if (socket) {
+      socket.on('new_order_alert', scheduleRefresh);
+      socket.on('new_notification', onNotification);
+      socket.on('connect', scheduleRefresh);
+    }
+    return () => {
+      clearTimeout(refreshTimerRef.current);
+      document.removeEventListener('visibilitychange', onVisibility);
+      if (socket) {
+        socket.off('new_order_alert', scheduleRefresh);
+        socket.off('new_notification', onNotification);
+        socket.off('connect', scheduleRefresh);
+      }
+    };
+  }, [socket]);
+
+  // "Ver en Mis Entregas" desde la agenda: mostrar la tarjeta y llevar la vista hasta ella
+  useEffect(() => {
+    if (!pendingScrollId || filter === 'scheduled') return;
+    const el = document.getElementById(`delivery-card-${pendingScrollId}`);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.add('entregas-page__card-anchor--flash');
+      setTimeout(() => el.classList.remove('entregas-page__card-anchor--flash'), 1800);
+    }
+    setPendingScrollId(null);
+  }, [pendingScrollId, filter]);
+
+  const handleOpenFromAgenda = (orderId) => {
+    setFilter('all');
+    setPendingScrollId(orderId);
+  };
 
   const loadDeliveries = async () => {
     try {
@@ -295,21 +371,30 @@ export const RepartidorEntregasPage = () => {
   );
 
   // Filtrar entregas activas según el filtro seleccionado
-  const filteredActiveDeliveries = filter === 'all'
+  const isAgendaView = filter === 'scheduled';
+  const filteredActiveDeliveries = filter === 'all' || isAgendaView
     ? activeDeliveries
     : activeDeliveries.filter(d => (d.order_status || d.status) === filter);
+
+  // Agenda de programados: mis entregas + disponibles con fecha y hora de entrega
+  const agenda = useMemo(
+    () => buildScheduledAgenda(myDeliveries || [], availableOrders || [], nowMs),
+    [myDeliveries, availableOrders, nowMs]
+  );
 
   // Calculate counts for filter badges (solo entregas activas)
   const counts = {
     all: activeDeliveries.length,
     ASIGNADO: activeDeliveries.filter(d => (d.order_status || d.status) === 'ASIGNADO').length,
-    EN_CAMINO: activeDeliveries.filter(d => (d.order_status || d.status) === 'EN_CAMINO').length
+    EN_CAMINO: activeDeliveries.filter(d => (d.order_status || d.status) === 'EN_CAMINO').length,
+    scheduled: agenda.counts.total
   };
 
   const filterConfig = [
     { key: 'all', label: 'Todas', class: 'all' },
     { key: 'ASIGNADO', label: 'Asignadas', class: 'assigned' },
-    { key: 'EN_CAMINO', label: 'En Camino', class: 'onway' }
+    { key: 'EN_CAMINO', label: 'En Camino', class: 'onway' },
+    { key: 'scheduled', label: '📅 Programados', class: 'scheduled' }
   ];
 
   return (
@@ -361,8 +446,36 @@ export const RepartidorEntregasPage = () => {
           </div>
         </div>
 
+        {/* Acceso directo a la agenda cuando hay programados */}
+        {!isAgendaView && (
+          <ScheduledAgendaShortcut
+            counts={agenda.counts}
+            onOpen={() => {
+              setFilter('scheduled');
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
+          />
+        )}
+
+        {/* Agenda de pedidos programados (asignados a mí + disponibles) */}
+        {isAgendaView && (
+          loading && agenda.items.length === 0 ? (
+            <div className="entregas-page__loading">
+              <div className="entregas-page__spinner"></div>
+              <p className="entregas-page__loading-text">Cargando pedidos programados...</p>
+            </div>
+          ) : (
+            <ScheduledAgenda
+              agenda={agenda}
+              onTake={handleSelfAssign}
+              onOpen={handleOpenFromAgenda}
+              takingId={assigningOrderId}
+            />
+          )
+        )}
+
         {/* Seccion de Pedidos Disponibles para Autoasignacion */}
-        {!loading && availableOrders && availableOrders.length > 0 && (
+        {!isAgendaView && !loading && availableOrders && availableOrders.length > 0 && (
           <div className="entregas-page__available">
             <button
               className={`entregas-page__available-header ${availableExpanded ? 'entregas-page__available-header--expanded' : ''}`}
@@ -397,6 +510,9 @@ export const RepartidorEntregasPage = () => {
                     <div key={order.id} className="available-order-card">
                       <div className="available-order-card__status-bar"></div>
                       <div className="available-order-card__content">
+                        {/* Cuándo entregar: programado (fecha y hora) o lo antes posible */}
+                        <DeliverySchedule order={order} />
+
                         {/* Header */}
                         <div className="available-order-card__header">
                           <div className="available-order-card__order-info">
@@ -414,8 +530,12 @@ export const RepartidorEntregasPage = () => {
                               />
                               <p className="available-order-card__customer-name">{order.customer_name}</p>
                               {order.order_datetime && (
-                                <p className="available-order-card__registration-date">
+                                <p
+                                  className="available-order-card__registration-date"
+                                  title="Fecha y hora de creación del pedido"
+                                >
                                   <CalendarClockIcon />
+                                  <small>Creado</small>
                                   <span>{formatRegistrationDateTime(order.order_datetime)}</span>
                                 </p>
                               )}
@@ -426,6 +546,9 @@ export const RepartidorEntregasPage = () => {
                             Disponible
                           </span>
                         </div>
+
+                        {/* Quién registró el pedido (igual que "Origen del Pedido" en Pedidos) */}
+                        <DeliveryOrigin order={order} className="available-order-card__origin" />
 
                         {/* Info */}
                         <div className="available-order-card__info">
@@ -504,7 +627,7 @@ export const RepartidorEntregasPage = () => {
         )}
 
         {/* Content - Entregas Activas */}
-        {loading ? (
+        {isAgendaView ? null : loading ? (
           <div className="entregas-page__loading">
             <div className="entregas-page__spinner"></div>
             <p className="entregas-page__loading-text">Cargando entregas...</p>
@@ -524,19 +647,20 @@ export const RepartidorEntregasPage = () => {
         ) : (
           <div className="entregas-page__list">
             {filteredActiveDeliveries.map((delivery) => (
-              <DeliveryCard
-                key={delivery.id}
-                delivery={delivery}
-                onStart={handleStartDelivery}
-                onArrived={handleMarkArrived}
-                onComplete={handleOpenDeliveryModal}
-              />
+              <div key={delivery.id} id={`delivery-card-${delivery.id}`} className="entregas-page__card-anchor">
+                <DeliveryCard
+                  delivery={delivery}
+                  onStart={handleStartDelivery}
+                  onArrived={handleMarkArrived}
+                  onComplete={handleOpenDeliveryModal}
+                />
+              </div>
             ))}
           </div>
         )}
 
         {/* Historial de Rutas - Entregas Completadas */}
-        {!loading && completedDeliveries.length > 0 && (
+        {!isAgendaView && !loading && completedDeliveries.length > 0 && (
           <div className="entregas-page__history">
             <button
               className={`entregas-page__history-header ${historyExpanded ? 'entregas-page__history-header--expanded' : ''}`}

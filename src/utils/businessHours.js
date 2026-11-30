@@ -103,6 +103,32 @@ export const describeNextOpen = (nextOpen) => {
 };
 
 /**
+ * Resumen del horario semanal agrupando días consecutivos (lunes primero)
+ * con el mismo horario: ["Lun – Sáb: 8:00 a. m. – 7:00 p. m.", "Dom: 9:00 a. m. – 1:00 p. m."].
+ * Los días cerrados no aparecen.
+ */
+export const summarizeSchedule = (schedule) => {
+  const groups = [];
+  WEEK_ORDER.forEach((day) => {
+    const conf = getDayConfig(schedule, day);
+    const prev = groups[groups.length - 1];
+    if (!conf || !conf.is_open) {
+      if (prev) prev.closedAfter = true;
+      return;
+    }
+    if (prev && !prev.closedAfter && prev.open === conf.open_time && prev.close === conf.close_time) {
+      prev.last = day;
+    } else {
+      groups.push({ first: day, last: day, open: conf.open_time, close: conf.close_time, closedAfter: false });
+    }
+  });
+  return groups.map((g) => {
+    const days = g.first === g.last ? DAY_SHORT[g.first] : `${DAY_SHORT[g.first]} – ${DAY_SHORT[g.last]}`;
+    return `${days}: ${formatTimeLabel(g.open)} – ${formatTimeLabel(g.close)}`;
+  });
+};
+
+/**
  * Une dos frases sin duplicar el punto final ("7:00 a. m." + "Puedes…").
  */
 export const joinSentences = (first, second) => {
@@ -232,6 +258,18 @@ export const describeScheduledAt = (iso, nowMs = Date.now()) => {
     dayShort: `${DAY_SHORT[dayOfDateStr(s.dateStr)]} ${pad2(d)}/${pad2(m)}`,
     isPast: new Date(iso).getTime() < nowMs
   };
+};
+
+/**
+ * ¿Un pedido programado ya pasó su hora y todavía no sale a reparto?
+ */
+export const isScheduledOrderLate = (order, nowMs = Date.now()) => {
+  const status = order?.order_status || order?.status;
+  return Boolean(
+    order?.scheduled_at &&
+    !['ENTREGADO', 'CANCELADO', 'EN_CAMINO'].includes(status) &&
+    new Date(order.scheduled_at).getTime() < nowMs
+  );
 };
 
 /**

@@ -1,54 +1,259 @@
 /* ============================================================
-   CONTACT BUTTONS - Llamar / WhatsApp (diseño 2.png)
-   Las tarjetas son ilustraciones; mantienen la proporción del diseño
-   (398 x 137) en cualquier ancho de pantalla.
+   CONTACT CTA - "¡CONTÁCTANOS AHORA!" (diseño 3.png)
+   Medidas tomadas del diseño en un celular de 360 px, donde la
+   tarjeta mide 348 px de ancho. Todo se expresa en --u (1 px del
+   diseño), que escala con el ancho de la tarjeta para conservar la
+   proporción en cualquier pantalla, con tope en escritorio.
    ============================================================ */
 
-.contact-buttons {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(5px, 1.35vw, 12px);
+.contact-cta {
+  container-type: inline-size;
 }
 
-.contact-buttons__card {
+.contact-cta__card {
+  /* Respaldo sin container queries: ancho de pantalla / 360 */
+  --u: min(calc(100vw / 360), 1.45px);
   position: relative;
-  display: block;
-  aspect-ratio: 398 / 137;
-  border-radius: clamp(8px, 2vw, 14px);
+  display: flex;
+  box-sizing: border-box;
+  min-height: calc(117.2 * var(--u));
+  border: calc(1.6 * var(--u)) solid rgba(255, 255, 255, 0.96);
+  border-radius: calc(11 * var(--u));
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(10, 24, 110, 0.18);
-  transition: transform 0.15s ease, box-shadow 0.15s ease;
-  -webkit-tap-highlight-color: transparent;
+  background:
+    radial-gradient(ellipse 42% 75% at 100% 100%, rgba(40, 190, 251, 0.85) 0%, rgba(40, 190, 251, 0) 100%),
+    linear-gradient(180deg, rgba(110, 200, 250, 0) 80%, rgba(92, 190, 250, 0.42) 100%),
+    linear-gradient(90deg, #70cbfa 0%, #a3dbfb 7%, #c6e6fc 15%, #e3f1fd 28%, #f8fbfe 46%, #fafcfe 58%, #f0f8fe 70%, #d6eefc 80%, #b9e1fb 88%, #a0d8fb 95%, #84d0fa 100%);
+  /* Resplandor celeste alrededor del borde blanco */
+  box-shadow:
+    0 0 calc(3.4 * var(--u)) calc(0.8 * var(--u)) rgba(43, 176, 251, 0.95),
+    0 calc(2 * var(--u)) calc(8 * var(--u)) rgba(10, 24, 110, 0.18);
 }
 
-.contact-buttons__art {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+@supports (width: 1cqw) {
+  .contact-cta__card {
+    --u: min(calc(100cqw / 348), 1.45px);
+  }
+}
+
+/* Asesora: anclada abajo a la izquierda, recortada por la tarjeta */
+.contact-cta__agent {
+  position: absolute;
+  left: calc(0.6 * var(--u));
+  bottom: 0;
+  width: calc(86.3 * var(--u));
+  height: calc(113.9 * var(--u));
+  object-fit: contain;
+  object-position: left bottom;
+  pointer-events: none;
   user-select: none;
+  -webkit-user-drag: none;
+}
+
+.contact-cta__body {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-width: 0;
+  margin: 0 calc(5 * var(--u)) 0 calc(84.7 * var(--u));
+  padding: calc(7.8 * var(--u)) 0 calc(9.1 * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+/* === Píldora "¡CONTÁCTANOS AHORA!" con destellos === */
+.contact-cta__headline {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.contact-cta__title {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: calc(27.1 * var(--u));
+  margin: 0;
+  padding: 0 calc(14.4 * var(--u));
+  border-radius: calc(11 * var(--u));
+  background:
+    linear-gradient(180deg, rgba(0, 0, 50, 0) 35%, rgba(0, 0, 50, 0.12) 100%),
+    linear-gradient(90deg, #0a6bfd 0%, #0466fe 24%, #0238de 48%, #012dd8 72%, #0024cc 100%);
+  box-shadow:
+    0 calc(1.5 * var(--u)) calc(3 * var(--u)) rgba(0, 40, 170, 0.28),
+    inset 0 calc(0.8 * var(--u)) 0 rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-size: calc(16.2 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+}
+
+/* Colita de globo de diálogo a la izquierda */
+.contact-cta__title::before {
+  content: '';
+  position: absolute;
+  left: calc(-3.2 * var(--u));
+  top: 50%;
+  margin-top: calc(-3 * var(--u));
+  border-style: solid;
+  border-width: calc(3 * var(--u)) calc(3.6 * var(--u)) calc(3 * var(--u)) 0;
+  border-color: transparent #0a6bf9 transparent transparent;
+}
+
+.contact-cta__sparks {
+  position: absolute;
+  top: 50%;
+  width: calc(17 * var(--u));
+  height: calc(31 * var(--u));
+  color: #f6a00f;
   pointer-events: none;
 }
 
-.contact-buttons__card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 18px rgba(10, 24, 110, 0.25);
+.contact-cta__sparks--left {
+  right: calc(100% + 5.2 * var(--u));
+  transform: translateY(-50%);
 }
 
-.contact-buttons__card:active {
+.contact-cta__sparks--right {
+  left: calc(100% + 2.4 * var(--u));
+  transform: translateY(-50%) scale(-0.88, 0.88);
+}
+
+.contact-cta__subtitle {
+  margin: calc(4.7 * var(--u)) 0 0;
+  font-size: calc(10.4 * var(--u));
+  font-weight: 800;
+  line-height: calc(12.4 * var(--u));
+  letter-spacing: -0.035em;
+  color: #121747;
+  white-space: nowrap;
+  text-align: center;
+}
+
+/* === Botones WhatsApp / Llamar === */
+.contact-cta__actions {
+  display: grid;
+  grid-template-columns: minmax(0, 129.4fr) calc(8.3 * var(--u)) minmax(0, 117.8fr);
+  width: 100%;
+  max-width: calc(255.5 * var(--u));
+  margin-top: calc(5.6 * var(--u));
+}
+
+.contact-cta__divider {
+  justify-self: center;
+  align-self: center;
+  width: 1px;
+  height: calc(40.9 * var(--u));
+  background: linear-gradient(180deg, rgba(110, 150, 205, 0) 0%, rgba(110, 150, 205, 0.5) 22%, rgba(110, 150, 205, 0.5) 78%, rgba(110, 150, 205, 0) 100%);
+}
+
+.contact-cta__btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: calc(9.5 * var(--u));
+  box-sizing: border-box;
+  height: calc(47.3 * var(--u));
+  padding: 0 calc(3 * var(--u)) calc(2.2 * var(--u));
+  border: calc(1.7 * var(--u)) solid rgba(255, 255, 255, 0.96);
+  border-radius: calc(13 * var(--u));
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow:
+    0 calc(2.4 * var(--u)) calc(4 * var(--u)) rgba(0, 35, 120, 0.35),
+    inset 0 calc(1 * var(--u)) 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.15s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.contact-cta__btn--whatsapp {
+  background: linear-gradient(180deg, #0db50d 0%, #04a404 40%, #019302 70%, #017f01 100%);
+}
+
+.contact-cta__btn--call {
+  background: linear-gradient(180deg, #0a6df7 0%, #0450e0 38%, #0230bb 72%, #04188f 100%);
+}
+
+.contact-cta__btn:hover {
+  filter: brightness(1.06);
+}
+
+.contact-cta__btn:active {
   transform: scale(0.97);
 }
 
-.contact-buttons__card:focus-visible {
+.contact-cta__btn:focus-visible {
   outline: 3px solid #ffffff;
   outline-offset: 2px;
 }
 
-.contact-buttons__sr {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+.contact-cta__icon {
+  flex-shrink: 0;
+  display: block;
+  transform: translateY(calc(-1 * var(--u)));
+}
+
+.contact-cta__icon--whatsapp {
+  width: calc(27.7 * var(--u));
+  height: calc(27.7 * var(--u));
+}
+
+.contact-cta__icon--phone {
+  width: calc(25.5 * var(--u));
+  height: calc(25.5 * var(--u));
+}
+
+.contact-cta__btn-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  text-align: left;
+}
+
+.contact-cta__btn-label {
+  font-size: calc(14.1 * var(--u));
+  font-weight: 700;
+  line-height: calc(15 * var(--u));
+  letter-spacing: -0.015em;
   white-space: nowrap;
+}
+
+.contact-cta__btn-hint {
+  margin-top: calc(0.66 * var(--u));
+  font-size: calc(11.2 * var(--u));
+  font-weight: 500;
+  line-height: calc(13 * var(--u));
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  opacity: 0.9;
+}
+
+.contact-cta__btn--call .contact-cta__btn-hint {
+  font-size: calc(12.3 * var(--u));
+  font-weight: 600;
+  opacity: 0.96;
+}
+
+/* Manito "toca aquí" (la yema del índice queda a 15.3 u del borde derecho) */
+.contact-cta__tap {
+  position: absolute;
+  left: calc(100% - 21.1 * var(--u));
+  top: calc(25.8 * var(--u));
+  width: calc(25 * var(--u));
+  height: calc(29 * var(--u));
+  overflow: visible;
+  pointer-events: none;
+  filter: drop-shadow(0 calc(0.8 * var(--u)) calc(0.8 * var(--u)) rgba(0, 0, 0, 0.28));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contact-cta__btn {
+    transition: none;
+  }
 }

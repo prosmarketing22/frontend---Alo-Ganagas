@@ -191,6 +191,21 @@
   box-shadow: 0 2px 8px rgba(99, 102, 241, 0.35);
 }
 
+.entregas-page__filter-btn--scheduled.entregas-page__filter-btn--active {
+  background: linear-gradient(135deg, #3a6dff 0%, #1d4fe8 100%);
+  box-shadow: 0 2px 8px rgba(47, 95, 252, 0.35);
+}
+
+/* Tarjeta destacada al llegar desde la agenda de programados */
+.entregas-page__card-anchor {
+  border-radius: 1rem;
+  transition: box-shadow 0.3s ease;
+}
+
+.entregas-page__card-anchor--flash {
+  box-shadow: 0 0 0 3px rgba(47, 95, 252, 0.55);
+}
+
 .entregas-page__filter-btn--delivered.entregas-page__filter-btn--active {
   background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
   box-shadow: 0 2px 8px rgba(34, 197, 94, 0.35);
@@ -1312,6 +1327,14 @@
   letter-spacing: 0.025em;
 }
 
+.available-order-card__registration-date small {
+  font-size: 0.65rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  opacity: 0.85;
+}
+
 .available-order-card__badge {
   display: inline-flex;
   align-items: center;
@@ -1690,14 +1713,16 @@
 
   .available-order-card__registration-date {
     white-space: normal;
-    overflow-wrap: break-word;
+    flex-wrap: wrap;
+    row-gap: 0.125rem;
     width: auto;
     max-width: 100%;
   }
 
+  /* Solo se corta entre fecha y hora, nunca a mitad de un número */
   .available-order-card__registration-date span {
-    overflow-wrap: break-word;
-    word-break: break-word;
+    overflow-wrap: normal;
+    word-break: normal;
   }
 
   .available-order-card__product-name {
@@ -1814,6 +1839,74 @@
   font-size: 0.65rem;
   font-weight: 700;
   text-transform: uppercase;
+}
+
+/* Entrega programada / lo antes posible (DeliverySchedule) */
+.dc-banner--scheduled,
+.dc-banner--asap {
+  font-size: 0.8125rem;
+}
+
+.dc-banner__time {
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.dc-banner--asap {
+  background: #fffbeb;
+  color: #b45309;
+  border: 1px solid #fde68a;
+}
+
+.dc-banner--late {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.dc-banner__tag--late {
+  background: #dc2626;
+}
+
+/* Origen del pedido (DeliveryOrigin) */
+.dc-origin {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem 0.625rem;
+  padding: 0.4rem 0.625rem;
+  border-radius: 0.5rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+
+.dc-origin__label {
+  flex-shrink: 0;
+  font-size: 0.65rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #64748b;
+}
+
+.dc-origin .ui-origin {
+  flex-wrap: wrap;
+  row-gap: 4px;
+  min-width: 0;
+}
+
+.dc-origin .ui-origin__user {
+  white-space: normal;
+  text-align: left;
+}
+
+/* En "Pedidos Disponibles" el contenido no usa gap: separar a mano */
+.available-order-card__content > .dc-banner {
+  margin-bottom: 0.875rem;
+}
+
+.available-order-card__origin {
+  margin: -0.25rem 0 1rem;
 }
 
 /* Cabecera */

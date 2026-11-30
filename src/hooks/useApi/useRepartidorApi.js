@@ -181,8 +181,9 @@ export const useRepartidorApi = () => {
     }
   }, []);
 
-  const fetchMyDeliveries = useCallback(async (status = null) => {
-    setLoading(true);
+  // { silent: true }: refresco en segundo plano (tiempo real) sin mostrar "Cargando…"
+  const fetchMyDeliveries = useCallback(async (status = null, { silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const result = await repartidorService.getMyDeliveries(status);
@@ -194,12 +195,12 @@ export const useRepartidorApi = () => {
       setError(err.message);
       throw err;
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
-  const fetchAvailableOrders = useCallback(async () => {
-    setLoading(true);
+  const fetchAvailableOrders = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     setError(null);
     try {
       const result = await repartidorService.getAvailableOrders();
@@ -211,7 +212,7 @@ export const useRepartidorApi = () => {
       setError(err.message);
       throw err;
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }, []);
 
