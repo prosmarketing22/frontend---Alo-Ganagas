@@ -151,6 +151,12 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
   const exchangeUnits = orderDetails
     .filter(d => d.is_exchange && !d.includes_container && d.product_type !== 'ACCESORIO')
     .reduce((sum, d) => sum + (parseFloat(d.quantity) || 0), 0);
+  // Entregado: lo que realmente se registró al confirmar (0 si no recogió).
+  // extra_returned guarda lo que el cliente entregó por encima de lo pedido.
+  const isDelivered = orderStatus === 'ENTREGADO';
+  const receivedUnits = orderDetails
+    .filter(d => !d.includes_container && d.product_type !== 'ACCESORIO')
+    .reduce((sum, d) => sum + (parseInt(d.empty_received, 10) || 0) + (parseInt(d.extra_returned, 10) || 0), 0);
 
   const statusConfig = getStatusConfig(orderStatus);
   const StatusIcon = statusConfig.Icon;
@@ -244,7 +250,14 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
               {pendingDebt > 0 && <em>Debe S/ {pendingDebt.toFixed(2)}</em>}
             </span>
           )}
-          {exchangeUnits > 0 && (
+          {isDelivered ? (
+            (exchangeUnits > 0 || receivedUnits > 0) && (
+              <span className={`dc-fact ${receivedUnits > 0 ? 'dc-fact--received' : ''}`}>
+                <small>Vacíos recibidos</small>
+                <strong>{receivedUnits}</strong>
+              </span>
+            )
+          ) : exchangeUnits > 0 && (
             <span className="dc-fact dc-fact--exchange">
               <small>Vacíos a recoger</small>
               <strong>{exchangeUnits}</strong>

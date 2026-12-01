@@ -5,6 +5,7 @@ export { DeliverySchedule, DeliveryOrigin } from './DeliveryOrderMeta';
 export { ScheduledAgenda, ScheduledAgendaShortcut, buildScheduledAgenda } from './ScheduledAgenda';
 export { DeliveryModal } from './DeliveryModal';
 export { DeliverySuccessModal } from './DeliverySuccessModal';
+export { DeliveryHistory } from './history/DeliveryHistory';
 export { LoanCustomerCard } from './LoanCustomerCard';
 export { DevolucionEnvasesModal } from './DevolucionEnvasesModal';
 export { MaintenanceCard } from './MaintenanceCard';

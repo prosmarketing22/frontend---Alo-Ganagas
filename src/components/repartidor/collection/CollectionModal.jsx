@@ -91,14 +91,6 @@ const VoucherPicker = ({ method, file, preview, onPick, onRemove, required = tru
   );
 };
 
-/** Repartidor sugerido para Gerencia/Base: el asignado al cobro o el único con caja abierta. */
-const suggestedCollector = (d) => {
-  const open = (d.deliverymen || []).filter((x) => x.has_open_register);
-  const assigned = open.find((x) => x.id === d.customer?.assigned_to);
-  if (assigned) return String(assigned.id);
-  return open.length === 1 ? String(open[0].id) : '';
-};
-
 /**
  * COBRO Y DEVOLUCIÓN — dinero, balones vacíos y bidones vacíos en una sola operación.
  * @param {boolean} staff  Gerencia/Base: registran a nombre del repartidor que cobró o recogió
@@ -146,7 +138,8 @@ export const CollectionModal = ({
       setWarehouseId(mainWarehouse ? String(mainWarehouse.id) : '');
       setMixed(createMixedRows(d.payment_methods));
       if (staff) {
-        setCollectorId(suggestedCollector(d));
+        // Gerencia/Base siempre eligen el repartidor (sin preselección), como en el registro anterior
+        setCollectorId('');
         setBehavior(d.customer.payment_behavior || DEFAULT_PAYMENT_BEHAVIOR);
       }
     } catch (error) {
@@ -384,14 +377,14 @@ export const CollectionModal = ({
             <span className="cb-select">
               <CbIcon name="user" size={18} />
               <select value={collectorId} onChange={(e) => setCollectorId(e.target.value)} aria-label="Repartidor que cobró o recogió">
-                <option value="">{charge > 0 ? 'Selecciona un repartidor' : 'Recibido en oficina (sin repartidor)'}</option>
+                <option value="">Selecciona un repartidor</option>
                 {deliverymen.map((d) => (
                   <option key={d.id} value={d.id}>{d.full_name}{d.has_open_register ? ' · caja abierta' : ' — caja cerrada'}</option>
                 ))}
               </select>
               <CbIcon name="chevronDown" size={18} />
             </span>
-            <span className="cb-field__hint">El dinero entra a la caja de este repartidor (debe tenerla abierta). Los envases pueden quedar recibidos en oficina.</span>
+            <span className="cb-field__hint">El dinero entra a la caja de este repartidor (debe tenerla abierta). Si solo recibes envases y no eliges repartidor, quedan recibidos en oficina.</span>
           </label>
         )}
 

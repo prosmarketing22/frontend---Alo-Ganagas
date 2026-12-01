@@ -6,6 +6,7 @@ import {
   DeliveryCard,
   DeliveryModal,
   DeliverySuccessModal,
+  DeliveryHistory,
   DeliverySchedule,
   DeliveryOrigin,
   ScheduledAgenda,
@@ -41,15 +42,9 @@ const PackageIcon = () => (
 
 const HistoryIcon = () => (
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="12" cy="12" r="10"/>
-    <polyline points="12 6 12 12 16 14"/>
-  </svg>
-);
-
-const CheckCircleIcon = () => (
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-    <polyline points="22 4 12 14.01 9 11.01"/>
+    <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+    <path d="M3 3v5h5"/>
+    <path d="M12 7v5l3 2"/>
   </svg>
 );
 
@@ -157,9 +152,13 @@ export const RepartidorEntregasPage = () => {
     markArrived,
     completeDelivery
   } = useRepartidorApi();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   // "?vista=programados" abre directamente la agenda de pedidos programados
   const [filter, setFilter] = useState(searchParams.get('vista') === 'programados' ? 'scheduled' : 'all');
+  // Pestañas de la página: 'deliveries' (Entregas) | 'history' (Historial de Pedidos)
+  const [view, setView] = useState(searchParams.get('vista') === 'historial' ? 'history' : 'deliveries');
+  // El historial se monta al abrirlo por primera vez y luego se conserva (filtros y búsqueda)
+  const [historyVisited, setHistoryVisited] = useState(view === 'history');
   const { socket } = useSocket();
   // Re-render cada minuto para que "Atrasado" y "Hoy/Mañana" se actualicen solos
   const [nowMs, setNowMs] = useState(() => Date.now());
@@ -169,7 +168,8 @@ export const RepartidorEntregasPage = () => {
   const [completing, setCompleting] = useState(false);
   // Resumen de la última entrega confirmada ("¡Entrega Confirmada!")
   const [deliverySuccess, setDeliverySuccess] = useState(null);
-  const [historyExpanded, setHistoryExpanded] = useState(false);
+  // Al cambiar, el Historial de Pedidos se actualiza en segundo plano
+  const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
   const [arrivedLoading, setArrivedLoading] = useState(false);
   const [availableExpanded, setAvailableExpanded] = useState(true);
   const [assigningOrderId, setAssigningOrderId] = useState(null);
@@ -191,6 +191,7 @@ export const RepartidorEntregasPage = () => {
   silentRefreshRef.current = () => {
     fetchMyDeliveries(null, { silent: true }).catch(() => {});
     fetchAvailableOrders({ silent: true }).catch(() => {});
+    setHistoryRefreshKey((key) => key + 1);
     setNowMs(Date.now());
   };
 
@@ -236,6 +237,14 @@ export const RepartidorEntregasPage = () => {
     }
     setPendingScrollId(null);
   }, [pendingScrollId, filter]);
+
+  const changeView = (next) => {
+    setView(next);
+    if (next === 'history') setHistoryVisited(true);
+    // ?vista=historial conserva la pestaña al volver a la página
+    setSearchParams(next === 'history' ? { vista: 'historial' } : {}, { replace: true });
+    window.scrollTo({ top: 0 });
+  };
 
   const handleOpenFromAgenda = (orderId) => {
     setFilter('all');
@@ -352,6 +361,7 @@ export const RepartidorEntregasPage = () => {
       await completeDelivery(delivered.id, deliveryData);
       handleCloseDeliveryModal();
       setDeliverySuccess({ delivery: delivered, deliveryData, deliveredAt: new Date() });
+      setHistoryRefreshKey((key) => key + 1);
       await loadDeliveries();
     } catch (error) {
       console.error('Error completing delivery:', error);
@@ -361,16 +371,14 @@ export const RepartidorEntregasPage = () => {
     }
   };
 
-  // Separar entregas activas de completadas
+  // Entregas activas (las completadas se consultan en el Historial de Pedidos)
   const allDeliveries = myDeliveries || [];
   const activeDeliveries = allDeliveries.filter(d =>
     (d.order_status || d.status) === 'ASIGNADO' || (d.order_status || d.status) === 'EN_CAMINO'
   );
-  const completedDeliveries = allDeliveries.filter(d =>
-    (d.order_status || d.status) === 'ENTREGADO'
-  );
 
   // Filtrar entregas activas según el filtro seleccionado
+  const isHistoryView = view === 'history';
   const isAgendaView = filter === 'scheduled';
   const filteredActiveDeliveries = filter === 'all' || isAgendaView
     ? activeDeliveries
@@ -428,275 +436,271 @@ export const RepartidorEntregasPage = () => {
           </div>
         </header>
 
-        {/* Filter Tabs */}
-        <div className="entregas-page__filters">
-          <div className="entregas-page__filter-list">
-            {filterConfig.map(({ key, label, class: className }) => (
-              <button
-                key={key}
-                onClick={() => setFilter(key)}
-                className={`entregas-page__filter-btn entregas-page__filter-btn--${className} ${
-                  filter === key ? 'entregas-page__filter-btn--active' : ''
-                }`}
-              >
-                <span>{label}</span>
-                <span className="entregas-page__filter-count">{counts[key]}</span>
-              </button>
-            ))}
-          </div>
+        {/* Pestañas: Entregas / Historial de Pedidos */}
+        <div className="entregas-page__views" role="tablist" aria-label="Secciones de Mis Entregas">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={!isHistoryView}
+            className={`entregas-page__view-btn ${!isHistoryView ? 'entregas-page__view-btn--active' : ''}`}
+            onClick={() => changeView('deliveries')}
+          >
+            <TruckIcon />
+            <span>Entregas</span>
+            <span className="entregas-page__view-count">{counts.all}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={isHistoryView}
+            className={`entregas-page__view-btn ${isHistoryView ? 'entregas-page__view-btn--active' : ''}`}
+            onClick={() => changeView('history')}
+          >
+            <HistoryIcon />
+            <span>Historial</span>
+          </button>
         </div>
 
-        {/* Acceso directo a la agenda cuando hay programados */}
-        {!isAgendaView && (
-          <ScheduledAgendaShortcut
-            counts={agenda.counts}
-            onOpen={() => {
-              setFilter('scheduled');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-          />
-        )}
-
-        {/* Agenda de pedidos programados (asignados a mí + disponibles) */}
-        {isAgendaView && (
-          loading && agenda.items.length === 0 ? (
-            <div className="entregas-page__loading">
-              <div className="entregas-page__spinner"></div>
-              <p className="entregas-page__loading-text">Cargando pedidos programados...</p>
+        {/* Pestaña Entregas: activas, disponibles y agenda de programados */}
+        {!isHistoryView && (
+          <>
+          {/* Filter Tabs */}
+          <div className="entregas-page__filters">
+            <div className="entregas-page__filter-list">
+              {filterConfig.map(({ key, label, class: className }) => (
+                <button
+                  key={key}
+                  onClick={() => setFilter(key)}
+                  className={`entregas-page__filter-btn entregas-page__filter-btn--${className} ${
+                    filter === key ? 'entregas-page__filter-btn--active' : ''
+                  }`}
+                >
+                  <span>{label}</span>
+                  <span className="entregas-page__filter-count">{counts[key]}</span>
+                </button>
+              ))}
             </div>
-          ) : (
-            <ScheduledAgenda
-              agenda={agenda}
-              onTake={handleSelfAssign}
-              onOpen={handleOpenFromAgenda}
-              takingId={assigningOrderId}
+          </div>
+
+          {/* Acceso directo a la agenda cuando hay programados */}
+          {!isAgendaView && (
+            <ScheduledAgendaShortcut
+              counts={agenda.counts}
+              onOpen={() => {
+                setFilter('scheduled');
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
             />
-          )
-        )}
+          )}
 
-        {/* Seccion de Pedidos Disponibles para Autoasignacion */}
-        {!isAgendaView && !loading && availableOrders && availableOrders.length > 0 && (
-          <div className="entregas-page__available">
-            <button
-              className={`entregas-page__available-header ${availableExpanded ? 'entregas-page__available-header--expanded' : ''}`}
-              onClick={() => setAvailableExpanded(!availableExpanded)}
-            >
-              <div className="entregas-page__available-title">
-                <div className="entregas-page__available-icon">
-                  <ClipboardListIcon />
-                </div>
-                <div>
-                  <h2>Pedidos Disponibles</h2>
-                  <p>Selecciona un pedido para asignartelo</p>
-                </div>
+          {/* Agenda de pedidos programados (asignados a mí + disponibles) */}
+          {isAgendaView && (
+            loading && agenda.items.length === 0 ? (
+              <div className="entregas-page__loading">
+                <div className="entregas-page__spinner"></div>
+                <p className="entregas-page__loading-text">Cargando pedidos programados...</p>
               </div>
-              <div className="entregas-page__available-badge">
-                <PackageIcon />
-                <span>{availableOrders.length} disponible{availableOrders.length !== 1 ? 's' : ''}</span>
-                <span className={`entregas-page__available-chevron ${availableExpanded ? 'entregas-page__available-chevron--open' : ''}`}>
-                  <ChevronDownIcon />
-                </span>
-              </div>
-            </button>
+            ) : (
+              <ScheduledAgenda
+                agenda={agenda}
+                onTake={handleSelfAssign}
+                onOpen={handleOpenFromAgenda}
+                takingId={assigningOrderId}
+              />
+            )
+          )}
 
-            {availableExpanded && (
-              <div className="entregas-page__available-list">
-                {availableOrders.map((order) => {
-                  const details = order.details || [];
-                  const totalItems = details.reduce((sum, d) => sum + d.quantity, 0);
-                  const isAssigning = assigningOrderId === order.id;
+          {/* Seccion de Pedidos Disponibles para Autoasignacion */}
+          {!isAgendaView && !loading && availableOrders && availableOrders.length > 0 && (
+            <div className="entregas-page__available">
+              <button
+                className={`entregas-page__available-header ${availableExpanded ? 'entregas-page__available-header--expanded' : ''}`}
+                onClick={() => setAvailableExpanded(!availableExpanded)}
+              >
+                <div className="entregas-page__available-title">
+                  <div className="entregas-page__available-icon">
+                    <ClipboardListIcon />
+                  </div>
+                  <div>
+                    <h2>Pedidos Disponibles</h2>
+                    <p>Selecciona un pedido para asignartelo</p>
+                  </div>
+                </div>
+                <div className="entregas-page__available-badge">
+                  <PackageIcon />
+                  <span>{availableOrders.length} disponible{availableOrders.length !== 1 ? 's' : ''}</span>
+                  <span className={`entregas-page__available-chevron ${availableExpanded ? 'entregas-page__available-chevron--open' : ''}`}>
+                    <ChevronDownIcon />
+                  </span>
+                </div>
+              </button>
 
-                  return (
-                    <div key={order.id} className="available-order-card">
-                      <div className="available-order-card__status-bar"></div>
-                      <div className="available-order-card__content">
-                        {/* Cuándo entregar: programado (fecha y hora) o lo antes posible */}
-                        <DeliverySchedule order={order} />
+              {availableExpanded && (
+                <div className="entregas-page__available-list">
+                  {availableOrders.map((order) => {
+                    const details = order.details || [];
+                    const totalItems = details.reduce((sum, d) => sum + d.quantity, 0);
+                    const isAssigning = assigningOrderId === order.id;
 
-                        {/* Header */}
-                        <div className="available-order-card__header">
-                          <div className="available-order-card__order-info">
-                            <div className="available-order-card__order-icon">
-                              <PackageIcon />
+                    return (
+                      <div key={order.id} className="available-order-card">
+                        <div className="available-order-card__status-bar"></div>
+                        <div className="available-order-card__content">
+                          {/* Cuándo entregar: programado (fecha y hora) o lo antes posible */}
+                          <DeliverySchedule order={order} />
+
+                          {/* Header */}
+                          <div className="available-order-card__header">
+                            <div className="available-order-card__order-info">
+                              <div className="available-order-card__order-icon">
+                                <PackageIcon />
+                              </div>
+                              <div className="available-order-card__order-details">
+                                <h3 className="available-order-card__order-number">{order.order_number}</h3>
+                                <CustomerAddress
+                                  address={order.delivery_address}
+                                  fallback="Sin dirección"
+                                  size="lg"
+                                  clamp={false}
+                                  className="available-order-card__address"
+                                />
+                                <p className="available-order-card__customer-name">{order.customer_name}</p>
+                                {order.order_datetime && (
+                                  <p
+                                    className="available-order-card__registration-date"
+                                    title="Fecha y hora de creación del pedido"
+                                  >
+                                    <CalendarClockIcon />
+                                    <small>Creado</small>
+                                    <span>{formatRegistrationDateTime(order.order_datetime)}</span>
+                                  </p>
+                                )}
+                              </div>
                             </div>
-                            <div className="available-order-card__order-details">
-                              <h3 className="available-order-card__order-number">{order.order_number}</h3>
-                              <CustomerAddress
-                                address={order.delivery_address}
-                                fallback="Sin dirección"
-                                size="lg"
-                                clamp={false}
-                                className="available-order-card__address"
-                              />
-                              <p className="available-order-card__customer-name">{order.customer_name}</p>
-                              {order.order_datetime && (
-                                <p
-                                  className="available-order-card__registration-date"
-                                  title="Fecha y hora de creación del pedido"
-                                >
-                                  <CalendarClockIcon />
-                                  <small>Creado</small>
-                                  <span>{formatRegistrationDateTime(order.order_datetime)}</span>
-                                </p>
+                            <span className="available-order-card__badge">
+                              <span className="available-order-card__badge-dot"></span>
+                              Disponible
+                            </span>
+                          </div>
+
+                          {/* Quién registró el pedido (igual que "Origen del Pedido" en Pedidos) */}
+                          <DeliveryOrigin order={order} className="available-order-card__origin" />
+
+                          {/* Info */}
+                          <div className="available-order-card__info">
+                            <div className="available-order-card__info-item">
+                              <div className="available-order-card__info-icon">
+                                <PhoneIcon />
+                              </div>
+                              <div className="available-order-card__info-content">
+                                <span className="available-order-card__info-label">Telefono</span>
+                                <span className="available-order-card__info-value">{order.customer_phone || '-'}</span>
+                              </div>
+                            </div>
+                            <div className="available-order-card__info-item">
+                              <div className="available-order-card__info-icon">
+                                <DollarSignIcon />
+                              </div>
+                              <div className="available-order-card__info-content">
+                                <span className="available-order-card__info-label">Total</span>
+                                <span className="available-order-card__info-value available-order-card__info-value--highlight">
+                                  S/{parseFloat(order.total).toFixed(2)}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+
+                          {/* Products */}
+                          {details.length > 0 && (
+                            <div className="available-order-card__products">
+                              <div className="available-order-card__products-header">
+                                <span className="available-order-card__products-title">
+                                  <ShoppingBagIcon />
+                                  Productos
+                                </span>
+                                <span className="available-order-card__products-count">{totalItems} items</span>
+                              </div>
+                              <div className="available-order-card__products-list">
+                                {details.map((detail, idx) => (
+                                  <div key={idx} className={`available-order-card__product-item ${detail.includes_container ? 'available-order-card__product-item--container' : ''}`}>
+                                    <div className="available-order-card__product-name-wrapper">
+                                      <span className="available-order-card__product-name">{detail.product_name}</span>
+                                      {detail.includes_container && (
+                                        <span className="container-sale-badge">Venta con Envase</span>
+                                      )}
+                                    </div>
+                                    <span className="available-order-card__product-qty">x{detail.quantity}</span>
+                                  </div>
+                                ))}
+                              </div>
+                              {details.some(d => d.includes_container) && (
+                                <div className="container-sale-notice">
+                                  <span className="container-sale-notice__icon">&#9432;</span>
+                                  <span>Sin devolucion de envase vacio</span>
+                                </div>
                               )}
                             </div>
-                          </div>
-                          <span className="available-order-card__badge">
-                            <span className="available-order-card__badge-dot"></span>
-                            Disponible
-                          </span>
-                        </div>
+                          )}
 
-                        {/* Quién registró el pedido (igual que "Origen del Pedido" en Pedidos) */}
-                        <DeliveryOrigin order={order} className="available-order-card__origin" />
-
-                        {/* Info */}
-                        <div className="available-order-card__info">
-                          <div className="available-order-card__info-item">
-                            <div className="available-order-card__info-icon">
-                              <PhoneIcon />
-                            </div>
-                            <div className="available-order-card__info-content">
-                              <span className="available-order-card__info-label">Telefono</span>
-                              <span className="available-order-card__info-value">{order.customer_phone || '-'}</span>
-                            </div>
+                          {/* Actions */}
+                          <div className="available-order-card__actions">
+                            <button
+                              className={`available-order-card__btn available-order-card__btn--assign ${isAssigning ? 'available-order-card__btn--assigning' : ''}`}
+                              onClick={() => handleSelfAssign(order.id)}
+                              disabled={isAssigning}
+                            >
+                              <UserPlusIcon />
+                              {isAssigning ? 'Asignando...' : 'Tomar este pedido'}
+                            </button>
                           </div>
-                          <div className="available-order-card__info-item">
-                            <div className="available-order-card__info-icon">
-                              <DollarSignIcon />
-                            </div>
-                            <div className="available-order-card__info-content">
-                              <span className="available-order-card__info-label">Total</span>
-                              <span className="available-order-card__info-value available-order-card__info-value--highlight">
-                                S/{parseFloat(order.total).toFixed(2)}
-                              </span>
-                            </div>
-                          </div>
-                        </div>
-
-                        {/* Products */}
-                        {details.length > 0 && (
-                          <div className="available-order-card__products">
-                            <div className="available-order-card__products-header">
-                              <span className="available-order-card__products-title">
-                                <ShoppingBagIcon />
-                                Productos
-                              </span>
-                              <span className="available-order-card__products-count">{totalItems} items</span>
-                            </div>
-                            <div className="available-order-card__products-list">
-                              {details.map((detail, idx) => (
-                                <div key={idx} className={`available-order-card__product-item ${detail.includes_container ? 'available-order-card__product-item--container' : ''}`}>
-                                  <div className="available-order-card__product-name-wrapper">
-                                    <span className="available-order-card__product-name">{detail.product_name}</span>
-                                    {detail.includes_container && (
-                                      <span className="container-sale-badge">Venta con Envase</span>
-                                    )}
-                                  </div>
-                                  <span className="available-order-card__product-qty">x{detail.quantity}</span>
-                                </div>
-                              ))}
-                            </div>
-                            {details.some(d => d.includes_container) && (
-                              <div className="container-sale-notice">
-                                <span className="container-sale-notice__icon">&#9432;</span>
-                                <span>Sin devolucion de envase vacio</span>
-                              </div>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Actions */}
-                        <div className="available-order-card__actions">
-                          <button
-                            className={`available-order-card__btn available-order-card__btn--assign ${isAssigning ? 'available-order-card__btn--assigning' : ''}`}
-                            onClick={() => handleSelfAssign(order.id)}
-                            disabled={isAssigning}
-                          >
-                            <UserPlusIcon />
-                            {isAssigning ? 'Asignando...' : 'Tomar este pedido'}
-                          </button>
                         </div>
                       </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Content - Entregas Activas */}
-        {isAgendaView ? null : loading ? (
-          <div className="entregas-page__loading">
-            <div className="entregas-page__spinner"></div>
-            <p className="entregas-page__loading-text">Cargando entregas...</p>
-          </div>
-        ) : filteredActiveDeliveries.length === 0 ? (
-          <div className="entregas-page__empty">
-            <div className="entregas-page__empty-icon">
-              <PackageIcon />
+                    );
+                  })}
+                </div>
+              )}
             </div>
-            <h2 className="entregas-page__empty-title">No hay entregas pendientes</h2>
-            <p className="entregas-page__empty-text">
-              {filter === 'all'
-                ? 'No tienes entregas asignadas en este momento'
-                : `No hay entregas con estado: ${filterConfig.find(f => f.key === filter)?.label || filter}`}
-            </p>
-          </div>
-        ) : (
-          <div className="entregas-page__list">
-            {filteredActiveDeliveries.map((delivery) => (
-              <div key={delivery.id} id={`delivery-card-${delivery.id}`} className="entregas-page__card-anchor">
-                <DeliveryCard
-                  delivery={delivery}
-                  onStart={handleStartDelivery}
-                  onArrived={handleMarkArrived}
-                  onComplete={handleOpenDeliveryModal}
-                />
-              </div>
-            ))}
-          </div>
-        )}
+          )}
 
-        {/* Historial de Rutas - Entregas Completadas */}
-        {!isAgendaView && !loading && completedDeliveries.length > 0 && (
-          <div className="entregas-page__history">
-            <button
-              className={`entregas-page__history-header ${historyExpanded ? 'entregas-page__history-header--expanded' : ''}`}
-              onClick={() => setHistoryExpanded(!historyExpanded)}
-            >
-              <div className="entregas-page__history-title">
-                <div className="entregas-page__history-icon">
-                  <HistoryIcon />
-                </div>
-                <div>
-                  <h2>Historial de Rutas</h2>
-                  <p>Entregas completadas del día</p>
-                </div>
+          {/* Content - Entregas Activas */}
+          {isAgendaView ? null : loading ? (
+            <div className="entregas-page__loading">
+              <div className="entregas-page__spinner"></div>
+              <p className="entregas-page__loading-text">Cargando entregas...</p>
+            </div>
+          ) : filteredActiveDeliveries.length === 0 ? (
+            <div className="entregas-page__empty">
+              <div className="entregas-page__empty-icon">
+                <PackageIcon />
               </div>
-              <div className="entregas-page__history-badge">
-                <CheckCircleIcon />
-                <span>{completedDeliveries.length} completada{completedDeliveries.length !== 1 ? 's' : ''}</span>
-                <span className={`entregas-page__history-chevron ${historyExpanded ? 'entregas-page__history-chevron--open' : ''}`}>
-                  <ChevronDownIcon />
-                </span>
-              </div>
-            </button>
-
-            {historyExpanded && (
-              <div className="entregas-page__history-list">
-                {completedDeliveries.map((delivery) => (
+              <h2 className="entregas-page__empty-title">No hay entregas pendientes</h2>
+              <p className="entregas-page__empty-text">
+                {filter === 'all'
+                  ? 'No tienes entregas asignadas en este momento'
+                  : `No hay entregas con estado: ${filterConfig.find(f => f.key === filter)?.label || filter}`}
+              </p>
+            </div>
+          ) : (
+            <div className="entregas-page__list">
+              {filteredActiveDeliveries.map((delivery) => (
+                <div key={delivery.id} id={`delivery-card-${delivery.id}`} className="entregas-page__card-anchor">
                   <DeliveryCard
-                    key={delivery.id}
                     delivery={delivery}
                     onStart={handleStartDelivery}
                     onArrived={handleMarkArrived}
                     onComplete={handleOpenDeliveryModal}
                   />
-                ))}
-              </div>
-            )}
+                </div>
+              ))}
+            </div>
+          )}
+          </>
+        )}
+
+        {/* Pestaña Historial: Mis entregas / Todas las entregas (solo lectura) */}
+        {historyVisited && (
+          <div hidden={!isHistoryView}>
+            <DeliveryHistory refreshKey={historyRefreshKey} />
           </div>
         )}
 

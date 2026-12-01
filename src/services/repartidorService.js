@@ -64,6 +64,21 @@ const repartidorService = {
     return apiClient.get(`/orders/my-orders-preregistration${statusParam}`);
   },
 
+  // Historial de pedidos (solo lectura): scope 'mine' | 'all' + búsqueda y filtros
+  getDeliveryHistory: async (params = {}) => {
+    const query = new URLSearchParams();
+    Object.entries(params).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') query.append(key, value);
+    });
+    const queryString = query.toString();
+    return apiClient.get(`/repartidor/delivery-history${queryString ? `?${queryString}` : ''}`);
+  },
+
+  // Opciones de filtros del historial (repartidores y productos)
+  getDeliveryHistoryOptions: async () => {
+    return apiClient.get('/repartidor/delivery-history/options');
+  },
+
   // Obtener pedidos disponibles para autoasignacion
   getAvailableOrders: async () => {
     return apiClient.get('/orders/available');
