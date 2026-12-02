@@ -18,3 +18,5 @@ export { TablePagination } from './TablePagination';
 export { UiModal } from './UiModal';
 export { KpiCard, KpiGrid } from './KpiCard';
 export { LineTabs } from './LineTabs';
+export { ColumnToggle } from './ColumnToggle';
+export { TopScrollContainer } from './TopScrollContainer';

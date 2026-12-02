@@ -252,6 +252,31 @@
   border: none;
 }
 
+.cp-filters-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+/* Búsqueda universal (con o sin tildes) */
+.cp-search-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.cp-search-hint {
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: #e8f7ee;
+  color: #1f7a45;
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: help;
+}
+
 .cp-filter-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -282,7 +307,8 @@
 /* ---------- Tabla ---------- */
 /* La tabla se estira a todo el ancho disponible; solo hace scroll horizontal
    en pantallas angostas, con la columna "Cliente" fija a la izquierda. */
-/* Doble clase: estas reglas deben ganarle a customers.css (que carga después) */
+/* Doble clase: estas reglas deben ganarle a customers.css (que carga después).
+   El min-width real lo fija CustomerTable en línea según las columnas visibles. */
 .customers-table.cp-customers-table {
   width: 100%;
   min-width: 1240px;

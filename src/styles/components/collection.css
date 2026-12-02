@@ -67,6 +67,52 @@
   flex-shrink: 0;
 }
 
+.cb-hero__text { flex: 1; min-width: 0; }
+
+/* Acceso directo al Historial de Cobros (1.png). En el celular: compacto, solo ícono + título */
+.cb-hero__history {
+  flex-shrink: 0;
+  max-width: 108px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 8px 10px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.cb-hero__history span { display: flex; flex-direction: column; gap: 2px; }
+.cb-hero__history b { font-size: 0.78rem; font-weight: 800; line-height: 1.15; }
+.cb-hero__history small { display: none; font-size: 0.74rem; line-height: 1.25; color: rgba(255, 255, 255, 0.88); }
+.cb-hero__history:hover { background: rgba(255, 255, 255, 0.2); }
+.cb-hero__history.is-on { background: #fff; color: var(--cb-blue); border-color: #fff; }
+.cb-hero__history.is-on small { color: var(--cb-muted); }
+
+/* En el celular el ícono de billetera cede su espacio al acceso directo */
+@media (max-width: 479px) {
+  .cb-hero > .cb-hero__icon { display: none; }
+}
+
+@media (min-width: 480px) {
+  .cb-hero__history {
+    max-width: 250px;
+    flex-direction: row;
+    gap: 10px;
+    padding: 10px 14px;
+    text-align: left;
+  }
+
+  .cb-hero__history b { font-size: 0.92rem; }
+  .cb-hero__history small { display: block; }
+}
+
 /* ---------- Búsqueda y filtro ---------- */
 .cb-toolbar { display: flex; gap: 8px; }
 
@@ -169,6 +215,21 @@
 }
 
 .cb-tabs button.is-on { background: var(--cb-blue); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(21, 101, 230, 0.28); }
+
+/* Tres pestañas: Pendientes · Pagados · Historial de Cobros. Cada una toma el ancho de su texto
+   y reparte el sobrante, así "Pendientes (19)" no se parte en dos líneas en el celular. */
+.cb-tabs--3 { display: flex; gap: 6px; }
+.cb-tabs--3 button { flex: 1 1 auto; min-width: 0; padding: 0 8px; font-size: clamp(0.84rem, 3.6vw, 1.05rem); line-height: 1.15; white-space: nowrap; }
+.cb-tabs__history { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
+.cb-tabs__long { display: none; }
+
+@media (max-width: 340px) {
+  .cb-tabs--3 button { white-space: normal; padding: 0 5px; }
+}
+
+@media (min-width: 560px) {
+  .cb-tabs__long { display: inline; }
+}
 
 /* ---------- Totales ---------- */
 .cb-totals {

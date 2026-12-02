@@ -108,6 +108,52 @@ const ICONS = {
       <path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5" />
       <path d="M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5" />
     </>
+  ),
+  // Historial (reloj con flecha de regreso)
+  history: (
+    <>
+      <path d="M3 12a9 9 0 1 0 2.6-6.4L3 8" />
+      <path d="M3 3v5h5M12 7.5V12l3 2" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3" y="4.5" width="18" height="16.5" rx="2.5" />
+      <path d="M16 2.5v4M8 2.5v4M3 10h18" />
+    </>
+  ),
+  users: (
+    <>
+      <circle cx="9" cy="7.5" r="3.5" />
+      <path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6" />
+      <path d="M16 4.2a3.5 3.5 0 0 1 0 6.6M18 14.4c2 .7 3.5 2.6 3.5 5.6" />
+    </>
+  ),
+  // Moto de reparto
+  moto: (
+    <>
+      <circle cx="5.5" cy="17" r="3" />
+      <circle cx="18.5" cy="17" r="3" />
+      <path d="M8.5 17h6l-2.5-6H9M14.5 17l1.5-7h2.5M16 6.5h3" />
+    </>
+  ),
+  lock: (
+    <>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </>
+  ),
+  smartphone: (
+    <>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M11 18h2" />
+    </>
+  ),
+  transfer: (
+    <>
+      <path d="M4 8h14m-4-4 4 4-4 4" />
+      <path d="M20 16H6m4-4-4 4 4 4" />
+    </>
   )
 };
 

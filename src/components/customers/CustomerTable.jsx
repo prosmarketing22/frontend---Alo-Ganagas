@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { BadgeNivel } from './BadgeNivel';
 import { PaymentBehaviorBadge } from './PaymentBehaviorBadge';
 import { CustomerIdentity } from '../common/CustomerIdentity';
+import { TopScrollContainer } from '../ui/TopScrollContainer';
 import {
   CUSTOMER_TYPE_LABELS,
   ROLE_LABELS,
@@ -11,6 +12,31 @@ import {
   formatDate,
   formatTime
 } from '../../utils/customerProfile';
+
+/**
+ * Columnas que se pueden mostrar u ocultar (botón "Columnas").
+ * "#", "Cliente" y "Acciones" siempre se muestran.
+ */
+export const CUSTOMER_TABLE_COLUMNS = [
+  { key: 'code', label: 'Código / DNI' },
+  { key: 'type', label: 'Tipo' },
+  { key: 'phone', label: 'Teléfono' },
+  { key: 'level', label: 'Nivel' },
+  { key: 'behavior', label: 'Comportamiento de pago' },
+  { key: 'condition', label: 'Condición' },
+  { key: 'credit_limit', label: 'Límite crédito' },
+  { key: 'ganagas', label: 'Saldo Ganagas' },
+  { key: 'debt', label: 'Deuda actual' },
+  { key: 'status', label: 'Estado' },
+  { key: 'registered', label: 'Registro' },
+  { key: 'follow_up', label: 'Seguimiento' }
+];
+
+// Ancho mínimo de la tabla según las columnas visibles (con todas: 1240 px)
+const BASE_MIN_WIDTH = 400;
+const COLUMN_MIN_WIDTH = 70;
+
+const ALL_COLUMNS_VISIBLE = () => true;
 
 // Umbral (en días) sin compras a partir del cual se marca "Sin compras recientes".
 const INACTIVITY_DAYS = 30;
@@ -116,8 +142,11 @@ export const CustomerTable = ({
   onViewReferrals,
   onViewPrices,
   onToggleStatus,
-  startIndex = 0
+  startIndex = 0,
+  isColumnVisible = ALL_COLUMNS_VISIBLE
 }) => {
+  const show = isColumnVisible;
+
   if (loading) {
     return (
       <div className="customers-table-loading">
@@ -136,25 +165,34 @@ export const CustomerTable = ({
     );
   }
 
+  const visibleOptional = CUSTOMER_TABLE_COLUMNS.filter((column) => show(column.key)).length;
+
   return (
-    <div className="customers-table-container">
-      <table className="customers-table cp-customers-table">
+    <TopScrollContainer className="customers-table-container" ariaLabel="Desplazar la tabla de clientes">
+      <table
+        className="customers-table cp-customers-table"
+        style={{ minWidth: BASE_MIN_WIDTH + visibleOptional * COLUMN_MIN_WIDTH }}
+      >
         <thead>
           <tr>
             <th>#</th>
             <th><SortHeader label="Cliente" field="name" sort={sort} onSortChange={onSortChange} /></th>
-            <th>Código / DNI</th>
-            <th>Tipo</th>
-            <th>Teléfono</th>
-            <th>Nivel</th>
-            <th>Comportamiento de pago</th>
-            <th>Condición</th>
-            <th className="cp-num">Límite crédito</th>
-            <th className="cp-num">Saldo Ganagas</th>
-            <th className="cp-num"><SortHeader label="Deuda actual" field="debt" sort={sort} onSortChange={onSortChange} /></th>
-            <th>Estado</th>
-            <th><SortHeader label="Registro" field="registered" sort={sort} onSortChange={onSortChange} /></th>
-            <th>Seguimiento</th>
+            {show('code') && <th>Código / DNI</th>}
+            {show('type') && <th>Tipo</th>}
+            {show('phone') && <th>Teléfono</th>}
+            {show('level') && <th>Nivel</th>}
+            {show('behavior') && <th>Comportamiento de pago</th>}
+            {show('condition') && <th>Condición</th>}
+            {show('credit_limit') && <th className="cp-num">Límite crédito</th>}
+            {show('ganagas') && <th className="cp-num">Saldo Ganagas</th>}
+            {show('debt') && (
+              <th className="cp-num"><SortHeader label="Deuda actual" field="debt" sort={sort} onSortChange={onSortChange} /></th>
+            )}
+            {show('status') && <th>Estado</th>}
+            {show('registered') && (
+              <th><SortHeader label="Registro" field="registered" sort={sort} onSortChange={onSortChange} /></th>
+            )}
+            {show('follow_up') && <th>Seguimiento</th>}
             <th>Acciones</th>
           </tr>
         </thead>
@@ -180,58 +218,74 @@ export const CustomerTable = ({
                     details={[customer.email && <span className="customers-info-email">{customer.email}</span>]}
                   />
                 </td>
-                <td>
-                  <span className="customers-referral-code" title="Código para compartir">{customer.referral_code || '-'}</span>
-                  <span className="cp-cell-sub" title="DNI / RUC">{customer.dni || 'Sin DNI / RUC'}</span>
-                </td>
-                <td>
-                  <span className={`customers-type ${customer.customer_type === 'NEGOCIO' ? 'customers-type--negocio' : ''}`}>
-                    {CUSTOMER_TYPE_LABELS[customer.customer_type] || customer.customer_type}
-                  </span>
-                </td>
-                <td>{customer.phone || '-'}</td>
-                <td><BadgeNivel nivel={customer.loyalty_level} /></td>
-                <td><PaymentBehaviorBadge behavior={customer.payment_behavior} size="sm" /></td>
-                <td>
-                  <span className={`cp-condition cp-condition--${isCredit ? 'credit' : 'cash'}`}>
-                    {isCredit ? 'Crédito' : 'Contado'}
-                  </span>
-                  {isCredit && <span className="cp-cell-sub">{customer.credit_days} días</span>}
-                </td>
-                <td className="cp-num">{isCredit ? formatCurrency(customer.credit_limit) : <span className="cp-muted">—</span>}</td>
-                <td className="cp-num customers-balance">{formatCurrency(customer.ganagas_balance)}</td>
-                <td className="cp-num">
-                  <span className={debt > 0 ? 'cp-debt' : 'cp-debt cp-debt--zero'}>{formatCurrency(debt)}</span>
-                  {overdue > 0 && <span className="cp-cell-sub cp-cell-sub--danger">Vencido {formatCurrency(overdue)}</span>}
-                </td>
-                <td>
-                  <button
-                    onClick={() => onToggleStatus(customer)}
-                    className={`customers-status-btn ${customer.status === 'active' ? 'customers-status-btn--active' : 'customers-status-btn--inactive'}`}
-                    title={customer.status === 'active' ? 'Clic para inactivar' : 'Clic para activar'}
-                  >
-                    {customer.status === 'active' ? 'Activo' : 'Inactivo'}
-                  </button>
-                </td>
-                <td>
-                  <div className="cp-registration">
-                    <span className="cp-registration-date">
-                      {formatDate(customer.date_time_registration)} <em>{formatTime(customer.date_time_registration)}</em>
+                {show('code') && (
+                  <td>
+                    <span className="customers-referral-code" title="Código para compartir">{customer.referral_code || '-'}</span>
+                    <span className="cp-cell-sub" title="DNI / RUC">{customer.dni || 'Sin DNI / RUC'}</span>
+                  </td>
+                )}
+                {show('type') && (
+                  <td>
+                    <span className={`customers-type ${customer.customer_type === 'NEGOCIO' ? 'customers-type--negocio' : ''}`}>
+                      {CUSTOMER_TYPE_LABELS[customer.customer_type] || customer.customer_type}
                     </span>
-                    <span className="cp-registration-by" title="Registrado por">
-                      {customer.registered_by_name || SELF_REGISTRATION_LABEL}
+                  </td>
+                )}
+                {show('phone') && <td>{customer.phone || '-'}</td>}
+                {show('level') && <td><BadgeNivel nivel={customer.loyalty_level} /></td>}
+                {show('behavior') && <td><PaymentBehaviorBadge behavior={customer.payment_behavior} size="sm" /></td>}
+                {show('condition') && (
+                  <td>
+                    <span className={`cp-condition cp-condition--${isCredit ? 'credit' : 'cash'}`}>
+                      {isCredit ? 'Crédito' : 'Contado'}
                     </span>
-                    {customer.registered_by_name && (
-                      <span className="cp-cell-sub">{ROLE_LABELS[customer.registration_role] || customer.registration_role}</span>
-                    )}
-                  </div>
-                </td>
-                <td>
-                  <span className={`customers-followup customers-followup--${followUp.level}`} title={followUp.title}>
-                    {followUp.label}
-                  </span>
-                  {followUp.detail && <span className="cp-cell-sub">{followUp.detail}</span>}
-                </td>
+                    {isCredit && <span className="cp-cell-sub">{customer.credit_days} días</span>}
+                  </td>
+                )}
+                {show('credit_limit') && (
+                  <td className="cp-num">{isCredit ? formatCurrency(customer.credit_limit) : <span className="cp-muted">—</span>}</td>
+                )}
+                {show('ganagas') && <td className="cp-num customers-balance">{formatCurrency(customer.ganagas_balance)}</td>}
+                {show('debt') && (
+                  <td className="cp-num">
+                    <span className={debt > 0 ? 'cp-debt' : 'cp-debt cp-debt--zero'}>{formatCurrency(debt)}</span>
+                    {overdue > 0 && <span className="cp-cell-sub cp-cell-sub--danger">Vencido {formatCurrency(overdue)}</span>}
+                  </td>
+                )}
+                {show('status') && (
+                  <td>
+                    <button
+                      onClick={() => onToggleStatus(customer)}
+                      className={`customers-status-btn ${customer.status === 'active' ? 'customers-status-btn--active' : 'customers-status-btn--inactive'}`}
+                      title={customer.status === 'active' ? 'Clic para inactivar' : 'Clic para activar'}
+                    >
+                      {customer.status === 'active' ? 'Activo' : 'Inactivo'}
+                    </button>
+                  </td>
+                )}
+                {show('registered') && (
+                  <td>
+                    <div className="cp-registration">
+                      <span className="cp-registration-date">
+                        {formatDate(customer.date_time_registration)} <em>{formatTime(customer.date_time_registration)}</em>
+                      </span>
+                      <span className="cp-registration-by" title="Registrado por">
+                        {customer.registered_by_name || SELF_REGISTRATION_LABEL}
+                      </span>
+                      {customer.registered_by_name && (
+                        <span className="cp-cell-sub">{ROLE_LABELS[customer.registration_role] || customer.registration_role}</span>
+                      )}
+                    </div>
+                  </td>
+                )}
+                {show('follow_up') && (
+                  <td>
+                    <span className={`customers-followup customers-followup--${followUp.level}`} title={followUp.title}>
+                      {followUp.label}
+                    </span>
+                    {followUp.detail && <span className="cp-cell-sub">{followUp.detail}</span>}
+                  </td>
+                )}
                 <td>
                   <div className="customers-actions">
                     <Link to={`/customers/${customer.id}`} className="customers-action-btn cp-action--view" title="Ver vista 360">
@@ -266,6 +320,6 @@ export const CustomerTable = ({
           })}
         </tbody>
       </table>
-    </div>
+    </TopScrollContainer>
   );
 };

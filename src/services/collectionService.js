@@ -18,6 +18,9 @@ export const collectionService = {
   getCustomer: (customerId) => apiClient.get(`/collections/customers/${customerId}`),
   listMine: (days = 7) => apiClient.get(`/collections/mine${toQuery({ days })}`),
   register: (formData) => apiClient.post('/collections', formData),
+  // Historial de Cobros (solo lectura): scope=mine|all, search, date_from, date_to, user_id, payment_method, status
+  listHistory: (params) => apiClient.get(`/collections/history${toQuery(params)}`),
+  getHistoryOptions: () => apiClient.get('/collections/history/options'),
 
   // Gerencia y Base
   getReport: (params) => apiClient.get(`/collections/report${toQuery(params)}`),

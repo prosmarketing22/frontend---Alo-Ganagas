@@ -6,7 +6,10 @@ import { useAuth } from '../../features/auth/useAuth';
 import { customerService } from '../../services/customerService';
 import { Tabs } from '../../components/common/Tabs';
 import { DateRangePicker } from '../../components/common/DateRangePicker';
-import { CustomerTable } from '../../components/customers/CustomerTable';
+import { CustomerTable, CUSTOMER_TABLE_COLUMNS } from '../../components/customers/CustomerTable';
+import { ColumnToggle } from '../../components/ui/ColumnToggle';
+import { UiIcon } from '../../components/ui/UiIcon';
+import { useColumnVisibility } from '../../hooks/useColumnVisibility';
 import { CustomerForm } from '../../components/customers/CustomerForm';
 import { CustomerBirthdaysTab } from '../../components/customers/CustomerBirthdaysTab';
 import { CustomerHistoryModal } from '../../components/customers/CustomerHistoryModal';
@@ -95,6 +98,8 @@ export const CustomersPage = () => {
   const [stats, setStats] = useState(null);
   const [registrars, setRegistrars] = useState([]);
   const [exporting, setExporting] = useState(false);
+  // Columnas visibles de la tabla (se recuerdan en este navegador)
+  const columns = useColumnVisibility('alo.customers.hiddenColumns', CUSTOMER_TABLE_COLUMNS);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedCustomer, setSelectedCustomer] = useState(null);
@@ -320,16 +325,39 @@ export const CustomersPage = () => {
               </button>
             ))}
           </div>
-          <button type="button" className="cp-btn cp-btn--ghost" onClick={handleClearFilters} disabled={!hasActiveFilters}>
-            ↺ Limpiar filtros
-          </button>
+          <div className="cp-filters-actions">
+            <ColumnToggle
+              columns={CUSTOMER_TABLE_COLUMNS}
+              isVisible={columns.isVisible}
+              onToggle={columns.toggle}
+              onShowAll={columns.showAll}
+            />
+            <button type="button" className="cp-btn cp-btn--ghost" onClick={handleClearFilters} disabled={!hasActiveFilters}>
+              ↺ Limpiar filtros
+            </button>
+          </div>
         </div>
 
         <div className="cp-filter-grid">
           <div className="customers-filter-group cp-filter-group--wide">
-            <label className="customers-filter-label">Buscar</label>
-            <input type="text" name="search" value={filters.search} onChange={handleFilterChange}
-              className="customers-filter-input" placeholder="Nombre, email, DNI, teléfono, código..." />
+            <label className="customers-filter-label cp-search-label" htmlFor="customers-search">
+              Búsqueda universal
+              <span className="cp-search-hint" title="Escribe con o sin tildes: «Maria» también encuentra «María». Busca por nombre, email, DNI / RUC, teléfono, dirección, distrito o código.">
+                Con o sin tildes (á, é, í, ó, ú, ñ)
+              </span>
+            </label>
+            <div className="ui-search-field">
+              <UiIcon name="search" size={16} className="ui-search-field__icon" />
+              <input id="customers-search" type="text" name="search" value={filters.search} onChange={handleFilterChange}
+                className="customers-filter-input ui-search-field__input" autoComplete="off"
+                placeholder="Nombre, email, DNI, teléfono, dirección, código..." />
+              {filters.search && (
+                <button type="button" className="ui-search-field__clear" onClick={() => setFilter('search', '')}
+                  aria-label="Limpiar búsqueda" title="Limpiar búsqueda">
+                  <UiIcon name="close" size={14} />
+                </button>
+              )}
+            </div>
           </div>
           <div className="customers-filter-group">
             <label className="customers-filter-label">Nivel</label>
@@ -434,6 +462,7 @@ export const CustomersPage = () => {
         onViewReferrals={(customer) => { setCustomerForModal(customer); setIsReferralsModalOpen(true); }}
         onViewPrices={(customer) => { setCustomerForModal(customer); setIsPricesModalOpen(true); }}
         onToggleStatus={handleToggleStatus}
+        isColumnVisible={columns.isVisible}
       />
 
       {!loading && data.length > 0 && (
