@@ -121,3 +121,62 @@
     width: min(31.5%, 200px);
   }
 }
+
+/* === MOBILE: diseño 1.png (celular de 360 px) ===
+   Tarjeta blanca compacta: ícono, título en dos líneas y flecha azul;
+   sin subtítulo ni ilustración. */
+@media (max-width: 767px) {
+  .schedule-banner {
+    min-height: 50.5px;
+    padding: 0 12.5px 0 17px;
+    border-radius: 13px;
+    background: #fdfeff;
+    box-shadow: 0 2px 8px rgba(0, 18, 90, 0.22);
+  }
+
+  .schedule-banner__icon {
+    width: 52.5px;
+    height: 38px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #0a96fe 0%, #0878fb 45%, #075bf2 100%);
+    box-shadow: 0 2px 5px rgba(0, 80, 230, 0.32);
+  }
+
+  .schedule-banner__icon-svg {
+    width: 33px;
+    height: 33px;
+  }
+
+  .schedule-banner__text {
+    padding: 4px 0 4px 16px;
+  }
+
+  .schedule-banner__title {
+    /* 18 px desde 360 px de ancho; en pantallas más angostas se achica
+       para mantener el título en dos líneas */
+    font-size: clamp(14px, calc(6vw - 3.6px), 18px);
+    font-weight: 700;
+    line-height: 20px;
+    letter-spacing: -0.035em;
+    color: #0b1462;
+    font-variation-settings: 'opsz' 32;
+  }
+
+  .schedule-banner__subtitle,
+  .schedule-banner__art {
+    display: none;
+  }
+
+  .schedule-banner__chevron {
+    width: 31px;
+    height: 31px;
+    margin: 0 0 0 6px;
+    background: linear-gradient(180deg, #1b74ff 0%, #0060fd 55%, #0450ea 100%);
+    box-shadow: 0 2px 5px rgba(0, 70, 230, 0.35);
+  }
+
+  .schedule-banner__chevron svg {
+    width: 60%;
+    height: 60%;
+  }
+}

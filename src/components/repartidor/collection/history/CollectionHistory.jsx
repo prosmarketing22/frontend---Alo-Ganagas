@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { collectionService } from '../../../../services/collectionService';
 import { DateRangePicker } from '../../../common/DateRangePicker';
 import { CbIcon } from '../CollectionIcons';
-import { methodLabel, money, unitLabel } from '../collectionUtils';
+import { formatShortDate, methodLabel, money, unitLabel } from '../collectionUtils';
 import { CollectionHistoryCard } from './CollectionHistoryCard';
 import { CollectionHistoryDetailModal } from './CollectionHistoryDetailModal';
 import { EMPTY_FILTERS, HISTORY_SCOPES, STATUS_OPTIONS, defaultDateRange } from './collectionHistoryUtils';
@@ -31,22 +31,33 @@ const SelectPill = ({ icon, label, allLabel, value, options, onChange }) => {
 
 const SkeletonCard = () => <div className="cb-card cb-card--skeleton ch-skeleton" aria-hidden="true" />;
 
+/** "03/11/2026 – 03/12/2026" o "Todas las fechas" */
+const rangeText = (from, to) => {
+  if (!from && !to) return 'Todas las fechas';
+  if (from && to && from === to) return formatShortDate(from, { year: true });
+  return `${from ? formatShortDate(from, { year: true }) : '…'} – ${to ? formatShortDate(to, { year: true }) : 'hoy'}`;
+};
+
 /**
- * HISTORIAL DE COBROS del repartidor (réplica de 1.png), solo lectura.
+ * HISTORIAL DE PAGOS del repartidor (réplica de 1.png), solo lectura. Une lo que antes eran las
+ * pestañas "Pagados" e "Historial": pagos, devoluciones y recuperación de envases.
  *  - "Todos los cobros": los de todos los repartidores (cada repartidor ve los de sus compañeros).
- *  - "Mis cobros": solo los del repartidor que inició sesión.
- * Búsqueda universal (cliente, teléfono, dirección, Nº de cobro o pedido) y filtros por fecha,
- * repartidor, tipo de pago y estado.
+ *  - "Mis cobros": solo los del repartidor que inició sesión (lo que antes era "Pagados").
+ * Cada tarjeta es una visita: el pago y el recojo de vacíos al mismo cliente salen juntos.
+ * Búsqueda universal siempre a la vista; el botón Filtrar abre fechas, alcance, repartidor,
+ * tipo de pago y estado.
  *
- * @param {number} refreshKey  Al cambiar, se recarga en silencio la primera página
+ * @param {number} refreshKey   Al cambiar, se recarga en silencio la primera página
+ * @param {'all'|'mine'} initialScope
+ * @param {Function} onBack     Flecha "atrás" del encabezado (vuelve a Pendientes)
  */
-export const CollectionHistory = ({ refreshKey = 0 }) => {
-  const [scope, setScope] = useState('all');
+export const CollectionHistory = ({ refreshKey = 0, initialScope = 'all', onBack }) => {
+  const [scope, setScope] = useState(initialScope === 'mine' ? 'mine' : 'all');
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');
   const [defaults] = useState(defaultDateRange);
   const [filters, setFilters] = useState(() => ({ ...EMPTY_FILTERS, ...defaults }));
-  const [showMore, setShowMore] = useState(false);
+  const [panelOpen, setPanelOpen] = useState(false);
   const [options, setOptions] = useState({ collectors: [], payment_methods: [], me: null });
   const [items, setItems] = useState([]);
   const [summary, setSummary] = useState(null);
@@ -96,7 +107,7 @@ export const CollectionHistory = ({ refreshKey = 0 }) => {
       if (!append) setSummary(result?.summary || null);
     } catch (err) {
       if (requestId !== requestIdRef.current) return;
-      setError(err.message || 'No se pudo cargar el historial de cobros');
+      setError(err.message || 'No se pudo cargar el historial de pagos');
       if (!append) setItems([]);
     } finally {
       if (requestId === requestIdRef.current) {
@@ -140,15 +151,16 @@ export const CollectionHistory = ({ refreshKey = 0 }) => {
   };
 
   const datesChanged = filters.date_from !== defaults.date_from || filters.date_to !== defaults.date_to;
-  const activeCount = useMemo(() => {
+  // Filtros del panel (la búsqueda y el alcance se ven siempre)
+  const panelCount = useMemo(() => {
     let count = 0;
     if (datesChanged) count += 1;
     if (scope === 'all' && filters.user_id) count += 1;
     if (filters.payment_method) count += 1;
     if (filters.status) count += 1;
-    if (search) count += 1;
     return count;
-  }, [datesChanged, filters, scope, search]);
+  }, [datesChanged, filters, scope]);
+  const activeCount = panelCount + (search ? 1 : 0);
 
   const collectorOptions = useMemo(() => (options.collectors || []).map((c) => ({
     value: String(c.id),
@@ -160,122 +172,152 @@ export const CollectionHistory = ({ refreshKey = 0 }) => {
     label: methodLabel(code)
   })), [options.payment_methods]);
 
+  // Resumen de lo que se está viendo (debajo de la búsqueda)
+  const collectorName = scope === 'all' && filters.user_id
+    ? collectorOptions.find((o) => o.value === String(filters.user_id))?.label
+    : null;
+  const statusName = STATUS_OPTIONS.find((o) => o.value === filters.status)?.label;
+
   const hasMore = pagination.page < pagination.totalPages;
   const total = pagination.total || 0;
 
   return (
     <section className="ch" aria-labelledby="ch-title">
-      {/* Encabezado + rango de fechas */}
-      <div className="ch__head">
-        <span className="ch__head-icon"><CbIcon name="calendar" size={22} /></span>
-        <div className="ch__head-text">
-          <h2 id="ch-title">Historial de Cobros</h2>
-          <p>{scope === 'all' ? 'Registro de todos los cobros realizados (Todos los repartidores).' : 'Registro de tus cobros realizados (Solo tú).'}</p>
+      {/* Encabezado azul de 1.png: atrás · título · Filtrar */}
+      <header className={`ch-band ${onBack ? '' : 'ch-band--no-back'}`}>
+        {onBack && (
+          <button type="button" className="ch-band__back" onClick={onBack} aria-label="Volver a Pendientes">
+            <CbIcon name="back" size={22} strokeWidth={2.4} />
+          </button>
+        )}
+        <div className="ch-band__text">
+          <h2 id="ch-title">Historial de Pagos</h2>
+          <p>Pagos, devoluciones y recuperación de envases</p>
         </div>
-        <div className={`ch__dates ${filters.date_from ? 'ch__dates--active' : ''}`}>
-          <DateRangePicker
-            startDate={filters.date_from}
-            endDate={filters.date_to}
-            placeholder="Todas las fechas"
-            align="right"
-            onChange={({ startDate, endDate }) => setFilters((prev) => ({ ...prev, date_from: startDate || '', date_to: endDate || '' }))}
-          />
-        </div>
-      </div>
-
-      {/* Búsqueda universal + botón de filtros */}
-      <div className="ch-toolbar">
-        <label className="cb-search ch-search">
-          <CbIcon name="search" size={19} />
-          <input
-            type="search"
-            inputMode="search"
-            enterKeyHint="search"
-            value={searchInput}
-            onChange={(event) => setSearchInput(event.target.value)}
-            placeholder="Buscar por cliente, dirección, N° de cobro o pedido..."
-            aria-label="Buscar por cliente, teléfono, dirección, número de cobro o número de pedido"
-          />
-          {searchInput && (
-            <button type="button" onClick={() => setSearchInput('')} aria-label="Limpiar búsqueda">
-              <CbIcon name="close" size={16} strokeWidth={2.6} />
-            </button>
-          )}
-        </label>
         <button
           type="button"
-          className={`ch-filters-btn ${showMore ? 'is-open' : ''}`}
-          onClick={() => setShowMore((v) => !v)}
-          aria-expanded={showMore}
-          aria-controls="ch-more-filters"
+          className={`ch-band__filter ${panelOpen ? 'is-open' : ''}`}
+          onClick={() => setPanelOpen((v) => !v)}
+          aria-expanded={panelOpen}
+          aria-controls="ch-panel"
         >
           <CbIcon name="filter" size={18} strokeWidth={2.2} />
-          <span>Filtros</span>
-          {activeCount > 0 && <span className="ch-filters-btn__count">{activeCount}</span>}
+          <span>Filtrar</span>
+          {panelCount > 0 && <span className="ch-band__count">{panelCount}</span>}
         </button>
-      </div>
+      </header>
 
-      {/* Más filtros: estado del cobro y limpiar todo */}
-      {showMore && (
-        <div className="ch-more" id="ch-more-filters">
-          <span className="ch-more__label">Estado del cobro</span>
-          <div className="ch-more__chips" role="radiogroup" aria-label="Estado del cobro">
-            {[{ value: '', label: 'Todos' }, ...STATUS_OPTIONS].map((option) => (
-              <button
-                key={option.value || 'ALL'}
-                type="button"
-                role="radio"
-                aria-checked={filters.status === option.value}
-                className={filters.status === option.value ? 'is-on' : ''}
-                onClick={() => setFilter('status', option.value)}
-              >
-                {option.label}
-              </button>
-            ))}
+      {/* Búsqueda universal */}
+      <label className="cb-search ch-search">
+        <CbIcon name="search" size={19} />
+        <input
+          type="search"
+          inputMode="search"
+          enterKeyHint="search"
+          value={searchInput}
+          onChange={(event) => setSearchInput(event.target.value)}
+          placeholder="Buscar por cliente, dirección, N° de cobro o pedido..."
+          aria-label="Buscar por cliente, teléfono, dirección, número de cobro o número de pedido"
+        />
+        {searchInput && (
+          <button type="button" onClick={() => setSearchInput('')} aria-label="Limpiar búsqueda">
+            <CbIcon name="close" size={16} strokeWidth={2.6} />
+          </button>
+        )}
+      </label>
+
+      {/* Panel Filtrar: fechas, alcance, repartidor, tipo de pago y estado */}
+      {panelOpen && (
+        <div className="ch-panel" id="ch-panel">
+          <div className="ch-panel__group">
+            <span className="ch-panel__label">Fechas</span>
+            <div className={`ch__dates ${filters.date_from ? 'ch__dates--active' : ''}`}>
+              <DateRangePicker
+                startDate={filters.date_from}
+                endDate={filters.date_to}
+                placeholder="Todas las fechas"
+                onChange={({ startDate, endDate }) => setFilters((prev) => ({ ...prev, date_from: startDate || '', date_to: endDate || '' }))}
+              />
+            </div>
           </div>
-          <div className="ch-more__foot">
-            <button type="button" onClick={clearAll} disabled={activeCount === 0}>
-              <CbIcon name="close" size={14} /> Limpiar todos los filtros{activeCount > 0 ? ` (${activeCount})` : ''}
+
+          <div className="ch-panel__group">
+            <span className="ch-panel__label">Mostrar</span>
+            <div className="ch-scope" role="tablist" aria-label="Alcance del historial">
+              {['all', 'mine'].map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  role="tab"
+                  aria-selected={scope === key}
+                  className={scope === key ? 'is-on' : ''}
+                  onClick={() => changeScope(key)}
+                  title={HISTORY_SCOPES[key].hint}
+                >
+                  <CbIcon name={key === 'mine' ? 'user' : 'users'} size={15} />
+                  {HISTORY_SCOPES[key].label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ch-panel__group ch-filters">
+            <SelectPill
+              icon="users"
+              label="Todos los repartidores"
+              allLabel="Todos los repartidores"
+              value={scope === 'all' ? filters.user_id : ''}
+              options={collectorOptions}
+              onChange={(value) => setFilter('user_id', value)}
+            />
+            <SelectPill
+              icon="wallet"
+              label="Tipo de pago"
+              allLabel="Todos los tipos de pago"
+              value={filters.payment_method}
+              options={methodOptions}
+              onChange={(value) => setFilter('payment_method', value)}
+            />
+          </div>
+
+          <div className="ch-panel__group">
+            <span className="ch-panel__label">Estado</span>
+            <div className="ch-more__chips" role="radiogroup" aria-label="Estado del cobro">
+              {[{ value: '', label: 'Todos' }, ...STATUS_OPTIONS].map((option) => (
+                <button
+                  key={option.value || 'ALL'}
+                  type="button"
+                  role="radio"
+                  aria-checked={filters.status === option.value}
+                  className={filters.status === option.value ? 'is-on' : ''}
+                  onClick={() => setFilter('status', option.value)}
+                >
+                  {option.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="ch-panel__foot">
+            <button type="button" className="ch-panel__clear" onClick={clearAll} disabled={activeCount === 0}>
+              <CbIcon name="close" size={14} /> Limpiar filtros{activeCount > 0 ? ` (${activeCount})` : ''}
+            </button>
+            <button type="button" className="ch-panel__done" onClick={() => setPanelOpen(false)}>
+              <CbIcon name="check" size={16} strokeWidth={2.6} /> Listo
             </button>
           </div>
         </div>
       )}
 
-      {/* Alcance + repartidor + tipo de pago */}
-      <div className="ch-filters">
-        <div className="ch-scope" role="tablist" aria-label="Alcance del historial">
-          {['all', 'mine'].map((key) => (
-            <button
-              key={key}
-              type="button"
-              role="tab"
-              aria-selected={scope === key}
-              className={scope === key ? 'is-on' : ''}
-              onClick={() => changeScope(key)}
-              title={HISTORY_SCOPES[key].hint}
-            >
-              <CbIcon name={key === 'mine' ? 'user' : 'users'} size={15} />
-              {HISTORY_SCOPES[key].label}
-            </button>
-          ))}
-        </div>
-        <SelectPill
-          icon="users"
-          label="Todos los repartidores"
-          allLabel="Todos los repartidores"
-          value={scope === 'all' ? filters.user_id : ''}
-          options={collectorOptions}
-          onChange={(value) => setFilter('user_id', value)}
-        />
-        <SelectPill
-          icon="wallet"
-          label="Tipo de pago"
-          allLabel="Todos los tipos de pago"
-          value={filters.payment_method}
-          options={methodOptions}
-          onChange={(value) => setFilter('payment_method', value)}
-        />
-      </div>
+      {/* Qué se está viendo: fechas, alcance y filtros activos (tocar abre Filtrar) */}
+      {!panelOpen && (
+        <button type="button" className="ch-context" onClick={() => setPanelOpen(true)} aria-label="Cambiar filtros del historial">
+          <span><CbIcon name="calendar" size={14} />{rangeText(filters.date_from, filters.date_to)}</span>
+          <span><CbIcon name={scope === 'mine' ? 'user' : 'users'} size={14} />{collectorName || HISTORY_SCOPES[scope].label}</span>
+          {filters.payment_method && <span><CbIcon name="wallet" size={14} />{methodLabel(filters.payment_method)}</span>}
+          {statusName && <span><CbIcon name="filter" size={14} />{statusName}</span>}
+        </button>
+      )}
 
       {/* Indicadores del resultado (todas las páginas) */}
       {summary && !error && (
@@ -287,24 +329,17 @@ export const CollectionHistory = ({ refreshKey = 0 }) => {
             </div>
             <div className="ch-kpi ch-kpi--green">
               <span className="ch-kpi__icon"><CbIcon name="checkCircle" size={22} /></span>
-              <span className="ch-kpi__text"><small>N° de cobros</small><strong>{summary.records}</strong></span>
+              <span className="ch-kpi__text"><small>Pagos</small><strong>{summary.collections}</strong></span>
             </div>
-            {scope === 'all' ? (
-              <div className="ch-kpi ch-kpi--violet">
-                <span className="ch-kpi__icon"><CbIcon name="users" size={22} /></span>
-                <span className="ch-kpi__text"><small>Repartidores</small><strong>{summary.collectors}</strong></span>
-              </div>
-            ) : (
-              <div className="ch-kpi ch-kpi--violet">
-                <span className="ch-kpi__icon"><CbIcon name="clock" size={22} /></span>
-                <span className="ch-kpi__text"><small>Pagos parciales</small><strong>{summary.partial}</strong></span>
-              </div>
-            )}
+            <div className="ch-kpi ch-kpi--violet">
+              <span className="ch-kpi__icon"><CbIcon name="refresh" size={22} /></span>
+              <span className="ch-kpi__text"><small>Devoluciones</small><strong>{summary.returns ?? Math.max((summary.records || 0) - (summary.collections || 0), 0)}</strong></span>
+            </div>
           </div>
           <p className="ch-received">
-            <span className="ch-received__balloon"><CbIcon name="balloon" size={15} /><b>{unitLabel(summary.balloons, 'balón', 'balones')}</b></span>
-            <span className="ch-received__bidon"><CbIcon name="bidon" size={15} /><b>{unitLabel(summary.bidons, 'bidón', 'bidones')}</b></span>
-            <span>vacíos recibidos</span>
+            <span className="ch-received__balloon"><CbIcon name="balloon" size={16} /><b>{unitLabel(summary.balloons, 'balón', 'balones')}</b></span>
+            <span className="ch-received__bidon"><CbIcon name="bidon" size={16} /><b>{unitLabel(summary.bidons, 'bidón', 'bidones')}</b></span>
+            <span>vacíos recogidos</span>
             {activeCount > 0 && (
               <button type="button" className="ch-received__clear" onClick={clearAll}>
                 Limpiar filtros ({activeCount}) <CbIcon name="close" size={13} />
@@ -326,11 +361,11 @@ export const CollectionHistory = ({ refreshKey = 0 }) => {
       ) : items.length === 0 ? (
         <div className="cb-state">
           <CbIcon name="search" size={30} />
-          <p><b>No se encontraron cobros</b></p>
+          <p><b>No se encontraron pagos ni devoluciones</b></p>
           <p>
             {activeCount > 0
               ? 'Prueba con otra búsqueda, otras fechas o quita algunos filtros.'
-              : scope === 'mine' ? 'Aún no registras cobros en estas fechas.' : 'No hay cobros registrados en estas fechas.'}
+              : scope === 'mine' ? 'Aún no registras cobros ni devoluciones en estas fechas.' : 'No hay cobros ni devoluciones registrados en estas fechas.'}
           </p>
         </div>
       ) : (
@@ -345,7 +380,7 @@ export const CollectionHistory = ({ refreshKey = 0 }) => {
               onClick={() => load({ page: pagination.page + 1, append: true })}
               disabled={loadingMore}
             >
-              {loadingMore ? 'Cargando…' : `Ver más cobros (${items.length} de ${total})`}
+              {loadingMore ? 'Cargando…' : `Ver más (${items.length} de ${total})`}
             </button>
           )}
         </>

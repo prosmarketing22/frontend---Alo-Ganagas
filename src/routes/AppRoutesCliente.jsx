@@ -4,6 +4,8 @@
 // ============================================================
 import { HashRouter, Routes, Route, Navigate, useNavigate } from 'react-router-dom';
 import { LoginPage } from '../pages/auth/LoginPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { LegalPage } from '../pages/legal/LegalPage';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { MainLayout } from '../components/layout/MainLayout';
@@ -72,6 +74,10 @@ export const AppRoutesCliente = () => {
       <Routes>
         <Route path="/login" element={<LoginPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+        {/* Recuperación de contraseña por correo - PUBLICO */}
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Politica de Privacidad y Terminos - PUBLICO (sin login) */}
         <Route path="/legal" element={<LegalPage />} />

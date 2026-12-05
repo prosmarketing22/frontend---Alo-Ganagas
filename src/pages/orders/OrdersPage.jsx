@@ -24,6 +24,7 @@ import { AssignDelivererModal } from '../../components/orders/AssignDelivererMod
 import { WarehouseSelectionModal } from '../../components/orders/WarehouseSelectionModal';
 import { DeliveryModal } from '../../components/repartidor/DeliveryModal';
 import repartidorService from '../../services/repartidorService';
+import { matchesCustomer } from '../../utils/textSearch';
 import './OrdersPage.css';
 
 const STATUS_OPTIONS = [
@@ -126,20 +127,14 @@ const groupScheduledByDate = (orders, nowMs) => {
 
 /**
  * Búsqueda local de la sección "Pedidos Programados" (mismos campos que la tabla).
+ * Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes.
  */
-const matchesSearch = (order, search) => {
-  const term = String(search || '').trim().toLowerCase();
-  if (!term) return true;
-  return [
-    order.order_number,
-    order.customer_name,
-    order.customer_phone,
-    order.delivery_address,
-    order.customer_district,
-    order.deliverer_name,
-    summarizeItems(order.items)
-  ].some((value) => String(value || '').toLowerCase().includes(term));
-};
+const matchesSearch = (order, search) => matchesCustomer(order, search, [
+  order.order_number,
+  order.delivery_address,
+  order.deliverer_name,
+  summarizeItems(order.items)
+]);
 
 export const OrdersPage = () => {
   const { id: orderId } = useParams();

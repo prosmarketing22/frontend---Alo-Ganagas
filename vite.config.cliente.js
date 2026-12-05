@@ -6,6 +6,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { resolve } from 'path';
 import { fileURLToPath } from 'url';
+import { CHUNK_SIZE_WARNING_LIMIT_KB } from './vite.config.js';
 
 const __dirname = fileURLToPath(new URL('.', import.meta.url));
 
@@ -16,6 +17,8 @@ export default defineConfig({
   build: {
     outDir: 'dist-cliente',
     emptyOutDir: true,
+    // Mismo umbral que la web (ver vite.config.js)
+    chunkSizeWarningLimit: CHUNK_SIZE_WARNING_LIMIT_KB,
     rollupOptions: {
       input: resolve(__dirname, 'index-cliente.html'),
     },

@@ -7,8 +7,19 @@ import react from '@vitejs/plugin-react'
 // a este backend: no hace falta abrir CORS ni poner una IP fija en el .env.
 const BACKEND_URL = 'http://localhost:4024'
 
+// Aviso "Some chunks are larger than 500 kB": la app se empaqueta a propósito
+// en un solo archivo JS (~2,5 MB minificado / ~675 kB gzip el 2026-12-02)
+// porque las rutas no se cargan diferidas. No es un error. Separar librerías
+// con manualChunks se probó y rompe el arranque (recharts se evaluaba antes
+// que React: "reading 'forwardRef'"), así que no se usa. Si algún día se
+// supera este umbral, el camino es React.lazy por ruta, no subir el número.
+export const CHUNK_SIZE_WARNING_LIMIT_KB = 3000
+
 export default defineConfig({
   plugins: [react()],
+  build: {
+    chunkSizeWarningLimit: CHUNK_SIZE_WARNING_LIMIT_KB
+  },
   server: {
     // 0.0.0.0: accesible desde la red local, no solo desde localhost
     host: true,

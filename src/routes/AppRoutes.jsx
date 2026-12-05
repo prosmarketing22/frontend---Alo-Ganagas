@@ -3,6 +3,8 @@
 // ============================================================
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { LoginPage } from '../pages/auth/LoginPage';
+import { ForgotPasswordPage } from '../pages/auth/ForgotPasswordPage';
+import { ResetPasswordPage } from '../pages/auth/ResetPasswordPage';
 import { MainLayout } from '../components/layout/MainLayout';
 import { PortalLayout } from '../components/layout/PortalLayout';
 import { BrandsPage } from '../pages/catalogs/BrandsPage';
@@ -17,6 +19,7 @@ import { LegalDocumentsPage } from '../pages/settings/LegalDocumentsPage';
 import { CustomerServicePage } from '../pages/settings/CustomerServicePage';
 import { CreditRiskRulesPage } from '../pages/settings/CreditRiskRulesPage';
 import { MaintenanceSettingsPage } from '../pages/settings/MaintenanceSettingsPage';
+import { EmailSettingsPage } from '../pages/settings/EmailSettingsPage';
 import { LegalPage } from '../pages/legal/LegalPage';
 import { CashRegistersPage } from '../pages/cash-registers/CashRegistersPage';
 import { CustomersPage } from '../pages/customers/CustomersPage';
@@ -87,6 +90,10 @@ export const AppRoutes = () => {
         {/* Rutas publicas */}
         <Route path="/login" element={<LoginPage />} />
         <Route path="/unauthorized" element={<UnauthorizedPage />} />
+
+        {/* Recuperación de contraseña por correo - PUBLICO (el enlace del correo abre /reset-password) */}
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
 
         {/* Politica de Privacidad y Terminos - PUBLICO (Google Play Console) */}
         <Route path="/legal" element={<LegalPage />} />
@@ -343,6 +350,18 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['GERENTE']}>
               <MainLayout>
                 <ExpenseCategoriesPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Correo de envío (recuperación de contraseña) - Solo GERENTE */}
+        <Route
+          path="/settings/email"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <EmailSettingsPage />
               </MainLayout>
             </ProtectedRoute>
           }

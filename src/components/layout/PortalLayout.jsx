@@ -110,7 +110,7 @@ export const PortalLayout = ({ children }) => {
   };
 
   return (
-    <div className="portal-layout">
+    <div className={'portal-layout' + (location.pathname === '/portal' ? ' portal-layout--home' : '')}>
       {/* Overlay para cerrar sidebar en móvil */}
       <div
         className={`portal-layout__overlay${sidebarOpen && isMobile ? ' portal-layout__overlay--visible' : ''}`}

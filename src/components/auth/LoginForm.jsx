@@ -1,12 +1,14 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { DevQuickLogin } from './DevQuickLogin';
+import { KeyIcon } from './RecoveryIcons';
 import '../../styles/components/login.css';
 
-export const LoginForm = ({ onSubmit, loading, error }) => {
+export const LoginForm = ({ onSubmit, loading, error, initialEmail = '' }) => {
   const [formData, setFormData] = useState({
-    email: '',
+    email: initialEmail,
     password: ''
   });
 
@@ -68,6 +70,16 @@ export const LoginForm = ({ onSubmit, loading, error }) => {
           autoComplete="current-password"
           required
         />
+        <div className="login-form__forgot">
+          <Link
+            to="/forgot-password"
+            state={{ email: formData.email.trim() }}
+            className="login-form__forgot-link"
+          >
+            <KeyIcon size={16} strokeWidth={2.2} />
+            ¿Olvidaste tu contraseña?
+          </Link>
+        </div>
       </div>
 
       <div className="login-form__actions">

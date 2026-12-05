@@ -157,6 +157,40 @@
   margin-top: var(--spacing-xl);
 }
 
+/* "¿Olvidaste tu contraseña?" debajo del campo de contraseña, a la derecha */
+.login-form__forgot {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.login-form__forgot-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 2px;
+  font-size: var(--font-size-sm);
+  font-weight: 600;
+  color: var(--color-primary-dark);
+  text-decoration: none;
+  border-radius: 6px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.login-form__forgot-link:hover {
+  text-decoration: underline;
+}
+
+.login-form__forgot-link:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+/* Con el enlace debajo, el botón no necesita tanto aire arriba */
+.login-form__group:has(.login-form__forgot) + .login-form__actions {
+  margin-top: var(--spacing-md);
+}
+
 .login-form__footer {
   margin-top: var(--spacing-lg);
   text-align: center;

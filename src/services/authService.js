@@ -6,6 +6,24 @@ import { apiClient } from './apiClient';
 const TOKEN_KEY = 'token';
 const USER_KEY = 'alo_ganagas_user';
 
+/** Llamadas públicas de recuperación: devuelven { success, data, message } o { error, code, retryAfter }. */
+const recoveryCall = async (request) => {
+  try {
+    const response = await request();
+    return { success: true, data: response.data, message: response.message };
+  } catch (error) {
+    const isNetwork = !error?.status;
+    return {
+      success: false,
+      code: error?.data?.code || (isNetwork ? 'NETWORK' : undefined),
+      retryAfter: error?.data?.retry_after_seconds,
+      error: isNetwork
+        ? 'No se pudo conectar con el servidor. Revisa tu conexión a internet.'
+        : (error.message || 'Ocurrió un error. Inténtalo de nuevo.')
+    };
+  }
+};
+
 const authService = {
   /**
    * Iniciar sesion
@@ -167,6 +185,30 @@ const authService = {
         error: error.message || 'Error de conexion al servidor'
       };
     }
+  },
+
+  /**
+   * Recuperación de contraseña: pide el correo con el enlace único.
+   * Errores con `code`: EMAIL_NOT_FOUND, ACCOUNT_INACTIVE, EMAIL_NOT_CONFIGURED,
+   * RESEND_COOLDOWN, TOO_MANY_REQUESTS, EMAIL_SEND_FAILED.
+   * @returns {Promise<{success: boolean, data?: Object, error?: string, code?: string, retryAfter?: number}>}
+   */
+  async requestPasswordReset(email) {
+    return recoveryCall(() => apiClient.post('/auth/forgot-password', { email }));
+  },
+
+  /** Comprueba que el enlace del correo siga vigente (TOKEN_INVALID | TOKEN_EXPIRED | TOKEN_USED). */
+  async validateResetToken(token) {
+    return recoveryCall(() => apiClient.post('/auth/reset-password/validate', { token }));
+  },
+
+  /** Guarda la nueva contraseña con el enlace del correo (una sola vez). */
+  async resetPassword(token, password, passwordConfirmation) {
+    return recoveryCall(() => apiClient.post('/auth/reset-password', {
+      token,
+      password,
+      password_confirmation: passwordConfirmation
+    }));
   },
 
   /**

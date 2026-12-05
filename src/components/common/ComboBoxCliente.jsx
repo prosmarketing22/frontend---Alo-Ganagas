@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { CustomerAddress } from './CustomerIdentity';
+import { matchesCustomer } from '../../utils/textSearch';
 import '../../styles/components/combobox.css';
 
 /**
@@ -32,21 +33,10 @@ export const ComboBoxCliente = ({
 
   const clienteSeleccionado = clientes.find(c => c.id === value);
 
-  const clientesFiltrados = clientes.filter(c => {
-    const term = searchTerm.toLowerCase().trim();
-    if (!term) return true;
-    return (
-      (c.full_name && c.full_name.toLowerCase().includes(term)) ||
-      (c.dni && c.dni.toLowerCase().includes(term)) ||
-      (c.address && c.address.toLowerCase().includes(term)) ||
-      (c.district && c.district.toLowerCase().includes(term)) ||
-      (c.reference && c.reference.toLowerCase().includes(term)) ||
-      (c.email && c.email.toLowerCase().includes(term)) ||
-      (c.phone && c.phone.toLowerCase().includes(term)) ||
-      (c.referral_code && c.referral_code.toLowerCase().includes(term)) ||
-      (c.customer_type && c.customer_type.toLowerCase().replace('_', ' ').includes(term))
-    );
-  });
+  // Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
+  const clientesFiltrados = clientes.filter(c =>
+    matchesCustomer(c, searchTerm, [c.reference, c.customer_type?.replace('_', ' ')])
+  );
 
   useEffect(() => {
     const handleClickOutside = (event) => {

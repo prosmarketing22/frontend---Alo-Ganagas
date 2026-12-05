@@ -17,7 +17,8 @@ export const CalendarClockIcon = ({ className = '' }) => (
 );
 
 /**
- * Banner "Programar pedido y ver horario de atención" (diseño 2.png).
+ * Banner "Programar Pedido y Ver Horario de Atención" (diseño 2.png; en el
+ * celular, versión compacta del diseño 1.png sin subtítulo ni ilustración).
  */
 export const ScheduleBanner = ({ onClick }) => (
   <button type="button" className="schedule-banner" onClick={onClick}>
@@ -26,7 +27,7 @@ export const ScheduleBanner = ({ onClick }) => (
     </span>
     <span className="schedule-banner__text">
       <span className="schedule-banner__title">
-        Programar pedido y<br />ver horario de atención
+        Programar Pedido<br />y Ver Horario de Atención
       </span>
       <span className="schedule-banner__subtitle">Elige la fecha y hora que más te convenga</span>
     </span>

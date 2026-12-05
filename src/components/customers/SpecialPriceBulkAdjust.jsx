@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { specialPriceAdjustmentService } from '../../services/specialPriceAdjustmentService';
 import { CustomerAddress } from '../common/CustomerIdentity';
 import { SpecialPriceAdjustHistory } from './SpecialPriceAdjustHistory';
+import { matchesCustomer } from '../../utils/textSearch';
 import '../../styles/components/specialPriceBulkAdjust.css';
 
 // ============================================================
@@ -109,10 +110,8 @@ const CustomerPicker = ({ customers, value, onChange }) => {
   }, []);
 
   const matches = useMemo(() => {
-    const term = query.trim().toLowerCase();
-    const list = term
-      ? customers.filter((c) => c.full_name.toLowerCase().includes(term) || (c.address || '').toLowerCase().includes(term))
-      : customers;
+    // Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
+    const list = customers.filter((c) => matchesCustomer(c, query));
     return list.slice(0, 30);
   }, [customers, query]);
 

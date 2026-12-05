@@ -7,6 +7,7 @@ import { ChartCard, KpiCard, RankingBars, SERIES_COLORS } from './ReportCharts';
 import { PaymentBehaviorBadge } from '../customers/PaymentBehaviorBadge';
 import { ProductThumb, StarIcon } from '../customers/PurchaseHabits';
 import { CustomerAddress } from '../common/CustomerIdentity';
+import { matchesCustomer } from '../../utils/textSearch';
 import { formatCurrency, formatNumber } from '../../utils/customerProfile';
 
 const PAGE_SIZE = 15;
@@ -28,13 +29,9 @@ export const CustomerProductsReport = ({ range, refreshKey }) => {
   const { data, loading, error } = useReport(reportService.getCustomerProducts, { ...range, product_type: productType }, refreshKey);
 
   const rows = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    // Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
     const list = data?.rows || [];
-    if (!term) return list;
-    return list.filter((r) =>
-      r.full_name.toLowerCase().includes(term) ||
-      (r.address || '').toLowerCase().includes(term) ||
-      r.products.some((p) => p.name.toLowerCase().includes(term)));
+    return list.filter((r) => matchesCustomer(r, search, r.products.map((p) => p.name)));
   }, [data, search]);
 
   if (error) return <ReportError message={error} />;

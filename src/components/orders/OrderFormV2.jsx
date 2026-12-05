@@ -5,6 +5,7 @@ import { warehouseService } from '../../services/warehouseService';
 import { customerService } from '../../services/customerService';
 import { ModalAlerta } from '../common/ModalAlerta';
 import { CustomerAddress } from '../common/CustomerIdentity';
+import { matchesCustomer } from '../../utils/textSearch';
 import { CustomerOrderContext } from './CustomerOrderContext';
 import { ProductThumb, StarIcon } from '../customers/PurchaseHabits';
 import { useCustomerService } from '../../hooks/useCustomerService';
@@ -169,17 +170,10 @@ export const OrderFormV2 = ({ onSubmit, onCancel, loading = false, initialMode =
     }
   };
 
-  // Filtrar clientes
+  // Filtrar clientes: búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
   const filteredCustomers = useMemo(() => {
     if (!searchCustomer) return customers.slice(0, 8);
-    const search = searchCustomer.toLowerCase().trim();
-    return customers.filter(c =>
-      c.full_name?.toLowerCase().includes(search) ||
-      c.phone?.includes(search) ||
-      c.dni?.toLowerCase().includes(search) ||
-      c.address?.toLowerCase().includes(search) ||
-      c.district?.toLowerCase().includes(search)
-    ).slice(0, 8);
+    return customers.filter(c => matchesCustomer(c, searchCustomer, [c.reference])).slice(0, 8);
   }, [customers, searchCustomer]);
 
   // Balón habitual del cliente (el que más ha comprado)

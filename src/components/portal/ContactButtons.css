@@ -1,5 +1,5 @@
 /* ============================================================
-   CONTACT CTA - "¡CONTÁCTANOS AHORA!" (diseño 3.png)
+   CONTACT CTA - "¡CONTÁCTANOS AHORA!" (diseño 1.png; antes 3.png)
    Medidas tomadas del diseño en un celular de 360 px, donde la
    tarjeta mide 348 px de ancho. Todo se expresa en --u (1 px del
    diseño), que escala con el ancho de la tarjeta para conservar la
@@ -16,7 +16,7 @@
   position: relative;
   display: flex;
   box-sizing: border-box;
-  min-height: calc(117.2 * var(--u));
+  min-height: calc(122 * var(--u));
   border: calc(1.6 * var(--u)) solid rgba(255, 255, 255, 0.96);
   border-radius: calc(11 * var(--u));
   overflow: hidden;
@@ -41,8 +41,8 @@
   position: absolute;
   left: calc(0.6 * var(--u));
   bottom: 0;
-  width: calc(86.3 * var(--u));
-  height: calc(113.9 * var(--u));
+  width: calc(89.4 * var(--u));
+  height: calc(118 * var(--u));
   object-fit: contain;
   object-position: left bottom;
   pointer-events: none;
@@ -55,8 +55,8 @@
   z-index: 1;
   flex: 1;
   min-width: 0;
-  margin: 0 calc(5 * var(--u)) 0 calc(84.7 * var(--u));
-  padding: calc(7.8 * var(--u)) 0 calc(9.1 * var(--u));
+  margin: 0 calc(4.5 * var(--u)) 0 calc(93 * var(--u));
+  padding: calc(11.6 * var(--u)) 0 calc(14.2 * var(--u));
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,9 +74,9 @@
   position: relative;
   display: flex;
   align-items: center;
-  height: calc(27.1 * var(--u));
+  height: calc(29.5 * var(--u));
   margin: 0;
-  padding: 0 calc(14.4 * var(--u));
+  padding: 0 calc(10.2 * var(--u));
   border-radius: calc(11 * var(--u));
   background:
     linear-gradient(180deg, rgba(0, 0, 50, 0) 35%, rgba(0, 0, 50, 0.12) 100%),
@@ -85,7 +85,7 @@
     0 calc(1.5 * var(--u)) calc(3 * var(--u)) rgba(0, 40, 170, 0.28),
     inset 0 calc(0.8 * var(--u)) 0 rgba(255, 255, 255, 0.16);
   color: #ffffff;
-  font-size: calc(16.2 * var(--u));
+  font-size: calc(16.4 * var(--u));
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.012em;
@@ -109,7 +109,7 @@
   top: 50%;
   width: calc(17 * var(--u));
   height: calc(31 * var(--u));
-  color: #f6a00f;
+  color: #fbc70f;
   pointer-events: none;
 }
 
@@ -123,27 +123,18 @@
   transform: translateY(-50%) scale(-0.88, 0.88);
 }
 
-.contact-cta__subtitle {
-  margin: calc(4.7 * var(--u)) 0 0;
-  font-size: calc(10.4 * var(--u));
-  font-weight: 800;
-  line-height: calc(12.4 * var(--u));
-  letter-spacing: -0.035em;
-  color: #121747;
-  white-space: nowrap;
-  text-align: center;
-}
-
 /* === Botones WhatsApp / Llamar === */
 .contact-cta__actions {
   display: grid;
-  grid-template-columns: minmax(0, 129.4fr) calc(8.3 * var(--u)) minmax(0, 117.8fr);
+  grid-template-columns: minmax(0, 125fr) calc(6 * var(--u)) minmax(0, 118fr);
   width: 100%;
-  max-width: calc(255.5 * var(--u));
-  margin-top: calc(5.6 * var(--u));
+  max-width: calc(249 * var(--u));
+  margin-top: calc(12.4 * var(--u));
 }
 
 .contact-cta__divider {
+  /* Diseño 1.png: los botones van separados sin línea divisoria */
+  visibility: hidden;
   justify-self: center;
   align-self: center;
   width: 1px;
@@ -158,8 +149,8 @@
   justify-content: center;
   gap: calc(9.5 * var(--u));
   box-sizing: border-box;
-  height: calc(47.3 * var(--u));
-  padding: 0 calc(3 * var(--u)) calc(2.2 * var(--u));
+  height: calc(50.5 * var(--u));
+  padding: 0 calc(3 * var(--u)) calc(1.5 * var(--u));
   border: calc(1.7 * var(--u)) solid rgba(255, 255, 255, 0.96);
   border-radius: calc(13 * var(--u));
   color: #ffffff;
@@ -180,6 +171,8 @@
 }
 
 .contact-cta__btn:hover {
+  /* a:hover global (más específico que una clase) lo pintaría de azul */
+  color: #ffffff;
   filter: brightness(1.06);
 }
 
@@ -199,13 +192,13 @@
 }
 
 .contact-cta__icon--whatsapp {
-  width: calc(27.7 * var(--u));
-  height: calc(27.7 * var(--u));
+  width: calc(30 * var(--u));
+  height: calc(30 * var(--u));
 }
 
 .contact-cta__icon--phone {
-  width: calc(25.5 * var(--u));
-  height: calc(25.5 * var(--u));
+  width: calc(27 * var(--u));
+  height: calc(27 * var(--u));
 }
 
 .contact-cta__btn-text {
@@ -217,34 +210,27 @@
 }
 
 .contact-cta__btn-label {
-  font-size: calc(14.1 * var(--u));
+  font-size: calc(13.8 * var(--u));
   font-weight: 700;
-  line-height: calc(15 * var(--u));
+  line-height: calc(15.6 * var(--u));
   letter-spacing: -0.015em;
   white-space: nowrap;
 }
 
 .contact-cta__btn-hint {
-  margin-top: calc(0.66 * var(--u));
-  font-size: calc(11.2 * var(--u));
-  font-weight: 500;
-  line-height: calc(13 * var(--u));
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-  opacity: 0.9;
-}
-
-.contact-cta__btn--call .contact-cta__btn-hint {
-  font-size: calc(12.3 * var(--u));
+  margin-top: calc(0.4 * var(--u));
+  font-size: calc(12.9 * var(--u));
   font-weight: 600;
-  opacity: 0.96;
+  line-height: calc(15.6 * var(--u));
+  letter-spacing: -0.015em;
+  white-space: nowrap;
 }
 
 /* Manito "toca aquí" (la yema del índice queda a 15.3 u del borde derecho) */
 .contact-cta__tap {
   position: absolute;
   left: calc(100% - 21.1 * var(--u));
-  top: calc(25.8 * var(--u));
+  top: calc(31 * var(--u));
   width: calc(25 * var(--u));
   height: calc(29 * var(--u));
   overflow: visible;

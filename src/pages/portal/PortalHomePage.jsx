@@ -12,21 +12,43 @@ import { WaysToEarnSection } from '../../components/portal/WaysToEarnSection';
 import { ContactButtons } from '../../components/portal/ContactButtons';
 import { ScheduleBanner } from '../../components/portal/ScheduleBanner';
 import { ScheduleInfoSheet } from '../../components/portal/ScheduleInfoSheet';
+import { ShareAppButton } from '../../components/portal/ShareAppButton';
 import { formatPhoneDisplay, formatScheduledAtShort } from '../../utils/businessHours';
 import logo from '../../assets/logo.png';
 import './PortalHomePage.css';
 
+// Carrito con canasta cuadriculada (diseño 1.png)
 const CartIcon = () => (
-  <svg className="portal-home__action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <circle cx="9" cy="21" r="1" />
-    <circle cx="20" cy="21" r="1" />
-    <path d="M1 1h4l2.68 13.39a2 2 0 002 1.61h9.72a2 2 0 002-1.61L23 6H6" />
+  <svg className="portal-home__action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <path d="M1.8 3.4h2.9l2.5 11.2a1.5 1.5 0 001.47 1.18h9.4a1.5 1.5 0 001.45-1.12l1.95-7.6H5.6" />
+    <path d="M6.6 9.6h14.1M7.3 12.7h12.6M10.6 6.9v8.8M14.7 6.9v8.8" strokeWidth="1.5" />
+    <circle cx="9.6" cy="19.9" r="1.55" fill="currentColor" stroke="none" />
+    <circle cx="17.4" cy="19.9" r="1.55" fill="currentColor" stroke="none" />
   </svg>
 );
 
+// Dos llaves combinadas cruzadas: boca abierta arriba y anillo abajo (diseño 1.png)
+const Wrench = ({ maskId }) => (
+  <g mask={`url(#${maskId})`}>
+    <circle cx="5.6" cy="5.6" r="3.9" fill="currentColor" />
+    <path d="M7.4 7.4l8.9 8.9" stroke="currentColor" strokeWidth="3" strokeLinecap="round" />
+    <circle cx="18.2" cy="18.2" r="2.85" stroke="currentColor" strokeWidth="2.3" />
+  </g>
+);
+
 const WrenchIcon = () => (
-  <svg className="portal-home__action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-    <path d="M14.7 6.3a1 1 0 000 1.4l1.6 1.6a1 1 0 001.4 0l3.77-3.77a6 6 0 01-7.94 7.94l-6.91 6.91a2.12 2.12 0 01-3-3l6.91-6.91a6 6 0 017.94-7.94l-3.76 3.76z" />
+  <svg className="portal-home__action-svg portal-home__action-svg--tools" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+    <defs>
+      {/* Ranura de la boca abierta, hacia la esquina superior */}
+      <mask id="portal-home-wrench-jaw" maskUnits="userSpaceOnUse" x="0" y="0" width="24" height="24">
+        <rect width="24" height="24" fill="#fff" />
+        <rect x="-1.45" y="-5.5" width="2.9" height="6" fill="#000" transform="translate(5.6 5.6) rotate(-45)" />
+      </mask>
+    </defs>
+    <Wrench maskId="portal-home-wrench-jaw" />
+    <g transform="matrix(-1 0 0 1 24 0)">
+      <Wrench maskId="portal-home-wrench-jaw" />
+    </g>
   </svg>
 );
 
@@ -39,12 +61,18 @@ const UsersIcon = () => (
   </svg>
 );
 
-// Caja naranja del encabezado "Último Pedido" (diseño 2.png)
-const OrderBoxIcon = () => (
-  <svg className="portal-home__section-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M3.6 8.6h16.8v10.1a2.3 2.3 0 01-2.3 2.3H5.9a2.3 2.3 0 01-2.3-2.3V8.6z" />
-    <path d="M3.6 8.6l2.3-4.1A1.6 1.6 0 017.3 3.7h9.4a1.6 1.6 0 011.4.8l2.3 4.1" />
-    <path d="M8.6 11.9l2.3 3.2a1.4 1.4 0 002.2 0l2.3-3.2" />
+// Sobre amarillo del encabezado "Último Pedido" (diseño 1.png)
+const EnvelopeIcon = () => (
+  <svg className="portal-home__section-svg" viewBox="0 0 22 16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinejoin="round" aria-hidden="true">
+    <rect x="1.4" y="1.4" width="19.2" height="13.2" rx="1.6" />
+    <path d="M1.9 2.2l9.1 7 9.1-7" strokeLinecap="round" />
+  </svg>
+);
+
+// Trazo amarillo bajo "ALOGANAGAS" en el subtítulo (diseño 1.png)
+const BrandSwoosh = () => (
+  <svg className="portal-home__brand-swoosh" viewBox="0 0 140 8" preserveAspectRatio="none" fill="none" aria-hidden="true">
+    <path d="M2 6.2C30 2.6 92 1.4 138 3.6" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" />
   </svg>
 );
 
@@ -182,7 +210,11 @@ export const PortalHomePage = () => {
           Bienvenido a tu portal de cliente
         </p>
         <p className="portal-home__subtitle portal-home__mobile">
-          Bienvenido(a) a tu portal ALO GANAGAS
+          Tu App de pedidos y beneficios de{' '}
+          <span className="portal-home__brand">
+            ALOGANAGAS
+            <BrandSwoosh />
+          </span>
         </p>
       </section>
 
@@ -201,7 +233,7 @@ export const PortalHomePage = () => {
         <ScheduleBanner onClick={() => setScheduleSheetOpen(true)} />
       </section>
 
-      {/* === ACCIONES MOBILE: Tarjetas en grid (diseño 3.png: van antes de los pendientes) === */}
+      {/* === ACCIONES MOBILE: Tarjetas en grid (diseño 1.png: van antes de los pendientes) === */}
       <section className="portal-home__actions-mobile portal-home__mobile">
         <button
           className="portal-home__action-card"
@@ -224,9 +256,17 @@ export const PortalHomePage = () => {
               <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--amber">
                 <WrenchIcon />
               </div>
-              <span className="portal-home__action-label">Solicitar<br />Mantenimiento</span>
+              <span className="portal-home__action-label portal-home__action-label--two-lines">Solicitar<br />Mantenimiento</span>
             </button>
           )}
+        />
+      </section>
+
+      {/* === COMPARTIR APP: link de referido del cliente por WhatsApp (diseño 1.png) === */}
+      <section className="portal-home__share" aria-label="Compartir la app">
+        <ShareAppButton
+          referralCode={summary?.referral_code}
+          onMissingCode={() => navigate('/portal/referrals')}
         />
       </section>
 
@@ -255,7 +295,7 @@ export const PortalHomePage = () => {
       {lastOrder && (
         <section className="portal-home__section portal-home__section--last-order">
           <div className="portal-home__section-header">
-            <OrderBoxIcon />
+            <EnvelopeIcon />
             <h2 className="portal-home__section-title">Último Pedido</h2>
           </div>
 

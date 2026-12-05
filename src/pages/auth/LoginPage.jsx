@@ -2,7 +2,7 @@
 // LOGIN PAGE - Pagina de inicio de sesion y registro
 // ============================================================
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams, Link } from 'react-router-dom';
+import { useNavigate, useSearchParams, useLocation, Link } from 'react-router-dom';
 import { AuthLayout } from '../../components/layout/AuthLayout';
 import { LoginForm } from '../../components/auth/LoginForm';
 import { RegisterForm } from '../../components/auth/RegisterForm';
@@ -12,11 +12,14 @@ import '../../styles/components/login.css';
 export const LoginPage = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const location = useLocation();
   const referrerCode = searchParams.get('ref') || '';
+  // Al volver de "Crear nueva contraseña" llega el correo para no tener que escribirlo
+  const initialEmail = typeof location.state?.email === 'string' ? location.state.email : '';
 
   const { login, register, loading, error, isAuthenticated, getRedirectPath } = useAuth();
-  // Si viene con codigo de referido, mostrar registro directamente
-  const [activeTab, setActiveTab] = useState(referrerCode ? 'register' : 'login');
+  // Si viene con codigo de referido (o desde "Crear una cuenta"), mostrar registro directamente
+  const [activeTab, setActiveTab] = useState(referrerCode || searchParams.get('registro') ? 'register' : 'login');
   const [registerLoading, setRegisterLoading] = useState(false);
   const [registerError, setRegisterError] = useState(null);
 
@@ -106,6 +109,7 @@ export const LoginPage = () => {
             onSubmit={handleLogin}
             loading={loading}
             error={error}
+            initialEmail={initialEmail}
           />
         ) : (
           <RegisterForm

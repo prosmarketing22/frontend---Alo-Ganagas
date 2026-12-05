@@ -65,6 +65,7 @@ const gerenteMenuItems = [
       { path: '/settings/credit-risk', label: 'Riesgo de Cobranza' },
       { path: '/settings/maintenance', label: 'Mantenimiento Técnico' },
       { path: '/settings/expense-categories', label: 'Categorías de Gastos' },
+      { path: '/settings/email', label: 'Correo de Envío' },
       { path: '/settings/legal', label: 'Políticas y Términos' }
     ]
   }

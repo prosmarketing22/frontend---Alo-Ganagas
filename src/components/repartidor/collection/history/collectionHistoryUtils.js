@@ -1,8 +1,10 @@
 import { limaDateKey, methodLabel } from '../collectionUtils';
 
 /**
- * Utilidades del Historial de Cobros del repartidor (solo lectura).
- * Los datos vienen de GET /api/collections/history (columnas en lista blanca).
+ * Utilidades del Historial de Pagos del repartidor (solo lectura).
+ * Los datos vienen de GET /api/collections/history (columnas en lista blanca). Cada fila es una
+ * visita: el cobro de dinero y el recojo de envases del mismo repartidor al mismo cliente salen
+ * juntos aunque se hayan registrado por separado (row.parts trae cada registro).
  */
 
 export const HISTORY_SCOPES = {
@@ -14,7 +16,7 @@ export const HISTORY_SCOPES = {
 export const STATUS_OPTIONS = [
   { value: 'PAID', label: 'Pagado' },
   { value: 'PARTIAL', label: 'Pago parcial' },
-  { value: 'CONTAINERS', label: 'Solo envases' }
+  { value: 'CONTAINERS', label: 'Devolución' }
 ];
 
 export const EMPTY_FILTERS = {
@@ -51,6 +53,41 @@ export const formatWhen = (value) => {
   return { date: DATE_FMT.format(date), time: TIME_FMT.format(date) };
 };
 
+/**
+ * Fecha y hora de la visita. Si el cobro y el recojo se registraron en minutos distintos, la hora
+ * es un rango: "03:26 – 03:27 p. m." (o "11:58 a. m. – 12:03 p. m.").
+ */
+export const formatVisitWhen = (row) => {
+  const last = formatWhen(row?.moved_at);
+  if (!last) return null;
+  const first = formatWhen(row.first_moved_at);
+  if (!first || first.time === last.time) return last;
+  if (first.date !== last.date) return { date: first.date, time: `${first.time} – ${last.date} ${last.time}` };
+  const [firstClock, ...firstSuffix] = first.time.split(' ');
+  const [, ...lastSuffix] = last.time.split(' ');
+  const sameSuffix = firstSuffix.join(' ') === lastSuffix.join(' ');
+  return { date: last.date, time: `${sameSuffix ? firstClock : first.time} – ${last.time}` };
+};
+
+/** Nº de cobro principal y cuántos más incluye la visita ("CD-000012", 1) */
+export const operationNumbers = (row) => {
+  const list = Array.isArray(row?.operation_numbers) && row.operation_numbers.length > 0
+    ? row.operation_numbers
+    : [row?.operation_number].filter(Boolean);
+  return { main: list[0] || null, extra: Math.max(list.length - 1, 0), list };
+};
+
+/** "2 balones · 1 bidón" (solo lo que hay) */
+export const containersText = (balloons, bidons) => {
+  const parts = [];
+  if (balloons > 0) parts.push(`${balloons} ${balloons === 1 ? 'balón' : 'balones'}`);
+  if (bidons > 0) parts.push(`${bidons} ${bidons === 1 ? 'bidón' : 'bidones'}`);
+  return parts.join(' · ');
+};
+
+/** Hay saldo de envases pendiente (lo reconstruye el backend cuando no estaba guardado) */
+export const hasContainersAfter = (row) => Number.isFinite(row?.balloons_after) || Number.isFinite(row?.bidons_after);
+
 /** PAID · PARTIAL · CONTAINERS */
 export const getStatus = (row) => {
   if (!(row.amount > 0)) return 'CONTAINERS';
@@ -60,7 +97,7 @@ export const getStatus = (row) => {
 export const STATUS_CONFIG = {
   PAID: { label: 'Pagado', tone: 'green', icon: 'checkCircle' },
   PARTIAL: { label: 'Pago parcial', tone: 'amber', icon: 'clock' },
-  CONTAINERS: { label: 'Devolución', tone: 'blue', icon: 'balloon' }
+  CONTAINERS: { label: 'Devolución', tone: 'blue', icon: 'refresh' }
 };
 
 /** Tono del chip del método de pago */

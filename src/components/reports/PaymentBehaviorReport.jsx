@@ -8,6 +8,7 @@ import {
   STATUS_COLORS, SERIES_COLORS, formatMoneyCompact
 } from './ReportCharts';
 import { PaymentBehaviorBadge } from '../customers/PaymentBehaviorBadge';
+import { matchesCustomer } from '../../utils/textSearch';
 import {
   PAYMENT_BEHAVIORS,
   PAYMENT_BEHAVIOR_OPTIONS,
@@ -32,9 +33,9 @@ export const PaymentBehaviorReport = ({ range, refreshKey }) => {
   const { data, loading, error } = useReport(reportService.getPaymentBehavior, { ...range, payment_behavior: behavior }, refreshKey);
 
   const rows = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    // Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
     const list = data?.customers || [];
-    return term ? list.filter((r) => r.full_name.toLowerCase().includes(term) || (r.phone || '').includes(term)) : list;
+    return list.filter((r) => matchesCustomer(r, search));
   }, [data, search]);
 
   if (error) return <ReportError message={error} />;

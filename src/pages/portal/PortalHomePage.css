@@ -279,6 +279,17 @@
   }
 }
 
+/* Botón "Compartir App por WhatsApp" */
+.portal-home__share {
+  margin-bottom: 24px;
+}
+
+@media (min-width: 768px) {
+  .portal-home__share {
+    max-width: 520px;
+  }
+}
+
 /* Desktop actions: CTA + Maintenance */
 .portal-home__actions-desktop {
   display: flex;
@@ -321,79 +332,114 @@
   /* Medidas del diseño 2.png (pantalla de 412 px) */
   .portal-home {
     max-width: 600px;
-    padding: 1.5px 4px 40px;
+    padding: 0 4px 40px;
     /* DM Sans en su variante óptica de tamaño grande (más compacta), como el diseño */
     font-variation-settings: 'opsz' 32;
   }
 
+  /* Diseño 1.png (celular de 360 px) */
   .portal-home__welcome {
-    margin-bottom: 1px;
-    padding: 0 5px;
+    /* El renglón del subtítulo mide 23 px por "ALOGANAGAS" grande */
+    margin-bottom: 3px;
+    padding: 0 6px 0 11px;
   }
 
   .portal-home__greeting {
-    font-size: 22.5px;
-    font-weight: 700;
-    line-height: 1.18;
-    letter-spacing: -0.01em;
-    margin-bottom: 2px;
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 26px;
+    letter-spacing: -0.02em;
+    margin-bottom: 0;
   }
 
   .portal-home__subtitle {
-    font-size: 13.8px;
-    color: rgba(255, 255, 255, 0.96);
-    font-weight: 400;
-    line-height: 1.3;
+    /* Proporcional al ancho para que la línea quepa en celulares de 320 px */
+    font-size: min(12.4px, 3.444vw);
+    color: rgba(255, 255, 255, 0.97);
+    font-weight: 500;
+    line-height: 20px;
+    letter-spacing: -0.02em;
+    white-space: nowrap;
+  }
+
+  /* "ALOGANAGAS" grande con trazo amarillo debajo */
+  .portal-home__brand {
+    position: relative;
+    display: inline-block;
+    font-size: min(20.3px, 5.64vw);
+    font-weight: 800;
+    letter-spacing: -0.015em;
+    color: #ffffff;
+  }
+
+  .portal-home__brand-swoosh {
+    position: absolute;
+    left: -5%;
+    width: 103%;
+    bottom: -4px;
+    height: 6px;
+    color: #f9c41a;
   }
 
   .portal-home__section {
     margin-bottom: 14px;
   }
 
-  /* Diseño 3.png (celular de 360 px): 8 px entre cada bloque */
+  /* Diseño 1.png (celular de 360 px): 7-9 px entre cada bloque */
   .portal-home__section--wallet {
-    margin-bottom: 8px;
+    margin-bottom: 9px;
   }
 
   .portal-home__quick {
-    gap: 8px;
+    gap: 7.5px;
+    margin-bottom: 7px;
+  }
+
+  .portal-home__share {
     margin-bottom: 8px;
   }
 
   .portal-home__section--debt {
-    margin-bottom: 8px;
+    margin-bottom: 4px;
   }
 
   .portal-home__section--last-order {
     margin-bottom: 20px;
   }
 
+  /* Franja azul oscuro con sobre amarillo */
   .portal-home__section--last-order .portal-home__section-header {
-    gap: 15px;
-    margin-bottom: 5px;
-    padding-left: 5px;
+    gap: 10px;
+    min-height: 22px;
+    margin-bottom: 2px;
+    padding: 0 12px 0 15px;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #0a39c4 0%, #0021a6 22%, #0020a3 80%, #001d96 100%);
+    box-shadow: inset 0 1px 0 rgba(120, 160, 255, 0.35);
   }
 
   .portal-home__section-svg {
-    width: 21px;
-    height: 21px;
-    color: #f7a21b;
+    width: 16.5px;
+    height: 12px;
+    color: #f7c63f;
   }
 
   .portal-home__section-title {
-    font-size: 15.2px;
-    font-weight: 500;
-    letter-spacing: -0.03em;
+    font-size: 14.5px;
+    font-weight: 700;
+    line-height: 1;
+    letter-spacing: -0.025em;
   }
 
   /* Último pedido: tarjeta compacta (toca para ver el detalle) */
   .portal-home__last-order {
     width: 100%;
-    padding: 0 17px;
-    background: #fbfcfe;
+    padding: 0 16px 0 18px;
+    background: #fdfeff;
     border: none;
-    border-radius: 11px;
-    box-shadow: 0 2px 8px rgba(10, 24, 110, 0.14);
+    border-radius: 13px;
+    box-shadow: 0 2px 8px rgba(0, 18, 90, 0.22);
+    font-variation-settings: 'opsz' 32;
     cursor: pointer;
     font-family: inherit;
     text-align: left;
@@ -410,20 +456,21 @@
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    min-height: 38px;
+    min-height: 36px;
   }
 
   .portal-home__last-order-number {
-    font-size: 15.3px;
-    font-weight: 700;
-    color: #0a0f40;
-    letter-spacing: -0.03em;
+    font-size: 16.8px;
+    font-weight: 800;
+    color: #0d1466;
+    letter-spacing: -0.035em;
   }
 
   .portal-home__last-order-date {
-    font-size: 13px;
+    font-size: 15.5px;
+    font-weight: 500;
     letter-spacing: -0.03em;
-    color: #9194a2;
+    color: #777a84;
     font-variant-numeric: tabular-nums;
   }
 
@@ -450,13 +497,13 @@
     margin-top: 16px;
   }
 
-  /* Tarjetas "Hacer Pedido" / "Solicitar Mantenimiento" (diseño 3.png):
-     compactas, ícono arriba y texto pegado debajo; ambas con la misma altura */
+  /* Tarjetas "Hacer Pedido" / "Solicitar Mantenimiento" (diseño 1.png):
+     compactas, ícono ancho arriba y texto grande debajo; misma altura */
   .portal-home__actions-mobile {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
-    gap: 11px;
-    margin-bottom: 8px;
+    gap: 8.5px;
+    margin-bottom: 7px;
   }
 
   .portal-home__action-card {
@@ -464,16 +511,17 @@
     flex-direction: column;
     align-items: center;
     justify-content: flex-start;
-    gap: 4px;
-    min-height: 85px;
-    padding: 10px 6px 3px;
-    background: #ffffff;
+    gap: 4.5px;
+    min-height: 66.5px;
+    padding: 3.75px 6px 3px;
+    background: #fdfeff;
     border: none;
-    border-radius: 10px;
+    border-radius: 13px;
     cursor: pointer;
     transition: transform 0.15s ease;
     font-family: inherit;
-    box-shadow: 0 2px 8px rgba(10, 24, 110, 0.14);
+    font-variation-settings: 'opsz' 32;
+    box-shadow: 0 2px 8px rgba(0, 18, 90, 0.22);
     -webkit-tap-highlight-color: transparent;
   }
 
@@ -483,37 +531,45 @@
 
   .portal-home__action-icon-wrapper {
     flex-shrink: 0;
-    width: 41px;
-    height: 40px;
-    border-radius: 10px;
+    width: 45px;
+    height: 30px;
+    border-radius: 8px;
     display: flex;
     align-items: center;
     justify-content: center;
   }
 
-  .portal-home__action-icon-wrapper--blue {
-    background: linear-gradient(180deg, #0b80ff 0%, #015ff9 100%);
-    box-shadow: 0 4px 9px rgba(0, 105, 255, 0.32);
-  }
-
+  .portal-home__action-icon-wrapper--blue,
   .portal-home__action-icon-wrapper--amber {
-    background: linear-gradient(180deg, #2c91ff 0%, #1576fb 100%);
-    box-shadow: 0 4px 9px rgba(0, 105, 255, 0.28);
+    background: linear-gradient(180deg, #1a95ff 0%, #0b77fb 45%, #075af0 100%);
+    box-shadow: 0 2px 5px rgba(0, 80, 230, 0.3);
   }
 
   .portal-home__action-svg {
-    width: 20px;
-    height: 20px;
+    width: 25px;
+    height: 25px;
     color: white;
   }
 
+  .portal-home__action-svg--tools {
+    width: 23px;
+    height: 23px;
+  }
+
   .portal-home__action-label {
-    font-size: 13.4px;
-    font-weight: 700;
-    color: #0d1033;
+    font-size: 17.1px;
+    font-weight: 800;
+    color: #0d1466;
     text-align: center;
-    line-height: 14px;
-    letter-spacing: -0.01em;
+    line-height: 17px;
+    letter-spacing: -0.035em;
+  }
+
+  /* "Solicitar / Mantenimiento" en dos líneas, algo más chico */
+  .portal-home__action-label--two-lines {
+    margin-top: -2.8px;
+    font-size: 15.3px;
+    line-height: 13.75px;
   }
 
   /* Invite card */

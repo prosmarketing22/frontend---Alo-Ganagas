@@ -4,6 +4,7 @@ import repartidorService from '../../services/repartidorService';
 import { prepareVoucherFile } from '../../utils/imageCompression';
 import { PaymentBehaviorPicker } from '../customers/PaymentBehaviorPicker';
 import { CustomerAddress } from '../common/CustomerIdentity';
+import { matchesCustomer } from '../../utils/textSearch';
 
 const METHOD_LABELS = {
   EFECTIVO: 'Efectivo',
@@ -608,10 +609,8 @@ export const RepartidorCreditosTab = () => {
   };
 
   const assignedCustomerIds = myAssignments.map(a => a.customer_id);
-  const filteredCustomers = customersWithDebt.filter(c =>
-    !searchTerm || c.full_name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    c.phone?.includes(searchTerm) || c.address?.toLowerCase().includes(searchTerm.toLowerCase())
-  );
+  // Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
+  const filteredCustomers = customersWithDebt.filter(c => matchesCustomer(c, searchTerm, [c.reference]));
 
   return (
     <div>

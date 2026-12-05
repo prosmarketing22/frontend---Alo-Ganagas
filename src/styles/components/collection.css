@@ -216,19 +216,12 @@
 
 .cb-tabs button.is-on { background: var(--cb-blue); color: #fff; font-weight: 700; box-shadow: 0 4px 12px rgba(21, 101, 230, 0.28); }
 
-/* Tres pestañas: Pendientes · Pagados · Historial de Cobros. Cada una toma el ancho de su texto
-   y reparte el sobrante, así "Pendientes (19)" no se parte en dos líneas en el celular. */
-.cb-tabs--3 { display: flex; gap: 6px; }
-.cb-tabs--3 button { flex: 1 1 auto; min-width: 0; padding: 0 8px; font-size: clamp(0.84rem, 3.6vw, 1.05rem); line-height: 1.15; white-space: nowrap; }
-.cb-tabs__history { display: inline-flex; align-items: center; justify-content: center; gap: 4px; }
-.cb-tabs__long { display: none; }
+/* Pendientes · Historial de Pagos (une las antiguas pestañas Pagados e Historial) */
+.cb-tabs__history { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 8px; line-height: 1.15; }
+.cb-tabs__history .cb-icon { flex-shrink: 0; }
 
-@media (max-width: 340px) {
-  .cb-tabs--3 button { white-space: normal; padding: 0 5px; }
-}
-
-@media (min-width: 560px) {
-  .cb-tabs__long { display: inline; }
+@media (max-width: 359px) {
+  .cb-tabs button { font-size: 0.88rem; padding: 0 6px; }
 }
 
 /* ---------- Totales ---------- */

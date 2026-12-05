@@ -1,0 +1,109 @@
+/* ============================================================
+   SHARE APP - "Compartir App por WhatsApp" (diseño 1.png)
+   Medidas del diseño en un celular de 360 px (botón de 348 px de
+   ancho) expresadas en --u, que escala con el ancho del botón.
+   ============================================================ */
+
+.share-app {
+  container-type: inline-size;
+}
+
+.share-app__btn {
+  /* Respaldo sin container queries: ancho de pantalla / 360 */
+  --u: min(calc(100vw / 360), 1.45px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(39.5 * var(--u));
+  margin: 0;
+  padding: 0 calc(14 * var(--u)) 0 calc(22.5 * var(--u));
+  border: calc(1.5 * var(--u)) solid rgba(255, 255, 255, 0.95);
+  border-radius: calc(13 * var(--u));
+  background:
+    linear-gradient(90deg, rgba(120, 240, 120, 0.35) 0%, rgba(120, 240, 120, 0) 4%, rgba(120, 240, 120, 0) 96%, rgba(120, 240, 120, 0.35) 100%),
+    linear-gradient(180deg, #43e23c 0%, #14c620 9%, #07b116 22%, #04a00b 36%, #038c08 52%, #027b03 68%, #016f02 86%, #037604 100%);
+  /* Resplandor verde alrededor del borde blanco */
+  box-shadow:
+    0 0 calc(3.5 * var(--u)) calc(0.8 * var(--u)) rgba(70, 225, 90, 0.75),
+    0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 25, 100, 0.3);
+  color: #ffffff;
+  font-family: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@supports (width: 1cqw) {
+  .share-app__btn {
+    --u: min(calc(100cqw / 348), 1.45px);
+  }
+}
+
+.share-app__btn:hover,
+.share-app__btn:focus,
+.share-app__btn:visited {
+  /* a:hover global (más específico que una clase) lo pintaría de azul */
+  color: #ffffff;
+}
+
+.share-app__btn:hover {
+  filter: brightness(1.06);
+}
+
+.share-app__btn:active {
+  transform: scale(0.98);
+}
+
+.share-app__btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.share-app__icon {
+  flex-shrink: 0;
+  display: block;
+  width: calc(30.5 * var(--u));
+  height: calc(30.5 * var(--u));
+}
+
+.share-app__divider {
+  flex-shrink: 0;
+  width: calc(1.4 * var(--u));
+  height: calc(24 * var(--u));
+  margin: 0 calc(8.8 * var(--u)) 0 calc(11.8 * var(--u));
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.share-app__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+  font-size: calc(17.2 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  /* Los <a>/<button> no heredan el ajuste óptico de .portal-home */
+  font-variation-settings: 'opsz' 32;
+  text-shadow: 0 calc(0.8 * var(--u)) calc(1 * var(--u)) rgba(0, 60, 0, 0.3);
+}
+
+.share-app__chevron {
+  flex-shrink: 0;
+  display: block;
+  width: calc(12 * var(--u));
+  height: calc(20 * var(--u));
+  margin-left: calc(8 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .share-app__btn {
+    transition: none;
+  }
+}

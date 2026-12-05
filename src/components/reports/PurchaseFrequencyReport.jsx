@@ -8,6 +8,7 @@ import { ChartCard, KpiCard, DonutChart, CategoryBarChart, STATUS_COLORS, SERIES
 import { PaymentBehaviorBadge } from '../customers/PaymentBehaviorBadge';
 import { ProductThumb, PurchaseRhythmBadge, PURCHASE_RHYTHM } from '../customers/PurchaseHabits';
 import { CustomerAddress } from '../common/CustomerIdentity';
+import { matchesCustomer } from '../../utils/textSearch';
 import { formatDay, formatNumber } from '../../utils/customerProfile';
 
 const PAGE_SIZE = 15;
@@ -32,16 +33,10 @@ export const PurchaseFrequencyReport = ({ range, refreshKey, onRangeChange }) =>
   const { data, loading, error } = useReport(reportService.getPurchaseFrequency, range, refreshKey);
 
   const rows = useMemo(() => {
-    const term = search.trim().toLowerCase();
     let list = data?.rows || [];
     if (rhythm) list = list.filter((r) => r.status === rhythm);
-    if (term) {
-      list = list.filter((r) =>
-        r.full_name.toLowerCase().includes(term) ||
-        (r.phone || '').includes(term) ||
-        (r.address || '').toLowerCase().includes(term));
-    }
-    return list;
+    // Búsqueda universal (sin tildes ni mayúsculas, palabras en cualquier orden), igual que Clientes
+    return list.filter((r) => matchesCustomer(r, search));
   }, [data, rhythm, search]);
 
   if (error) return <ReportError message={error} />;

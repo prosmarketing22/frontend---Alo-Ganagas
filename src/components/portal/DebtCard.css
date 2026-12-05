@@ -83,6 +83,11 @@
   height: 28px;
 }
 
+.debt-card__item-body {
+  /* En escritorio no agrupa: etiqueta y valor siguen en la fila del ítem */
+  display: contents;
+}
+
 .debt-card__item-label {
   flex: 1;
   font-size: 14px;
@@ -121,22 +126,22 @@
 }
 
 /* ========================================
-   MOBILE: diseño 2.png (pantalla de 412 px)
-   Tarjeta blanca, filas con divisores y chevrons clickeables
+   MOBILE: diseño 1.png (celular de 360 px)
+   Tarjeta blanca, título grande, filas de 27 px con el divisor
+   desde el texto y chevrons clickeables
    ======================================== */
 
 @media (max-width: 767px) {
-  /* Diseño 3.png (360 px): título de 32 px y filas de 28 px */
   .debt-card {
-    padding: 7px 17px 2px;
+    padding: 4px 20px 1px 19px;
     border: none;
-    border-radius: 11px;
-    box-shadow: 0 2px 8px rgba(10, 24, 110, 0.14);
+    border-radius: 14px;
+    box-shadow: 0 2px 8px rgba(0, 18, 90, 0.22);
   }
 
   .debt-card:hover {
     transform: none;
-    box-shadow: 0 2px 8px rgba(10, 24, 110, 0.14);
+    box-shadow: 0 2px 8px rgba(0, 18, 90, 0.22);
   }
 
   .debt-card--has-debt,
@@ -146,26 +151,28 @@
 
   .debt-card__header {
     margin-bottom: 0;
-    padding: 0 2px 6.5px;
-    border-bottom: 1px solid #ebeef7;
+    padding: 0 0 1px;
+    border-bottom: none;
   }
 
   .debt-card__title {
-    font-size: 14.7px;
-    line-height: 17.6px;
-    color: #0a0f45;
-    letter-spacing: -0.03em;
+    font-size: 16.5px;
+    font-weight: 800;
+    line-height: 21px;
+    color: #0d1466;
+    letter-spacing: -0.035em;
   }
 
   .debt-card__item {
     gap: 0;
-    min-height: 28px;
-    padding: 0 3px 0 4px;
+    min-height: 27px;
+    padding: 0;
     margin-bottom: 0;
     background: transparent;
     border-radius: 0;
     cursor: pointer;
     box-shadow: none;
+    font-variation-settings: 'opsz' 32;
     transition: background-color 0.15s ease;
     -webkit-tap-highlight-color: transparent;
   }
@@ -175,37 +182,55 @@
     background: #f7f9fd;
   }
 
-  .debt-card__item:not(:last-child) {
-    border-bottom: 1px solid #ebeef7;
-  }
-
   .debt-card__item-icon {
-    width: 26px;
-    height: 25px;
-    margin-right: 15px;
+    width: 24px;
+    height: 26px;
+    margin-right: 7px;
     background: transparent;
     box-shadow: none;
     border-radius: 0;
   }
 
   .debt-card__svg {
-    width: 25px;
+    width: 24px;
+    height: 24px;
+  }
+
+  .debt-card__svg--gas {
+    width: 21px;
+    height: 26px;
+  }
+
+  .debt-card__svg--water {
+    width: 24px;
     height: 25px;
   }
 
+  .debt-card__item-body {
+    display: flex;
+    align-items: center;
+    flex: 1;
+    min-width: 0;
+    align-self: stretch;
+  }
+
+  .debt-card__item:not(:last-child) .debt-card__item-body {
+    border-bottom: 1px solid #e3e6ee;
+  }
+
   .debt-card__item-label {
-    font-size: 11.4px;
+    font-size: 14px;
     font-weight: 500;
-    letter-spacing: -0.03em;
-    color: #0c1247;
+    letter-spacing: -0.035em;
+    color: #10156a;
   }
 
   .debt-card__item-value {
     margin-left: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    letter-spacing: -0.03em;
-    color: #0c1247;
+    font-size: 14.3px;
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    color: #0d1466;
   }
 
   .debt-card__item-value--alert {
@@ -214,10 +239,10 @@
 
   .debt-card__chevron {
     display: block;
-    width: 14px;
+    width: 8px;
     height: 14px;
-    margin-left: 11px;
-    color: #8c8fa0;
+    margin: 0 1px 0 12px;
+    color: #707380;
   }
 
   .debt-card__note {

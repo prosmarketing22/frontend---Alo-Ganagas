@@ -2,8 +2,9 @@
 // COBROS (repartidor) — cobro de deuda y devolución de envases unificados (réplica de 6.png)
 // Un solo botón por cliente abre "Cobro y Devolución": dinero, balones vacíos y bidones vacíos
 // en una sola operación (cualquier combinación; lo que no se usa queda en cero).
-// Pestaña "Historial de Cobros" (réplica de 1.png): los cobros propios y los de los demás
-// repartidores, solo lectura (?vista=historial la abre directamente).
+// Dos pestañas: Pendientes | Historial de Pagos (réplica de 1.png). El historial une lo que
+// antes eran "Pagados" (Mis cobros) e "Historial" (Todos los cobros), solo lectura.
+// ?vista=historial lo abre directamente; ?vista=pagados (enlace anterior) lo abre en "Mis cobros".
 // ============================================================
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
@@ -13,14 +14,11 @@ import { CbIcon } from '../../components/repartidor/collection/CollectionIcons';
 import { CollectionCustomerCard } from '../../components/repartidor/collection/CollectionCustomerCard';
 import { CollectionModal } from '../../components/repartidor/collection/CollectionModal';
 import { CollectionHistory } from '../../components/repartidor/collection/history/CollectionHistory';
-import {
-  formatDayLabel, formatTimeLima, fullAddress, initials, limaDateKey, methodLabel, money, unitLabel
-} from '../../components/repartidor/collection/collectionUtils';
+import { money } from '../../components/repartidor/collection/collectionUtils';
 import '../../styles/components/collection.css';
 
 /** Pestaña ↔ ?vista= en la URL (conserva la pestaña al volver a la página) */
-const TAB_BY_VIEW = { pagados: 'paid', historial: 'history' };
-const VIEW_BY_TAB = { paid: 'pagados', history: 'historial' };
+const TAB_BY_VIEW = { pagados: 'history', historial: 'history' };
 
 const FILTERS = [
   { key: 'ALL', label: 'Todos' },
@@ -40,49 +38,12 @@ const applyFilter = (list, filter, userId) => {
   }
 };
 
-// Una tarjeta por operación CD- o por registro de otro flujo (cobro de crédito anterior, cobro o
-// devolución en la entrega de un pedido). En estos últimos solo se muestra el saldo que se guardó.
-const OperationCard = ({ op }) => {
-  const isLegacy = op.source === 'LEGACY';
-  const after = [];
-  if (op.debt_after !== null && op.debt_after !== undefined) after.push(<>Queda debiendo <b>{money(op.debt_after)}</b></>);
-  if (op.balloons_after !== null && op.balloons_after !== undefined) after.push(unitLabel(op.balloons_after, 'balón', 'balones'));
-  if (op.bidons_after !== null && op.bidons_after !== undefined) after.push(unitLabel(op.bidons_after, 'bidón', 'bidones'));
-
-  return (
-    <article className={`cb-op ${isLegacy ? 'cb-op--legacy' : ''}`}>
-      <header className="cb-op__head">
-        <span className="cb-avatar cb-avatar--sm" aria-hidden="true">{initials(op.customer_name)}</span>
-        <div className="cb-op__who">
-          <strong>{fullAddress(op.customer_address, op.customer_district) || 'Sin dirección'}</strong>
-          <span>{op.customer_name}</span>
-        </div>
-        <div className="cb-op__meta">
-          <span className="cb-op__time"><CbIcon name="clock" size={13} />{formatTimeLima(op.date_time_registration)}</span>
-          {(op.operation_number || op.order_number) && (
-            <span className={`cb-op__number ${isLegacy ? 'cb-op__number--legacy' : ''}`}>{op.operation_number || op.order_number}</span>
-          )}
-        </div>
-      </header>
-      <div className="cb-op__chips">
-        {isLegacy && op.origin_label && <span className="cb-chip cb-chip--origin">{op.origin_label}</span>}
-        {op.amount > 0 && <span className="cb-chip cb-chip--money"><CbIcon name="wallet" size={14} />{money(op.amount)} · {methodLabel(op.payment_method)}</span>}
-        {op.balloons_returned > 0 && <span className="cb-chip cb-chip--balloon"><CbIcon name="balloon" size={14} />{unitLabel(op.balloons_returned, 'balón', 'balones')}</span>}
-        {op.bidons_returned > 0 && <span className="cb-chip cb-chip--bidon"><CbIcon name="bidon" size={14} />{unitLabel(op.bidons_returned, 'bidón', 'bidones')}</span>}
-      </div>
-      {after.length > 0 && (
-        <p className="cb-op__after">
-          {after.map((part, i) => <span key={i}>{i > 0 && ' · '}{part}</span>)}
-        </p>
-      )}
-    </article>
-  );
-};
-
 export const RepartidorCobrosPage = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
   const [tab, setTabState] = useState(() => TAB_BY_VIEW[searchParams.get('vista')] || 'pending');
+  // El enlace anterior a "Pagados" (?vista=pagados) abre el historial en "Mis cobros"
+  const [historyScope] = useState(() => (searchParams.get('vista') === 'pagados' ? 'mine' : 'all'));
   // El historial queda montado al cambiar de pestaña: conserva búsqueda, filtros y páginas cargadas
   const [historyVisited, setHistoryVisited] = useState(tab === 'history');
   const [historyRefreshKey, setHistoryRefreshKey] = useState(0);
@@ -92,8 +53,6 @@ export const RepartidorCobrosPage = () => {
   const [customers, setCustomers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [operations, setOperations] = useState([]);
-  const [opsLoading, setOpsLoading] = useState(false);
   const [selectedId, setSelectedId] = useState(null);
   const requestRef = useRef(0);
   const filterRef = useRef(null);
@@ -101,7 +60,7 @@ export const RepartidorCobrosPage = () => {
   const setTab = useCallback((next) => {
     setTabState(next);
     if (next === 'history') setHistoryVisited(true);
-    setSearchParams(VIEW_BY_TAB[next] ? { vista: VIEW_BY_TAB[next] } : {}, { replace: true });
+    setSearchParams(next === 'history' ? { vista: 'historial' } : {}, { replace: true });
   }, [setSearchParams]);
 
   const loadCustomers = useCallback(async (term = '') => {
@@ -118,25 +77,11 @@ export const RepartidorCobrosPage = () => {
     }
   }, []);
 
-  const loadOperations = useCallback(async () => {
-    setOpsLoading(true);
-    try {
-      const response = await collectionService.listMine(7);
-      setOperations(response.data || []);
-    } catch {
-      setOperations([]);
-    } finally {
-      setOpsLoading(false);
-    }
-  }, []);
-
   // Búsqueda en el servidor con una pausa breve
   useEffect(() => {
     const timer = setTimeout(() => loadCustomers(search.trim()), search ? 350 : 0);
     return () => clearTimeout(timer);
   }, [search, loadCustomers]);
-
-  useEffect(() => { if (tab === 'paid') loadOperations(); }, [tab, loadOperations]);
 
   // Cerrar el menú de filtros al tocar fuera
   useEffect(() => {
@@ -153,19 +98,8 @@ export const RepartidorCobrosPage = () => {
     bidons: acc.bidons + c.bidons_pending
   }), { debt: 0, balloons: 0, bidons: 0 }), [visible]);
 
-  const groupedOps = useMemo(() => {
-    const map = new Map();
-    operations.forEach((op) => {
-      const key = limaDateKey(op.date_time_registration);
-      if (!map.has(key)) map.set(key, []);
-      map.get(key).push(op);
-    });
-    return [...map.entries()];
-  }, [operations]);
-
   const handleRegistered = () => {
     loadCustomers(search.trim());
-    loadOperations();
     setHistoryRefreshKey((k) => k + 1);
   };
 
@@ -181,12 +115,12 @@ export const RepartidorCobrosPage = () => {
           type="button"
           className={`cb-hero__history ${tab === 'history' ? 'is-on' : ''}`}
           onClick={() => setTab('history')}
-          aria-label="Abrir el historial de cobros"
+          aria-label="Abrir el historial de pagos"
         >
           <CbIcon name="note" size={24} strokeWidth={1.9} />
           <span>
-            <b>Historial de Cobros</b>
-            <small>Consulta todos los cobros realizados.</small>
+            <b>Historial de Pagos</b>
+            <small>Pagos, devoluciones y envases.</small>
           </span>
         </button>
       </header>
@@ -236,16 +170,13 @@ export const RepartidorCobrosPage = () => {
       </div>
       )}
 
-      <div className="cb-tabs cb-tabs--3" role="tablist">
+      <div className="cb-tabs" role="tablist">
         <button type="button" role="tab" aria-selected={tab === 'pending'} className={tab === 'pending' ? 'is-on' : ''} onClick={() => setTab('pending')}>
           Pendientes ({visible.length})
         </button>
-        <button type="button" role="tab" aria-selected={tab === 'paid'} className={tab === 'paid' ? 'is-on' : ''} onClick={() => setTab('paid')}>
-          Pagados
-        </button>
         <button type="button" role="tab" aria-selected={tab === 'history'} className={`cb-tabs__history ${tab === 'history' ? 'is-on' : ''}`} onClick={() => setTab('history')}>
           <CbIcon name="history" size={18} strokeWidth={2.2} />
-          <span>Historial<span className="cb-tabs__long"> de Cobros</span></span>
+          <span>Historial de Pagos</span>
         </button>
       </div>
 
@@ -290,40 +221,14 @@ export const RepartidorCobrosPage = () => {
         </>
       )}
 
-      {tab === 'paid' && (
-        opsLoading && operations.length === 0 ? (
-          <div className="cb-state"><span className="cb-spinner" /><p>Cargando tus cobros…</p></div>
-        ) : operations.length === 0 ? (
-          <div className="cb-state">
-            <CbIcon name="wallet" size={32} />
-            <p>Aún no registras cobros ni devoluciones en los últimos 7 días.</p>
-          </div>
-        ) : (
-          <div className="cb-paid">
-            {groupedOps.map(([day, ops]) => {
-              const dayMoney = ops.reduce((s, o) => s + o.amount, 0);
-              const dayBalloons = ops.reduce((s, o) => s + o.balloons_returned, 0);
-              const dayBidons = ops.reduce((s, o) => s + o.bidons_returned, 0);
-              return (
-                <section key={day} className="cb-day">
-                  <header className="cb-day__head">
-                    <h3>{formatDayLabel(day)}</h3>
-                    <span>{money(dayMoney)} · {unitLabel(dayBalloons, 'balón', 'balones')} · {unitLabel(dayBidons, 'bidón', 'bidones')}</span>
-                  </header>
-                  <div className="cb-list">
-                    {ops.map((op) => <OperationCard key={`${op.source || 'OPERATION'}-${op.id}`} op={op} />)}
-                  </div>
-                </section>
-              );
-            })}
-          </div>
-        )
-      )}
-
-      {/* Historial de Cobros: Mis cobros / Todos los cobros (solo lectura) */}
+      {/* Historial de Pagos: pagos, devoluciones y envases (Todos / Mis cobros), solo lectura */}
       {historyVisited && (
         <div hidden={tab !== 'history'}>
-          <CollectionHistory refreshKey={historyRefreshKey} />
+          <CollectionHistory
+            refreshKey={historyRefreshKey}
+            initialScope={historyScope}
+            onBack={() => setTab('pending')}
+          />
         </div>
       )}
 
