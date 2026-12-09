@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useCustomerApi } from '../../hooks/useApi/useCustomerApi';
 import { BadgeNivel } from './BadgeNivel';
+import '../../styles/components/ui.css'; // .ui-row-hover: resaltado de fila al pasar el mouse
 
 export const ModalReferidos = ({ customer, isOpen, onClose }) => {
   const { getReferrals, loading } = useCustomerApi();
@@ -63,7 +64,7 @@ export const ModalReferidos = ({ customer, isOpen, onClose }) => {
               </div>
 
               <div className="customers-modal-table-wrapper">
-                <table className="customers-referrals-table">
+                <table className="customers-referrals-table ui-row-hover">
                   <thead>
                     <tr>
                       <th>Nombre</th>

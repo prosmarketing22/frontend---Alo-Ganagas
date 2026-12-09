@@ -170,7 +170,7 @@ export const CustomerTable = ({
   return (
     <TopScrollContainer className="customers-table-container" ariaLabel="Desplazar la tabla de clientes">
       <table
-        className="customers-table cp-customers-table"
+        className="customers-table cp-customers-table ui-row-hover"
         style={{ minWidth: BASE_MIN_WIDTH + visibleOptional * COLUMN_MIN_WIDTH }}
       >
         <thead>

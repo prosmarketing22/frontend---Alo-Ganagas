@@ -148,7 +148,10 @@ const CustomerPicker = ({ customers, value, onChange }) => {
 };
 
 /* ---------- Componente principal ---------- */
-export const SpecialPriceBulkAdjust = ({ onClose, initialCustomerId = null }) => {
+/**
+ * @param {boolean} embedded  Dentro de "Ajuste de Precios Especiales" (el encabezado lo pone el contenedor)
+ */
+export const SpecialPriceBulkAdjust = ({ onClose, initialCustomerId = null, embedded = false }) => {
   const [direction, setDirection] = useState('INCREMENTO');
   const [mode, setMode] = useState('MONTO');
   const [value, setValue] = useState('');
@@ -237,15 +240,19 @@ export const SpecialPriceBulkAdjust = ({ onClose, initialCustomerId = null }) =>
   return (
     <div className="sa-layout">
       <section className="sa-main" aria-labelledby="sa-title">
-        <header className="sa-main__header">
-          <span className="sa-main__icon"><TagIcon /></span>
-          <h2 id="sa-title">Ajuste Masivo de Precios Especiales</h2>
-          {onClose && (
-            <button type="button" className="sa-main__close" onClick={onClose} aria-label="Cerrar">
-              <CloseIcon />
-            </button>
-          )}
-        </header>
+        {embedded ? (
+          <h2 id="sa-title" className="sa-main__subtitle">Ajuste Masivo (General)</h2>
+        ) : (
+          <header className="sa-main__header">
+            <span className="sa-main__icon"><TagIcon /></span>
+            <h2 id="sa-title">Ajuste Masivo de Precios Especiales</h2>
+            {onClose && (
+              <button type="button" className="sa-main__close" onClick={onClose} aria-label="Cerrar">
+                <CloseIcon />
+              </button>
+            )}
+          </header>
+        )}
 
         <div className="sa-main__body">
           <div className="sa-banner">

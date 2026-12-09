@@ -9,6 +9,7 @@ import { ProductThumb, StarIcon } from '../customers/PurchaseHabits';
 import { CustomerAddress } from '../common/CustomerIdentity';
 import { matchesCustomer } from '../../utils/textSearch';
 import { formatCurrency, formatNumber } from '../../utils/customerProfile';
+import '../../styles/components/ui.css'; // .ui-row-hover: resaltado de fila al pasar el mouse
 
 const PAGE_SIZE = 15;
 const TYPE_FILTERS = [
@@ -84,7 +85,7 @@ export const CustomerProductsReport = ({ range, refreshKey }) => {
         emptyText="No hay compras para estos filtros"
       >
         <div className="cd-table-wrap">
-          <table className="cd-table">
+          <table className="cd-table ui-row-hover">
             <thead>
               <tr>
                 <th>Cliente</th>

@@ -10,6 +10,7 @@ import { ProductThumb, PurchaseRhythmBadge, PURCHASE_RHYTHM } from '../customers
 import { CustomerAddress } from '../common/CustomerIdentity';
 import { matchesCustomer } from '../../utils/textSearch';
 import { formatDay, formatNumber } from '../../utils/customerProfile';
+import '../../styles/components/ui.css'; // .ui-row-hover: resaltado de fila al pasar el mouse
 
 const PAGE_SIZE = 15;
 const RHYTHM_ORDER = ['ATRASADO', 'POR_COMPRAR', 'AL_DIA', 'SIN_DATOS'];
@@ -132,7 +133,7 @@ export const PurchaseFrequencyReport = ({ range, refreshKey, onRangeChange }) =>
         emptyText="No hay clientes con compras de gas para estos filtros"
       >
         <div className="cd-table-wrap">
-          <table className="cd-table">
+          <table className="cd-table ui-row-hover">
             <thead>
               <tr>
                 <th>Cliente</th>

@@ -16,6 +16,7 @@ import {
   formatDate,
   formatNumber
 } from '../../utils/customerProfile';
+import '../../styles/components/ui.css'; // .ui-row-hover: resaltado de fila al pasar el mouse
 
 const BEHAVIOR_COLORS = { PUNTUAL: STATUS_COLORS.good, DEMORA: STATUS_COLORS.warning, RIESGO: STATUS_COLORS.critical };
 const BEHAVIOR_ICONS = { PUNTUAL: '✅', DEMORA: '🕒', RIESGO: '⚠️' };
@@ -130,7 +131,7 @@ export const PaymentBehaviorReport = ({ range, refreshKey }) => {
         emptyText="No hay clientes con créditos para estos filtros"
       >
         <div className="cd-table-wrap">
-          <table className="cd-table">
+          <table className="cd-table ui-row-hover">
             <thead>
               <tr>
                 <th>Cliente</th>

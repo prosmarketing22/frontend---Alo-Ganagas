@@ -1684,3 +1684,74 @@
   background: var(--ui-tone-gray-bg);
   color: var(--ui-text);
 }
+
+/* === TABLAS: RESALTADO DE FILA AL PASAR EL MOUSE (.ui-row-hover) ===
+   Clase para el <table>. Resalta la fila completa, de la primera a la última
+   columna: fondo celeste en cada celda + borde azul redondeado con resplandor
+   dibujado por tr::after. Ese borde va por encima de las columnas fijas
+   (sticky, z-index 2) para no cortarse en la columna del cliente.
+   Solo con mouse (hover real): en pantallas táctiles la tabla queda igual.
+   Los bordes pasan a "separate" (sin espacio) para redondear las celdas de
+   los extremos; las líneas entre filas se ven igual que antes. */
+@media (hover: hover) {
+  table.ui-row-hover {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .ui-row-hover > tbody > tr {
+    position: relative; /* bloque contenedor del borde (::after) */
+  }
+
+  .ui-row-hover > tbody > tr > td {
+    transition: background-color 0.15s ease;
+  }
+
+  .ui-row-hover > tbody > tr:hover > td {
+    background-color: var(--ui-row-hover-bg);
+  }
+
+  .ui-row-hover > tbody > tr:hover > td:first-child {
+    border-top-left-radius: var(--ui-row-hover-radius);
+    border-bottom-left-radius: var(--ui-row-hover-radius);
+  }
+
+  .ui-row-hover > tbody > tr:hover > td:last-child {
+    border-top-right-radius: var(--ui-row-hover-radius);
+    border-bottom-right-radius: var(--ui-row-hover-radius);
+  }
+
+  .ui-row-hover > tbody > tr::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    border: 2px solid var(--ui-row-hover-border);
+    border-radius: var(--ui-row-hover-radius);
+    box-shadow: var(--ui-row-hover-glow);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  }
+
+  .ui-row-hover > tbody > tr:hover::after {
+    opacity: 1;
+  }
+
+  /* Filas de aviso ("Sin movimientos...", cargando): una sola celda a todo el ancho */
+  .ui-row-hover > tbody > tr:has(> td[colspan]:only-child)::after {
+    display: none;
+  }
+
+  .ui-row-hover > tbody > tr:has(> td[colspan]:only-child) > td {
+    background-color: transparent;
+    border-radius: 0;
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: reduce) {
+  .ui-row-hover > tbody > tr > td,
+  .ui-row-hover > tbody > tr::after {
+    transition: none;
+  }
+}

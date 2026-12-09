@@ -15,6 +15,7 @@ import {
   formatNumber,
   formatTime
 } from '../../utils/customerProfile';
+import '../../styles/components/ui.css'; // .ui-row-hover: resaltado de fila al pasar el mouse
 
 const METHOD_ORDER = ['EFECTIVO', 'YAPE', 'PLIN', 'TRANSFERENCIA', 'MIXTO', 'VALE_FISE', 'FISE', 'CREDITO'];
 
@@ -105,7 +106,7 @@ export const CreditsReport = ({ range, refreshKey }) => {
         )}
       >
         <div className="cd-table-wrap">
-          <table className="cd-table">
+          <table className="cd-table ui-row-hover">
             <thead>
               <tr>
                 <th>Fecha y hora</th>

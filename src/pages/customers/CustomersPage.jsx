@@ -16,7 +16,7 @@ import { CustomerHistoryModal } from '../../components/customers/CustomerHistory
 import { BehaviorIcon } from '../../components/customers/PaymentBehaviorBadge';
 import { ModalReferidos } from '../../components/customers/ModalReferidos';
 import { ModalPreciosEspeciales } from '../../components/customers/ModalPreciosEspeciales';
-import { SpecialPriceBulkAdjust } from '../../components/customers/SpecialPriceBulkAdjust';
+import { SpecialPriceAdjustModule } from '../../components/customers/SpecialPriceAdjustModule';
 import { ModalConfirmarEliminacion } from '../../components/customers/ModalConfirmarEliminacion';
 import {
   PAYMENT_BEHAVIORS,
@@ -509,7 +509,7 @@ export const CustomersPage = () => {
       label: 'Ajuste Masivo de Precios Especiales',
       icon: '🏷️',
       content: (
-        <SpecialPriceBulkAdjust
+        <SpecialPriceAdjustModule
           initialCustomerId={bulkCustomerId}
           onClose={() => { setBulkCustomerId(null); setActiveTab('customers'); }}
         />

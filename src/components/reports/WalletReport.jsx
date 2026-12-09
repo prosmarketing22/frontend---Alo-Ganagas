@@ -18,6 +18,7 @@ import {
   formatNumber,
   formatTime
 } from '../../utils/customerProfile';
+import '../../styles/components/ui.css'; // .ui-row-hover: resaltado de fila al pasar el mouse
 
 const BONUS_ORDER = ['BONO_ARRANQUE', 'BONO_REFERIDO', 'BONO_10_REFERIDOS', 'BONO_MANTENIMIENTO', 'BONO_LEALTAD', 'AJUSTE_MANUAL'];
 
@@ -179,7 +180,7 @@ export const WalletReport = ({ range, refreshKey }) => {
               onChange={(e) => { setSearch(e.target.value); setPage(1); }} aria-label="Buscar por N° de pedido o detalle" />
         </div>
         <div className="cd-table-wrap">
-          <table className="cd-table">
+          <table className="cd-table ui-row-hover">
             <thead>
               <tr>
                 <th>Fecha y hora</th>

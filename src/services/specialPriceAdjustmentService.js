@@ -27,3 +27,27 @@ export const specialPriceAdjustmentService = {
   getItems: (id) => apiClient.get(`${BASE_ENDPOINT}/${id}/items`),
   revert: (id) => apiClient.post(`${BASE_ENDPOINT}/${id}/revert`, {})
 };
+
+const MANUAL_ENDPOINT = `${BASE_ENDPOINT}/manual`;
+
+/**
+ * Ajuste manual por cliente, trabajado por grupos (lotes) con avance guardado.
+ * Un "proceso" ordena la cartera y la divide en grupos; cada cliente queda
+ * PENDIENTE hasta que sus precios se guardan (ACTUALIZADO).
+ */
+export const specialPriceManualService = {
+  /** Proceso en curso (o null) con totales, grupos y productos editables */
+  getActive: () => apiClient.get(`${MANUAL_ENDPOINT}/active`),
+  /** { name?, group_size, scope: 'TODOS'|'CON_PRECIO', sort_order: 'NOMBRE'|'DIRECCION'|'REGISTRO' } */
+  start: (data) => apiClient.post(MANUAL_ENDPOINT, data),
+  /** { group_size?, current_group?, name? } */
+  update: (id, data) => apiClient.patch(`${MANUAL_ENDPOINT}/${id}`, data),
+  finish: (id) => apiClient.post(`${MANUAL_ENDPOINT}/${id}/finish`, { confirm: true }),
+  /** { group?, status?, search?, customer_type?, page?, limit?, all? } */
+  customers: (id, params) => apiClient.get(`${MANUAL_ENDPOINT}/${id}/customers${toQuery(params)}`),
+  /** customers: [{ customer_id, prices: [{ product_id, price, expected_price }], confirm_without_changes?, allow_resave? }] */
+  save: (id, customers) => apiClient.post(`${MANUAL_ENDPOINT}/${id}/save`, { customers }),
+  restore: (id, customerId) => apiClient.post(`${MANUAL_ENDPOINT}/${id}/customers/${customerId}/restore`, {}),
+  /** { search?, product_id?, action?, page?, limit?, all? } */
+  changes: (id, params) => apiClient.get(`${MANUAL_ENDPOINT}/${id}/changes${toQuery(params)}`)
+};

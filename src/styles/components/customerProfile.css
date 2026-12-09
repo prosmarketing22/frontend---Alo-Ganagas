@@ -355,6 +355,13 @@
   background: #f9fafb;
 }
 
+/* Resaltado de fila (ui.css · .ui-row-hover): la columna fija toma el mismo celeste (opaco) */
+@media (hover: hover) {
+  .customers-table.cp-customers-table.ui-row-hover tbody tr:hover td:nth-child(2) {
+    background: var(--ui-row-hover-bg);
+  }
+}
+
 /* La dirección destacada viene de CustomerIdentity (customerIdentity.css) */
 .cp-customers-table .customer-address {
   max-width: 210px;
