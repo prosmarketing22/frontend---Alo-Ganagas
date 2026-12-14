@@ -219,6 +219,7 @@ export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
     switch (type) {
       case 'BIDON_AGUA': return 'Agua';
       case 'ACCESORIO': return 'Accesorio';
+      case 'LIMPIEZA_HOGAR': return 'Limpieza';
       default: return type;
     }
   };
@@ -230,6 +231,7 @@ export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
     switch (type) {
       case 'BIDON_AGUA': return 'reconciliation-category--agua';
       case 'ACCESORIO': return 'reconciliation-category--accesorio';
+      case 'LIMPIEZA_HOGAR': return 'reconciliation-category--limpieza';
       default: return '';
     }
   };
@@ -240,6 +242,7 @@ export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
       case 'BALON_GAS_NORMAL': return 'reconciliation-category--gas';
       case 'BIDON_AGUA': return 'reconciliation-category--agua';
       case 'ACCESORIO': return 'reconciliation-category--accesorio';
+      case 'LIMPIEZA_HOGAR': return 'reconciliation-category--limpieza';
       default: return '';
     }
   };
@@ -250,6 +253,7 @@ export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
       case 'BALON_GAS_NORMAL': return 'Balones de Gas - Normal';
       case 'BIDON_AGUA': return 'Bidones de Agua';
       case 'ACCESORIO': return 'Accesorios';
+      case 'LIMPIEZA_HOGAR': return 'Limpieza del Hogar';
       default: return groupKey;
     }
   };
@@ -259,7 +263,8 @@ export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
       BALON_GAS_PREMIUM: [],
       BALON_GAS_NORMAL: [],
       BIDON_AGUA: [],
-      ACCESORIO: []
+      ACCESORIO: [],
+      LIMPIEZA_HOGAR: []
     };
     products.forEach(product => {
       const type = product.product_type;
@@ -271,6 +276,8 @@ export const InventoryReconciliationTable = ({ warehouseId, onApplied }) => {
         }
       } else if (type === 'BIDON_AGUA') {
         groups.BIDON_AGUA.push(product);
+      } else if (type === 'LIMPIEZA_HOGAR') {
+        groups.LIMPIEZA_HOGAR.push(product);
       } else {
         groups.ACCESORIO.push(product);
       }

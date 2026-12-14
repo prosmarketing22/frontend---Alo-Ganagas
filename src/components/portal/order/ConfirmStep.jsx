@@ -29,7 +29,7 @@ const InfoRow = ({ icon, tone, title, children, onEdit }) => (
  * Paso "Confirmar Pedido": productos, resumen de pago, dirección, tipo de entrega,
  * método de pago y uso del saldo GANAGAS.
  */
-export const ConfirmStep = ({ items, totals, form, settings, onEditCart, onEditDelivery, error }) => {
+export const ConfirmStep = ({ items, totals, form, settings, onEditCart, onEditDelivery, error, payNow = null, payLater = false }) => {
   const eta = settings?.delivery_eta;
   const scheduled = form.mode === 'scheduled' && form.schedule?.time;
 
@@ -91,6 +91,13 @@ export const ConfirmStep = ({ items, totals, form, settings, onEditCart, onEditD
         </InfoRow>
         <InfoRow icon="wallet" tone="blue" title="Método de pago" onEdit={onEditDelivery}>
           <span>{paymentMethodLabel(form.paymentMethod)}{totals.total <= 0 ? ' (no hay saldo por pagar)' : ''}</span>
+          {payNow && (
+            <>
+              <span><b>Pagas ahora {formatMoney(payNow.amount)}</b></span>
+              <span>{payNow.proof.voucher ? 'Captura adjunta' : `N° de operación ${payNow.proof.operation.trim()}`} · lo verificaremos</span>
+            </>
+          )}
+          {payLater && <span>Pagarás al recibir tu pedido</span>}
         </InfoRow>
         <InfoRow icon="gift" tone="orange" title="Usará saldo GANAGAS" onEdit={onEditDelivery}>
           <span>{totals.ganagas > 0 ? `Sí, ${formatMoney(totals.ganagas)}` : 'No'}</span>

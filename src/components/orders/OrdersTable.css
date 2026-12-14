@@ -31,6 +31,7 @@
 
 .orders-table__row--credit {
   background: #fef3c7;
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .orders-table__number {
@@ -431,4 +432,14 @@
   .orders-table__empty {
     padding: 24px;
   }
+}
+
+/* Pago desde la App en verificación: se verifica antes de asignar */
+.orders-table__btn--verify-pay {
+  background: #f59e0b;
+  color: white;
+}
+
+.orders-table__btn--verify-pay:hover:not(:disabled) {
+  background: #e08a06;
 }

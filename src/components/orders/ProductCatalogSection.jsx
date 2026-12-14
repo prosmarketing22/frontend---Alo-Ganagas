@@ -26,6 +26,13 @@ const PRODUCT_TYPE_CONFIG = {
     bgGradient: 'linear-gradient(135deg, #faf5ff 0%, #f3e8ff 100%)',
     showDescription: true
   },
+  LIMPIEZA_HOGAR: {
+    label: 'Limpieza del Hogar',
+    icon: '🧴',
+    color: '#f97316',
+    bgGradient: 'linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%)',
+    showDescription: true
+  },
   SERVICIO: {
     label: 'Servicios',
     icon: '🛠️',

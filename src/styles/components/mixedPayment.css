@@ -157,3 +157,63 @@
     grid-row: 2;
   }
 }
+
+/* --- Columna "Comprobante" (withVoucher): evidencia por método --- */
+.mp--with-voucher .mp__head,
+.mp--with-voucher .mp__row {
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1.1fr) 34px;
+}
+
+.mp--with-ref.mp--with-voucher .mp__head,
+.mp--with-ref.mp--with-voucher .mp__row {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr) minmax(0, 0.9fr) minmax(0, 1.1fr) 34px;
+}
+
+.mp__voucher {
+  min-width: 0;
+}
+
+.mp__voucher .va-c__btn {
+  width: 100%;
+}
+
+/* En la tabla la columna ya dice "Comprobante": el botón queda en "Adjuntar" */
+.mp__voucher .va-c__extra {
+  display: none;
+}
+
+.mp__no-voucher {
+  display: inline-flex;
+  align-items: center;
+  height: var(--ui-control-h, 36px);
+  padding: 0 4px;
+  font-size: 0.74rem;
+  color: var(--ui-text-subtle);
+}
+
+@media (max-width: 760px) {
+  .mp--with-voucher .mp__row,
+  .mp--with-ref.mp--with-voucher .mp__row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 34px;
+  }
+
+  /* Comprobante en su propia línea a todo el ancho (debajo del N° de operación, si lo hay) */
+  .mp--with-voucher .mp__voucher {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .mp--with-ref.mp--with-voucher .mp__voucher {
+    grid-row: 3;
+  }
+
+  /* Sin encabezado de columnas en el celular: el botón dice "Adjuntar comprobante" */
+  .mp--with-voucher .mp__voucher .va-c__extra {
+    display: inline;
+  }
+
+  /* El efectivo no lleva comprobante: en el celular no ocupa una línea */
+  .mp--with-voucher .mp__voucher--none {
+    display: none;
+  }
+}

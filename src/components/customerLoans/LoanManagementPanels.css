@@ -560,9 +560,10 @@
   text-align: center;
 }
 
-.lm-row--red td { background: #fdeeee; }
-.lm-row--green td { background: #ebf7ee; }
-.lm-row--amber td { background: #fff7e6; }
+/* --ui-row-hover-bg: el resaltado global de filas conserva estos colores de estado */
+.lm-row--red td { background: #fdeeee; --ui-row-hover-bg: #fdeeee; }
+.lm-row--green td { background: #ebf7ee; --ui-row-hover-bg: #ebf7ee; }
+.lm-row--amber td { background: #fff7e6; --ui-row-hover-bg: #fff7e6; }
 .lm-row--neutral td { background: #fff; }
 
 .lm-table tbody tr:hover td {

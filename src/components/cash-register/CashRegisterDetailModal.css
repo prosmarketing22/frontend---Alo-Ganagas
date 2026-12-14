@@ -927,3 +927,27 @@
     overflow-wrap: break-word;
   }
 }
+
+/* Servicios a Domicilio: cobros de lavado de cocina en la caja */
+.detail-modal__filter--service.detail-modal__filter--active {
+  background: #0f9d58;
+  border-color: #0f9d58;
+  color: #ffffff;
+}
+
+.detail-modal__movement-item--service {
+  border-left: 3px solid #0f9d58;
+  background: #ecfdf3;
+}
+
+.detail-modal__movement-item--service:hover {
+  background: #dcfce7;
+}
+
+.detail-modal__movement-item--service .detail-modal__movement-icon {
+  color: #0f9d58;
+}
+
+.detail-modal__movement-amount--service {
+  color: #0f9d58;
+}

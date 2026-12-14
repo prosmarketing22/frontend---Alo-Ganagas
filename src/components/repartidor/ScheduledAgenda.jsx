@@ -178,9 +178,12 @@ const AgendaCard = ({ item, onTake, onOpen, takingId }) => {
               type="button"
               className="agenda-card__btn agenda-card__btn--take"
               onClick={() => onTake(order.id)}
-              disabled={isTaking}
+              disabled={isTaking || order.app_payment?.status === 'EN_VERIFICACION'}
+              title={order.app_payment?.status === 'EN_VERIFICACION' ? 'Podrás tomarlo cuando Gerencia verifique el pago' : undefined}
             >
-              {isTaking ? 'Asignando…' : 'Tomar este pedido'}
+              {isTaking
+                ? 'Asignando…'
+                : order.app_payment?.status === 'EN_VERIFICACION' ? 'Pago en verificación' : 'Tomar este pedido'}
             </button>
           ) : (
             <button

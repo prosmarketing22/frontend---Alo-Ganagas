@@ -69,7 +69,43 @@ const AccessoryArt = () => (
   </svg>
 );
 
-const ART = { BALON_GAS: GasArt, BIDON_AGUA: WaterArt };
+const CleaningArt = () => (
+  <svg viewBox="0 0 140 130" aria-hidden="true">
+    <defs>
+      <linearGradient id="of-clean-spray" x1="0" x2="1">
+        <stop offset="0" stopColor="#139c96" />
+        <stop offset="0.5" stopColor="#5fd8cf" />
+        <stop offset="1" stopColor="#0f8079" />
+      </linearGradient>
+      <linearGradient id="of-clean-jug" x1="0" x2="1">
+        <stop offset="0" stopColor="#c51d3a" />
+        <stop offset="0.5" stopColor="#f4566d" />
+        <stop offset="1" stopColor="#a3162e" />
+      </linearGradient>
+    </defs>
+    <circle cx="70" cy="14" r="5" fill="#a8ece6" />
+    <circle cx="80" cy="6" r="3" fill="#a8ece6" />
+    <circle cx="64" cy="4" r="2.5" fill="#a8ece6" />
+    <rect x="24" y="8" width="32" height="14" rx="4" fill="#eef3f8" />
+    <rect x="55" y="11" width="10" height="7" rx="2" fill="#c9d3df" />
+    <path d="M30 22l-7 17h6l7-14z" fill="#c9d3df" />
+    <rect x="33" y="22" width="16" height="12" rx="2" fill="#dde5ee" />
+    <path d="M28 34h26c4 0 7 3 7 7v76c0 5-4 9-9 9H30c-5 0-9-4-9-9V41c0-4 3-7 7-7z" fill="url(#of-clean-spray)" />
+    <rect x="27" y="62" width="28" height="32" rx="5" fill="#fff" opacity="0.92" />
+    <path d="M41 68c-5 7-8 11-8 15a8 8 0 0 0 16 0c0-4-3-8-8-15z" fill="#18a69f" />
+    <path d="M28 46v60" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.35" />
+    <rect x="86" y="26" width="18" height="12" rx="3" fill="#ffd23f" />
+    <path d="M80 38h28c10 0 18 8 18 18v61c0 5-4 9-9 9H79c-5 0-9-4-9-9V48c0-6 4-10 10-10z" fill="url(#of-clean-jug)" />
+    <rect x="106" y="48" width="12" height="22" rx="5" fill="#7d0f22" opacity="0.35" />
+    <rect x="76" y="78" width="36" height="34" rx="6" fill="#fff" opacity="0.92" />
+    <circle cx="88" cy="92" r="6" fill="none" stroke="#18a69f" strokeWidth="3" />
+    <circle cx="100" cy="99" r="4" fill="none" stroke="#18a69f" strokeWidth="2.5" />
+    <circle cx="99" cy="86" r="2.5" fill="#18a69f" />
+    <path d="M78 50v54" stroke="#fff" strokeWidth="4" strokeLinecap="round" opacity="0.3" />
+  </svg>
+);
+
+const ART = { BALON_GAS: GasArt, BIDON_AGUA: WaterArt, LIMPIEZA_HOGAR: CleaningArt };
 
 export const ProductArt = ({ type }) => {
   const Art = ART[type] || AccessoryArt;

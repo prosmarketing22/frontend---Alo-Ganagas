@@ -42,6 +42,13 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
   const customerBehavior = delivery?.customer_payment_behavior || null;
   const isCollectionRisk = customerBehavior === 'RIESGO';
 
+  // Pago del cliente desde su App (Yape / Plin / transferencia verificado por Gerencia).
+  // PAGADO: no se cobra (el backend registra la venta con ese pago).
+  // EN_VERIFICACION: no se puede entregar cobrando hasta que Gerencia resuelva.
+  const appPayment = delivery?.app_payment || null;
+  const appPaid = !isPreregisterMode && appPayment?.status === 'PAGADO';
+  const appInReview = appPayment?.status === 'EN_VERIFICACION';
+
   const [paymentMethods, setPaymentMethods] = useState([]);
   const [warehouses, setWarehouses] = useState([]);
   const [loadingMethods, setLoadingMethods] = useState(true);
@@ -58,6 +65,7 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
 
   // Inicializar con datos pre-registrados si existen
   const [paymentMethod, setPaymentMethod] = useState(() => {
+    if (appPaid) return appPayment.payment_method;
     if (preregPayment?.payment_method && !(isCollectionRisk && preregPayment.payment_method === 'CREDITO')) {
       return preregPayment.payment_method;
     }
@@ -768,6 +776,10 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
 
   // Calcular si el pago es valido (cubre el total del pedido y tiene vouchers requeridos)
   const isPaymentValid = (() => {
+    // Pagado desde la App: no hay nada que cobrar. En verificación: esperar a Gerencia.
+    if (appPaid) return true;
+    if (appInReview && !isPreregisterMode) return false;
+
     // Sin método elegido (p. ej. cliente en riesgo de cobranza) no se puede confirmar
     if (!paymentMethod) return false;
     if (isCollectionRisk && paymentMethod === 'CREDITO') return false;
@@ -871,6 +883,43 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
             </div>
           )}
 
+          {/* Pago del cliente desde su App */}
+          {appPayment && ['PAGADO', 'EN_VERIFICACION', 'OBSERVADO'].includes(appPayment.status) && (
+            <div className={`delivery-modal__app-pay delivery-modal__app-pay--${appPayment.status.toLowerCase()}`} role="status">
+              <div className="delivery-modal__app-pay-icon" aria-hidden="true">
+                {appPayment.status === 'PAGADO' ? '✓' : appPayment.status === 'EN_VERIFICACION' ? '⏳' : '!'}
+              </div>
+              <div className="delivery-modal__app-pay-text">
+                {appPayment.status === 'PAGADO' && (
+                  <>
+                    <strong>Pagado desde la App · No cobres</strong>
+                    <span>
+                      Gerencia verificó el pago con {METHOD_LABELS[appPayment.payment_method] || appPayment.payment_method} por
+                      S/ {(Number(appPayment.amount) || 0).toFixed(2)}{appPayment.operation_number ? ` (N° ${appPayment.operation_number})` : ''}.
+                      {isPreregisterMode ? ' No es necesario pre-registrar el pago.' : ' Solo entrega el pedido y registra los envases.'}
+                    </span>
+                  </>
+                )}
+                {appPayment.status === 'EN_VERIFICACION' && (
+                  <>
+                    <strong>Pago desde la App en verificación</strong>
+                    <span>
+                      El cliente envió un pago con {METHOD_LABELS[appPayment.payment_method] || appPayment.payment_method} por
+                      S/ {(Number(appPayment.amount) || 0).toFixed(2)}. No cobres de nuevo: pide a Gerencia que lo confirme
+                      {isPreregisterMode ? '.' : ' y luego confirma la entrega.'}
+                    </span>
+                  </>
+                )}
+                {appPayment.status === 'OBSERVADO' && (
+                  <>
+                    <strong>Pago de la App observado</strong>
+                    <span>Gerencia observó el pago que el cliente envió desde la App. Cobra normalmente; si el cliente asegura que ya pagó, comunícate con Gerencia.</span>
+                  </>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Info del pedido */}
           <div className="delivery-modal__order-info">
             <div className="delivery-modal__order-row">
@@ -923,8 +972,8 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
             </div>
           )}
 
-          {/* Seccion de Puntos GANAGAS */}
-          {hasGanagasBalance && (
+          {/* Seccion de Puntos GANAGAS (no aplica si el pedido ya se pagó desde la App) */}
+          {hasGanagasBalance && !appPaid && (
             <div className="delivery-modal__ganagas-section">
               <div className="delivery-modal__ganagas-header">
                 <div className="delivery-modal__ganagas-icon">🎁</div>
@@ -1544,6 +1593,8 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
             </div>
           )}
 
+          {/* Pagado desde la App: no se elige método ni se adjunta comprobante */}
+          {!appPaid && (<>
           {/* Metodo de pago */}
           <div className={`delivery-modal__field ${isCollectionRisk ? 'delivery-modal__field--risk' : ''}`}>
             <label className="delivery-modal__field-label">
@@ -1816,6 +1867,8 @@ export const DeliveryModal = ({ delivery, onConfirm, onClose, loading, mode = 'd
               </div>
             </div>
           )}
+
+          </>)}
 
           {/* Campo de notas - siempre visible en preregister, opcional en delivery */}
           {isPreregisterMode && (

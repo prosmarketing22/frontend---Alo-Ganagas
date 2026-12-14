@@ -1000,6 +1000,7 @@ button.inventory-purchase-chip:hover {
 
 .loan-table-row--nos-deben {
   background-color: #d1fae5;
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .loan-table-row--nos-deben:hover {
@@ -1008,6 +1009,7 @@ button.inventory-purchase-chip:hover {
 
 .loan-table-row--debemos {
   background-color: #fee2e2;
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .loan-table-row--debemos:hover {
@@ -3332,6 +3334,11 @@ button.inventory-purchase-chip:hover {
   color: #374151;
 }
 
+.reconciliation-category--limpieza {
+  background: linear-gradient(135deg, #ffedd5 0%, #fed7aa 100%);
+  color: #9a3412;
+}
+
 /* Input */
 .reconciliation-input {
   width: 80px;
@@ -3417,6 +3424,11 @@ button.inventory-purchase-chip:hover {
 .reconciliation-group-title.reconciliation-category--accesorio {
   background: linear-gradient(135deg, #f9fafb 0%, #f3f4f6 100%);
   border-left: 4px solid #6b7280;
+}
+
+.reconciliation-group-title.reconciliation-category--limpieza {
+  background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%);
+  border-left: 4px solid #f97316;
 }
 
 .reconciliation-group-count {

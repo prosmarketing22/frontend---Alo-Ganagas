@@ -23,6 +23,7 @@
   --of-green: #148f44;
   --of-green-bg: #ddf7e4;
   --of-green-ink: #2e7d53;
+  --of-price-green: #15803d;
   --of-red: #e2343b;
   --of-amber-bg: #fef4cd;
   --of-amber-line: #f6e2a3;
@@ -30,6 +31,7 @@
   --of-amber-2: #e6793f;
   --of-cat-blue: #e6f0fe;
   --of-cat-cream: #fdf2e1;
+  --of-cat-peach: #ffeadb;
   --of-promo: #3836b7;
   --of-radius: 16px;
   --of-shadow: 0 2px 4px rgba(19, 26, 87, 0.04), 0 8px 22px rgba(19, 26, 87, 0.07);
@@ -482,6 +484,11 @@ body.of-flow-active .portal-layout__main {
   border-color: rgba(244, 122, 31, 0.08);
 }
 
+.of-cat--limpieza_hogar {
+  background: var(--of-cat-peach);
+  border-color: rgba(249, 115, 22, 0.1);
+}
+
 .of-cat__art {
   width: 100%;
   height: 104px;
@@ -705,10 +712,99 @@ body.of-flow-active .portal-layout__main {
   color: var(--of-muted);
 }
 
+/* Precio especial del cliente: franja verde destacada bajo el precio regular (azul) */
 .of-card__special {
-  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  max-width: 100%;
+  margin-top: 6px;
+  padding: 6px 12px 6px 7px;
+  border-radius: 10px;
+  background: var(--of-price-green);
+  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28);
+  color: #fff;
+  font-size: 0.95rem;
   font-weight: 700;
-  color: var(--of-green);
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.of-card__special strong {
+  font-size: 1.08rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.of-card__special-icon {
+  color: #fff;
+}
+
+.of-card__special-icon path {
+  stroke: var(--of-price-green);
+}
+
+/* Celulares angostos (360 px): la franja "Tu precio" cabe en una sola línea */
+@media (max-width: 380px) {
+  .of-card {
+    grid-template-columns: 90px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+
+  .of-card__special {
+    gap: 5px;
+    padding: 5px 9px 5px 6px;
+    font-size: 0.88rem;
+  }
+
+  .of-card__special strong {
+    font-size: 1rem;
+  }
+}
+
+/* «BALÓN QUE USAS»: balón configurado por Gerencia para una cocina del cliente */
+.of-card--usual {
+  grid-template-areas:
+    'usual usual'
+    'media info'
+    'actions actions';
+}
+
+.of-card__usual {
+  grid-area: usual;
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  margin-bottom: -4px;
+  padding: 5px 14px 5px 8px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe45a 0%, #fcc21b 100%);
+  box-shadow: 0 2px 8px rgba(234, 170, 8, 0.32), inset 0 -1px 0 rgba(160, 105, 0, 0.18);
+  color: var(--of-navy);
+  font-size: 0.9rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+.of-card__usual-icon {
+  color: #1d9a45;
+}
+
+.of-card__usual-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.of-card__usual-text small {
+  font-size: 0.86em;
+  font-weight: 700;
+  text-transform: none;
 }
 
 .of-card__actions {
@@ -841,6 +937,10 @@ body.of-flow-active .portal-layout__main {
   background: radial-gradient(90% 90% at 50% 30%, #ffffff 0%, var(--of-cat-cream) 100%);
 }
 
+.of-detail__hero--limpieza_hogar {
+  background: radial-gradient(90% 90% at 50% 30%, #ffffff 0%, var(--of-cat-peach) 100%);
+}
+
 .of-detail__ribbon {
   position: absolute;
   top: 12px;
@@ -851,6 +951,16 @@ body.of-flow-active .portal-layout__main {
   color: #fff;
   font-size: 0.76rem;
   font-weight: 800;
+}
+
+.of-detail__usual {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  max-width: calc(100% - 150px);
+  margin: 0;
+  padding: 4px 11px 4px 7px;
+  font-size: 0.76rem;
 }
 
 .of-detail__prices {

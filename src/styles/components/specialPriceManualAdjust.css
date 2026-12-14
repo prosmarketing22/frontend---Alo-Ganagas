@@ -177,6 +177,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+  /* El diseño se adapta al ancho real del módulo (cambia con el menú lateral), no al de la ventana */
+  container: spm / inline-size;
 }
 
 .spm-state {
@@ -732,6 +734,29 @@
 .spm-col-price { text-align: center; }
 .spm-col-status { min-width: 140px; text-align: center !important; }
 .spm-col-actions { text-align: center !important; white-space: nowrap; }
+
+/* Tabla editable: Estado y Acciones fijas a la derecha, para guardar o restaurar
+   cada cliente sin desplazarse aunque haya muchos productos */
+.spm-table--editable { --spm-actions-w: 96px; }
+
+.spm-table--editable .spm-col-actions {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  width: var(--spm-actions-w);
+  min-width: var(--spm-actions-w);
+}
+
+.spm-table--editable .spm-col-status {
+  position: sticky;
+  right: var(--spm-actions-w);
+  z-index: 2;
+  min-width: 132px;
+  box-shadow: -6px 0 8px -6px rgba(11, 42, 102, 0.18);
+}
+
+.spm-table--editable thead .spm-col-status,
+.spm-table--editable thead .spm-col-actions { z-index: 3; }
 .spm-num { font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 .spm-col-when {
@@ -757,8 +782,9 @@
 }
 
 .spm-row:hover > td { background: #f7faff; }
-.spm-row.is-dirty > td { background: #f2f7ff; }
-.spm-row.has-error > td { background: #fff7f7; }
+/* --ui-row-hover-bg: el resaltado global de filas conserva estos colores de estado */
+.spm-row.is-dirty > td { background: #f2f7ff; --ui-row-hover-bg: #f2f7ff; }
+.spm-row.has-error > td { background: #fff7f7; --ui-row-hover-bg: #fff7f7; }
 
 .spm-empty {
   padding: 36px 16px !important;
@@ -1292,23 +1318,34 @@
 
 .spm-lists-modal .ui-line-tabs { margin-bottom: 2px; }
 
-/* ---------- Responsivo ---------- */
-@media (max-width: 1280px) {
+/* ---------- Responsivo ----------
+   Dentro del módulo (.spm) se usa el ancho del propio módulo: con el menú lateral
+   abierto, una ventana de 1366 px deja ~980 px y el pie del grupo se cortaba. */
+@container spm (max-width: 1120px) {
   .spm-kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .spm-kpi--progress { grid-column: span 2; }
   .spm-lists-menu { justify-content: flex-end; }
   .spm-footer { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 1100px) {
-  .spa-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .spa-info { grid-column: 1 / -1; }
+@container spm (max-width: 860px) {
   .spm-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .spm-filters > .spm-field:first-child { grid-column: 1 / -1; }
   .spm-filters__actions { grid-column: 1 / -1; }
   .spm-groupbar__current { margin-left: 0; text-align: left; }
   .spm-groupbar__current label { justify-content: flex-start; }
   .spm-start { grid-template-columns: 1fr; }
+}
+
+/* Con poco ancho, Estado y Acciones dejan de estar fijas a la derecha */
+@container spm (max-width: 760px) {
+  .spm-table--editable .spm-col-status,
+  .spm-table--editable .spm-col-actions { position: static; box-shadow: none; }
+}
+
+@media (max-width: 1100px) {
+  .spa-modes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .spa-info { grid-column: 1 / -1; }
 }
 
 @media (max-width: 720px) {
@@ -1335,6 +1372,8 @@
   .spm-btn { width: 100%; }
   .spm-table { --spm-num-w: 40px; }
   .spm-col-customer { min-width: 170px; max-width: 200px; }
+  .spm-table--editable .spm-col-status,
+  .spm-table--editable .spm-col-actions { position: static; box-shadow: none; }
   .spm-th-products__label { left: calc(var(--spm-num-w) + 180px); }
   .spm-start__grid { grid-template-columns: 1fr; }
   .spm-summary__grid { grid-template-columns: 1fr; }

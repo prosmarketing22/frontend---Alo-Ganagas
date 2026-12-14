@@ -9,7 +9,7 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
 
   const [register, setRegister] = useState(null);
   const [orders, setOrders] = useState([]);
-  const [filter, setFilter] = useState('all'); // 'all', 'income', 'expense', 'collection'
+  const [filter, setFilter] = useState('all'); // 'all', 'income', 'expense', 'collection', 'service'
   const [loadingData, setLoadingData] = useState(true);
   const [voucherModal, setVoucherModal] = useState({ open: false, url: '', mov: null });
 
@@ -60,6 +60,8 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
 
   const expenses = register?.expenses || [];
   const creditCollections = register?.credit_collections || [];
+  // Cobros de Servicios a Domicilio (lavado de cocina) que entraron a esta caja
+  const serviceIncomes = register?.service_incomes || [];
 
   // Combinar y ordenar todos los movimientos por fecha
   const allMovements = [
@@ -89,11 +91,23 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
       date: c.collection_date,
       description: 'Cobro de Crédito',
       detail: c.customer_name || 'Cliente',
+      // Dirección registrada del cliente: se muestra debajo del nombre
+      location: c.customer_address || '',
       method: c.payment_method,
       amount: parseFloat(c.amount),
       voucher: c.voucher_path,
       origin: c.origin,
       newDebt: c.new_debt
+    })),
+    ...serviceIncomes.map(s => ({
+      type: 'service',
+      id: `service-${s.id}`,
+      date: s.paid_at,
+      description: `Servicio de Lavado · ${s.code}`,
+      detail: [s.customer_name || 'Cliente', s.cleaning_type_label].filter(Boolean).join(' · '),
+      address: [s.address, s.district].filter(Boolean).join(' - '),
+      method: s.payment_method,
+      amount: parseFloat(s.amount)
     }))
   ].sort((a, b) => new Date(b.date) - new Date(a.date));
 
@@ -183,6 +197,14 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
                   Cobros ({creditCollections.length})
                 </button>
               )}
+              {serviceIncomes.length > 0 && (
+                <button
+                  className={`movements-modal__filter movements-modal__filter--service ${filter === 'service' ? 'movements-modal__filter--active' : ''}`}
+                  onClick={() => setFilter('service')}
+                >
+                  Servicios ({serviceIncomes.length})
+                </button>
+              )}
               <button
                 className={`movements-modal__filter movements-modal__filter--expense ${filter === 'expense' ? 'movements-modal__filter--active' : ''}`}
                 onClick={() => setFilter('expense')}
@@ -199,6 +221,7 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
                     {filter === 'all' && 'No hay movimientos registrados'}
                     {filter === 'income' && 'No hay ventas registradas'}
                     {filter === 'collection' && 'No hay cobros de crédito registrados'}
+                    {filter === 'service' && 'No hay cobros de servicios registrados'}
                     {filter === 'expense' && 'No hay gastos registrados'}
                   </div>
                 ) : (
@@ -216,6 +239,12 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
                         {mov.type === 'collection' && (
                           <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z" />
+                          </svg>
+                        )}
+                        {mov.type === 'service' && (
+                          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="9" width="18" height="12" rx="2" />
+                            <path d="M3 13h18M8 6.5h.01M16 6.5h.01M8 17h.01M12 17h.01M16 17h.01" />
                           </svg>
                         )}
                         {mov.type === 'expense' && (
@@ -240,6 +269,26 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
                             </span>
                           )}
                         </span>
+                        {mov.type === 'collection' && (
+                          <div
+                            className={`movements-modal__item-location${mov.location ? '' : ' movements-modal__item-location--empty'}`}
+                          >
+                            <span className="movements-modal__item-location-label">
+                              <svg
+                                className="movements-modal__item-location-icon"
+                                viewBox="0 0 24 24"
+                                fill="currentColor"
+                                aria-hidden="true"
+                              >
+                                <path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z" />
+                              </svg>
+                              Dirección:
+                            </span>
+                            <span className="movements-modal__item-location-text">
+                              {mov.location || 'Sin dirección registrada'}
+                            </span>
+                          </div>
+                        )}
                         <div className="movements-modal__item-meta">
                           <span className="movements-modal__item-method">{mov.method}</span>
                           {mov.type === 'collection' && mov.newDebt !== undefined && (

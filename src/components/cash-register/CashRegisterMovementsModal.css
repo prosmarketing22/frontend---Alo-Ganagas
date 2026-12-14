@@ -482,6 +482,104 @@
   border-radius: 10px;
 }
 
+/* ============================================================
+   COBROS: dirección del cliente debajo del nombre (6.png)
+   La tarjeta de cobro pasa a grid para que la fila "Dirección"
+   use todo el ancho (desde la columna del ícono), mientras
+   título, nombre, método y deuda conservan su columna actual.
+   ============================================================ */
+.movements-modal__item--collection {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  /* El gap de la tarjeta flex se mantiene solo entre columnas */
+  row-gap: 0;
+  column-gap: 0.75rem;
+  align-items: start;
+}
+
+.movements-modal__item--collection .movements-modal__item-info {
+  display: contents;
+}
+
+.movements-modal__item--collection .movements-modal__item-icon {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.movements-modal__item--collection .movements-modal__item-header {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.movements-modal__item--collection .movements-modal__item-detail {
+  grid-column: 2;
+  grid-row: 2;
+  min-width: 0;
+}
+
+.movements-modal__item--collection .movements-modal__item-amount {
+  grid-column: 3;
+  grid-row: 1 / span 2;
+}
+
+.movements-modal__item--collection .movements-modal__item-location {
+  grid-column: 1 / -1;
+  grid-row: 3;
+}
+
+.movements-modal__item--collection .movements-modal__item-meta {
+  grid-column: 2;
+  grid-row: 4;
+  min-width: 0;
+}
+
+.movements-modal__item-location {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+  margin: 0.2rem 0 0.5rem;
+}
+
+.movements-modal__item-location-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  flex-shrink: 0;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #0b3d91;
+  white-space: nowrap;
+}
+
+.movements-modal__item-location-icon {
+  flex-shrink: 0;
+  width: 15px;
+  height: 15px;
+  color: #1d6fe8;
+}
+
+/* Recuadro blanco: la dirección larga se muestra en varias líneas */
+.movements-modal__item-location-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0.3rem 0.55rem;
+  background: #fff;
+  border: 1px solid #dbe4ee;
+  border-radius: 8px;
+  font-size: 0.75rem;
+  line-height: 1.35;
+  color: #374151;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.movements-modal__item-location--empty .movements-modal__item-location-text {
+  color: #6b7280;
+  font-style: italic;
+}
+
 /* Footer */
 .movements-modal__footer {
   padding: 1rem;
@@ -603,4 +701,29 @@
     overflow-wrap: break-word;
     word-break: break-word;
   }
+}
+
+/* ============================================================
+   SERVICIOS A DOMICILIO: cobros de lavado de cocina en la caja
+   ============================================================ */
+.movements-modal__filter--service.movements-modal__filter--active {
+  background: #0f9d58;
+  border-color: #0f9d58;
+}
+
+.movements-modal__item--service {
+  border-left: 3px solid #0f9d58;
+  background: #ecfdf3;
+}
+
+.movements-modal__item--service:hover {
+  background: #dcfce7;
+}
+
+.movements-modal__item--service .movements-modal__item-icon {
+  color: #0f9d58;
+}
+
+.movements-modal__item-amount--service {
+  color: #0f9d58;
 }

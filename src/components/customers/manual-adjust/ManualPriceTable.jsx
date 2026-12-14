@@ -211,7 +211,7 @@ export const ManualPriceTable = ({
   return (
     <div className={`spm-table-shell ${loading ? 'is-loading' : ''}`}>
       <TopScrollContainer className="spm-table-wrap" ariaLabel="Desplazamiento horizontal de los precios">
-        <table className="spm-table">
+        <table className="spm-table spm-table--editable">
           <thead>
             <tr>
               <th rowSpan={2} className="spm-col-num">#</th>

@@ -800,3 +800,204 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Balones que usa por cocina (pestaña "Balones que usa") */
+.cd-kb {
+  max-width: 860px;
+}
+
+.cd-kb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.cd-kb-head .cd-card-subtitle {
+  margin-top: -0.45rem;
+  max-width: 560px;
+  line-height: 1.5;
+}
+
+.cd-kb-preview {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #ffe14d, #fbc61a);
+  color: #0b094b;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.cd-kb-saved {
+  margin-bottom: 0.75rem;
+  padding: 0.55rem 0.85rem;
+  border-radius: 10px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.cd-kb-retry {
+  margin-top: 0.75rem;
+}
+
+.cd-kb-empty small {
+  margin-top: 0.25rem;
+  font-size: 0.78rem;
+}
+
+.cd-kb-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cd-kb-item {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid #e5e7eb;
+  border-radius: 12px;
+  background: #f9fafb;
+}
+
+.cd-kb-kitchen {
+  font-weight: 600;
+  color: #374151;
+  overflow-wrap: anywhere;
+}
+
+.cd-kb-balloon {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  color: #1e3a8a;
+}
+
+.cd-kb-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.cd-kb-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.cd-kb-row {
+  display: grid;
+  grid-template-columns: minmax(140px, 0.8fr) minmax(0, 1.2fr) 40px;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.cd-kb-row--head {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: #6b7280;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.cd-kb-row .customers-form-input,
+.cd-kb-row .customers-form-select {
+  width: 100%;
+  min-width: 0;
+}
+
+.cd-kb-remove {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  background: #fff;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+.cd-kb-remove:hover {
+  background: #fef2f2;
+}
+
+.cd-kb-add {
+  align-self: flex-start;
+  padding: 0.55rem 0.9rem;
+  border: 1.5px dashed #93c5fd;
+  border-radius: 10px;
+  background: #f5f8ff;
+  color: #1d4ed8;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cd-kb-add:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cd-kb-hint {
+  margin: 0;
+  font-size: 0.78rem;
+  color: #6b7280;
+}
+
+.cd-kb-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  padding-top: 0.25rem;
+}
+
+@media (max-width: 640px) {
+  .cd-kb-item {
+    grid-template-columns: 1fr;
+    gap: 0.25rem;
+  }
+
+  .cd-kb-row {
+    grid-template-columns: minmax(0, 1fr) 40px;
+    padding: 0.6rem;
+    border: 1px solid #e5e7eb;
+    border-radius: 12px;
+  }
+
+  .cd-kb-row--head {
+    display: none;
+  }
+
+  .cd-kb-row .customers-form-select {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .cd-kb-remove {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: center;
+  }
+
+  .cd-kb-actions .cp-btn {
+    flex: 1;
+  }
+}
+
+/* Historial de Servicios (lavado de cocina): fotos del antes y después */
+.cd-service-photos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding: 4px 2px;
+}

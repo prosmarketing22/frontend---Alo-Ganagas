@@ -704,6 +704,10 @@
   .order-detail__products-table {
     border-collapse: separate;
     border-spacing: 0;
+    /* En tarjetas no se usa el resaltado global de filas */
+    --ui-row-hover-bg: transparent;
+    --ui-row-hover-border: transparent;
+    --ui-row-hover-glow: none;
   }
 
   .order-detail__products-table thead {
@@ -1096,4 +1100,72 @@
     padding: 10px;
     font-size: 0.85rem;
   }
+}
+
+/* Pago desde la App del cliente */
+.order-detail__app-pay-voucher {
+  padding: 4px 12px;
+  border: 1px solid #c7dcfb;
+  border-radius: 999px;
+  background: #eaf3fe;
+  color: #1d6fe0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Pago desde la App: qué sigue y verificación ---------- */
+.order-detail__app-pay-next {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.order-detail__app-pay-next--warning { background: #fff7e6; border-color: #fcd9a0; color: #8a4b00; }
+.order-detail__app-pay-next--success { background: #ecfdf3; border-color: #b7ebcd; color: #14703f; }
+.order-detail__app-pay-next--danger { background: #fef2f2; border-color: #fecaca; color: #a12020; }
+.order-detail__app-pay-next--neutral { background: #f4f6fb; border-color: #dfe5f2; color: #44506b; }
+
+.order-detail__app-pay-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.order-detail__app-pay-verify {
+  padding: 8px 16px;
+  border: 1px solid #c7dcfb;
+  border-radius: 8px;
+  background: #fff;
+  color: #1d6fe0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.order-detail__app-pay-verify:hover { background: #eaf3fe; }
+
+.order-detail__app-pay-verify.is-primary {
+  border-color: #e08a06;
+  background: #f59e0b;
+  color: #fff;
+}
+
+.order-detail__app-pay-verify.is-primary:hover { background: #e08a06; }
+
+.order-detail__btn--verify-pay {
+  background: #f59e0b;
+  color: white;
+}
+
+.order-detail__btn--verify-pay:hover {
+  background: #e08a06;
+}
+
+.order-detail__btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }

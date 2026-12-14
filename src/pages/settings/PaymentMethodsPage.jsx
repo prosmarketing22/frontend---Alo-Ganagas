@@ -1,17 +1,79 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { usePaymentMethodConfigApi } from '../../hooks/useApi/usePaymentMethodConfigApi';
 import { PaymentMethodCard, MobileWalletConfig, BankAccountsConfig } from '../../components/paymentMethods';
+import { AppPaymentSettingsTab } from '../../components/paymentMethods/AppPaymentSettingsTab';
+import { AppPaymentRegistryTab } from '../../components/paymentMethods/AppPaymentRegistryTab';
+import { PaymentBrandIcon } from '../../components/common/PaymentBrandIcon';
+import { AlertToast } from '../../components/common/AlertToast';
+import { PageHeader, UiButton, UiIcon } from '../../components/ui';
+import { appPaymentService } from '../../services/appPaymentService';
+import { useSocket } from '../../features/socket';
 import '../../styles/components/paymentMethods.css';
+import '../../styles/components/appPayments.css';
 
-// Mapeo de tipos a nombres para mostrar
 const METHOD_DISPLAY_NAMES = {
-  'YAPE': 'Yape',
-  'PLIN': 'Plin',
-  'TRANSFERENCIA': 'Transferencia Bancaria',
-  'VALE_FISE': 'Vale FISE'
+  YAPE: 'Yape',
+  PLIN: 'Plin',
+  TRANSFERENCIA: 'Transferencia Bancaria',
+  VALE_FISE: 'Vale FISE'
+};
+
+const METHOD_ORDER = ['YAPE', 'PLIN', 'TRANSFERENCIA', 'VALE_FISE'];
+
+const TABS = [
+  { value: 'metodos', label: 'Métodos de Pago', icon: 'creditCard' },
+  { value: 'app', label: 'Pago en la App del Cliente', icon: 'smartphone' },
+  { value: 'cuentas', label: 'Cuentas y QR', icon: 'wallet' },
+  { value: 'registro', label: 'Registro de Pagos', icon: 'list' }
+];
+
+/** Resumen corto de los datos de cobro dentro de la tarjeta del método */
+const MethodSummary = ({ method, onEdit }) => {
+  if (method.method_type === 'VALE_FISE') {
+    return (
+      <div className="payment-method-fise-info">
+        <p className="payment-method-fise-text">
+          Los vales FISE están habilitados. Se aceptan de forma presencial: el repartidor recibe el vale al entregar el pedido.
+        </p>
+      </div>
+    );
+  }
+  const isTransfer = method.method_type === 'TRANSFERENCIA';
+  const wallet = method.wallet_config;
+  const accounts = method.bank_accounts || [];
+  return (
+    <div className="app-pay-method-summary">
+      {isTransfer ? (
+        accounts.length ? (
+          <ul>
+            {accounts.map(a => <li key={a.id}><b>{a.bank_name}</b> · {a.account_number} · {a.holder_name}</li>)}
+          </ul>
+        ) : <p className="app-pay-empty">Sin cuentas bancarias registradas.</p>
+      ) : (
+        <ul>
+          <li>Celular: <b>{wallet?.phone_number || '—'}</b></li>
+          <li>Titular: <b>{wallet?.holder_name || '—'}</b></li>
+          <li>Código QR: <b>{wallet?.qr_image_path ? 'Registrado' : 'Sin QR'}</b></li>
+        </ul>
+      )}
+      <UiButton size="sm" variant="outline" icon="edit" onClick={onEdit}>
+        {isTransfer ? 'Editar cuentas' : 'Editar datos y QR'}
+      </UiButton>
+    </div>
+  );
 };
 
 export const PaymentMethodsPage = () => {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const tab = TABS.some(t => t.value === tabParam) ? tabParam : 'metodos';
+  const focusParam = searchParams.get('metodo');
+  const { socket } = useSocket();
+  const [pending, setPending] = useState(0);
+  const [toast, setToast] = useState(null);
+  const sectionRefs = useRef({});
+
   const {
     data: methods,
     loading,
@@ -25,15 +87,60 @@ export const PaymentMethodsPage = () => {
     uploadQrImage
   } = usePaymentMethodConfigApi();
 
-  useEffect(() => {
-    loadPaymentMethods();
-  }, []);
+  const notify = (type, title, errors = []) => setToast({ type, title, errors });
 
-  const loadPaymentMethods = async () => {
+  const loadPaymentMethods = useCallback(async () => {
     try {
       await fetchAll();
     } catch (err) {
       console.error('Error loading payment methods:', err);
+    }
+  }, [fetchAll]);
+
+  useEffect(() => { loadPaymentMethods(); }, [loadPaymentMethods]);
+
+  // Contador de pagos por verificar en la pestaña "Registro de Pagos"
+  const loadPending = useCallback(async () => {
+    try {
+      const response = await appPaymentService.pendingCount();
+      setPending(response.data?.total || 0);
+    } catch {
+      /* el contador es informativo */
+    }
+  }, []);
+
+  useEffect(() => { loadPending(); }, [loadPending]);
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    socket.on('app_payment_update', loadPending);
+    return () => socket.off('app_payment_update', loadPending);
+  }, [socket, loadPending]);
+
+  const goTo = (value, extra = {}) => {
+    const next = new URLSearchParams();
+    if (value !== 'metodos') next.set('tab', value);
+    Object.entries(extra).forEach(([key, val]) => val && next.set(key, val));
+    setSearchParams(next, { replace: false });
+  };
+
+  const editAccounts = (methodType) => goTo('cuentas', { metodo: methodType });
+
+  // Al llegar desde "Editar datos", llevar a la sección del método
+  useEffect(() => {
+    if (tab !== 'cuentas' || !focusParam || loading) return;
+    const node = sectionRefs.current[focusParam];
+    if (node) node.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, [tab, focusParam, loading, methods.length]);
+
+  const run = async (action, successTitle, errorTitle, reload = false) => {
+    try {
+      await action();
+      if (reload) await loadPaymentMethods();
+      notify('success', successTitle);
+    } catch (err) {
+      console.error(errorTitle, err);
+      notify('error', errorTitle, [err.message]);
     }
   };
 
@@ -41,206 +148,165 @@ export const PaymentMethodsPage = () => {
     try {
       await toggleActive(method.id, active);
     } catch (err) {
-      console.error('Error toggling payment method:', err);
+      notify('error', 'No se pudo cambiar el método', [err.message]);
     }
   };
 
-  const handleUpdateMobileWallet = async (method, data) => {
-    try {
-      await updateMobileWallet(method.id, {
-        phone_number: data.phone_number,
-        holder_name: data.holder_name
-      });
-      alert('Configuración actualizada correctamente');
-    } catch (err) {
-      console.error('Error updating mobile wallet:', err);
-      alert('Error al actualizar la configuración');
-    }
-  };
+  const getMethodByType = (type) => methods.find(m => m.method_type === type);
+  const ordered = METHOD_ORDER.map(getMethodByType).filter(Boolean);
 
-  const handleUploadQr = async (method, file) => {
-    try {
-      await uploadQrImage(method.id, file);
-      alert('Imagen QR actualizada correctamente');
-    } catch (err) {
-      console.error('Error uploading QR:', err);
-      alert('Error al subir la imagen');
-    }
-  };
-
-  const handleAddBankAccount = async (transferMethod, accountData) => {
-    try {
-      await createBankAccount(transferMethod.id, accountData);
-      await loadPaymentMethods();
-      alert('Cuenta bancaria agregada correctamente');
-    } catch (err) {
-      console.error('Error adding bank account:', err);
-      alert('Error al agregar la cuenta bancaria');
-    }
-  };
-
-  const handleEditBankAccount = async (id, accountData) => {
-    try {
-      await updateBankAccount(id, accountData);
-      await loadPaymentMethods();
-      alert('Cuenta bancaria actualizada correctamente');
-    } catch (err) {
-      console.error('Error updating bank account:', err);
-      alert('Error al actualizar la cuenta bancaria');
-    }
-  };
-
-  const handleDeleteBankAccount = async (id) => {
-    try {
-      await deleteBankAccount(id);
-      await loadPaymentMethods();
-      alert('Cuenta bancaria eliminada correctamente');
-    } catch (err) {
-      console.error('Error deleting bank account:', err);
-      alert('Error al eliminar la cuenta bancaria');
-    }
-  };
-
-  // Buscar método por tipo (usa method_type del backend)
-  const getMethodByType = (type) => {
-    return methods.find(m => m.method_type === type);
-  };
-
-  const yapeMethod = getMethodByType('YAPE');
-  const plinMethod = getMethodByType('PLIN');
-  const transferMethod = getMethodByType('TRANSFERENCIA');
-  const fiseMethod = getMethodByType('VALE_FISE');
+  const renderLoading = (text) => (
+    <div className="payment-methods-loading">
+      <div className="payment-methods-loading-spinner" />
+      <p className="payment-methods-loading-text">{text}</p>
+    </div>
+  );
 
   return (
-    <div className="payment-methods-page">
-      <div className="payment-methods-container">
-        <div className="payment-methods-header">
-          <div className="payment-methods-header-left">
-            <h1 className="payment-methods-title">
-              <div className="payment-methods-title-icon">
-                <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
-                  <path d="M3 10H21M7 15H8M12 15H13M6 19H18C19.1046 19 20 18.1046 20 17V7C20 5.89543 19.1046 5 18 5H6C4.89543 5 4 5.89543 4 7V17C4 18.1046 4.89543 19 6 19Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                </svg>
-              </div>
-              Configuración de Métodos de Pago
-            </h1>
-            <p className="payment-methods-subtitle">
-              Configura los métodos de pago disponibles para tus clientes
-            </p>
-          </div>
-        </div>
+    <div className="payment-methods-page app-pay-page">
+      <div className="payment-methods-container app-pay-container">
+        <PageHeader
+          icon="creditCard"
+          title="Configuración de Métodos de Pago"
+          subtitle="Configura los métodos de pago y recibe pagos de tus clientes desde la App."
+        />
 
-        {error && (
+        <nav className="app-pay-tabs" role="tablist" aria-label="Secciones de métodos de pago">
+          {TABS.map(item => (
+            <button
+              key={item.value}
+              type="button"
+              role="tab"
+              aria-selected={tab === item.value}
+              className={`app-pay-tabs__item ${tab === item.value ? 'is-active' : ''}`}
+              onClick={() => goTo(item.value)}
+            >
+              <UiIcon name={item.icon} size={18} />
+              <span>{item.label}</span>
+              {item.value === 'registro' && pending > 0 && (
+                <span className="app-pay-tabs__badge" title="Pagos por verificar">{pending > 99 ? '99+' : pending}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        {error && (tab === 'metodos' || tab === 'cuentas') && (
           <div className="payment-methods-error">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <path d="M12 8V12M12 16H12.01M21 12C21 16.9706 16.9706 21 12 21C7.02944 21 3 16.9706 3 12C3 7.02944 7.02944 3 12 3C16.9706 3 21 7.02944 21 12Z" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-            </svg>
+            <UiIcon name="alert" size={20} />
             <span>{error}</span>
           </div>
         )}
 
-        {loading && methods.length === 0 ? (
-          <div className="payment-methods-loading">
-            <div className="payment-methods-loading-spinner"></div>
-            <p className="payment-methods-loading-text">Cargando métodos de pago...</p>
-          </div>
-        ) : (
-          <div className="payment-methods-grid">
-            {yapeMethod && (
-              <PaymentMethodCard
-                method={yapeMethod}
-                displayName={METHOD_DISPLAY_NAMES[yapeMethod.method_type]}
-                icon={
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M2 17L12 22L22 17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M2 12L12 17L22 12" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                }
-                color="linear-gradient(135deg, #722C8C 0%, #4A1A5C 100%)"
-                onToggle={(active) => handleToggle(yapeMethod, active)}
-                loading={loading}
-              >
-                <MobileWalletConfig
-                  method={yapeMethod}
-                  onUpdate={(data) => handleUpdateMobileWallet(yapeMethod, data)}
-                  onUploadQr={(file) => handleUploadQr(yapeMethod, file)}
-                  loading={loading}
-                />
-              </PaymentMethodCard>
-            )}
-
-            {plinMethod && (
-              <PaymentMethodCard
-                method={plinMethod}
-                displayName={METHOD_DISPLAY_NAMES[plinMethod.method_type]}
-                icon={
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2L2 7L12 12L22 7L12 2Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M2 17L12 22L22 17" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M2 12L12 17L22 12" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                }
-                color="linear-gradient(135deg, #00D4AA 0%, #00A68A 100%)"
-                onToggle={(active) => handleToggle(plinMethod, active)}
-                loading={loading}
-              >
-                <MobileWalletConfig
-                  method={plinMethod}
-                  onUpdate={(data) => handleUpdateMobileWallet(plinMethod, data)}
-                  onUploadQr={(file) => handleUploadQr(plinMethod, file)}
-                  loading={loading}
-                />
-              </PaymentMethodCard>
-            )}
-
-            {transferMethod && (
-              <PaymentMethodCard
-                method={transferMethod}
-                displayName={METHOD_DISPLAY_NAMES[transferMethod.method_type]}
-                icon={
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                    <path d="M3 9L12 2L21 9V20C21 20.5304 20.7893 21.0391 20.4142 21.4142C20.0391 21.7893 19.5304 22 19 22H5C4.46957 22 3.96086 21.7893 3.58579 21.4142C3.21071 21.0391 3 20.5304 3 20V9Z" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                    <path d="M9 22V12H15V22" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                }
-                color="linear-gradient(135deg, #1E8CFF 0%, #0050FF 100%)"
-                onToggle={(active) => handleToggle(transferMethod, active)}
-                loading={loading}
-              >
-                <BankAccountsConfig
-                  accounts={transferMethod.bank_accounts || []}
-                  onAdd={(data) => handleAddBankAccount(transferMethod, data)}
-                  onEdit={handleEditBankAccount}
-                  onDelete={handleDeleteBankAccount}
-                  loading={loading}
-                />
-              </PaymentMethodCard>
-            )}
-
-            {fiseMethod && (
-              <PaymentMethodCard
-                method={fiseMethod}
-                displayName={METHOD_DISPLAY_NAMES[fiseMethod.method_type]}
-                icon={
-                  <svg width="32" height="32" viewBox="0 0 24 24" fill="none">
-                    <path d="M9 5H7C5.89543 5 5 5.89543 5 7V19C5 20.1046 5.89543 21 7 21H17C18.1046 21 19 20.1046 19 19V7C19 5.89543 18.1046 5 17 5H15M9 5C9 6.10457 9.89543 7 11 7H13C14.1046 7 15 6.10457 15 5M9 5C9 3.89543 9.89543 3 11 3H13C14.1046 3 15 3.89543 15 5M12 12H15M12 16H15M9 12H9.01M9 16H9.01" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"/>
-                  </svg>
-                }
-                color="linear-gradient(135deg, #10B981 0%, #059669 100%)"
-                onToggle={(active) => handleToggle(fiseMethod, active)}
-                loading={loading}
-              >
-                <div className="payment-method-fise-info">
-                  <p className="payment-method-fise-text">
-                    Los vales FISE están habilitados. Los clientes podrán seleccionar este método de pago al realizar sus pedidos.
-                  </p>
-                </div>
-              </PaymentMethodCard>
-            )}
-          </div>
+        {tab === 'metodos' && (
+          loading && methods.length === 0 ? renderLoading('Cargando métodos de pago...') : (
+            <>
+              <p className="app-pay-tab-intro">
+                Activa los métodos que aceptas en la atención y la entrega de pedidos. Para que el cliente pague desde su App,
+                configúralo en <button type="button" className="app-pay-link" onClick={() => goTo('app')}>Pago en la App del Cliente</button>.
+              </p>
+              <div className="payment-methods-grid">
+                {ordered.map(method => (
+                  <PaymentMethodCard
+                    key={method.id}
+                    method={method}
+                    displayName={METHOD_DISPLAY_NAMES[method.method_type]}
+                    icon={<PaymentBrandIcon method={method.method_type} size="lg" className="app-pay-card-brand" />}
+                    color="transparent"
+                    onToggle={(active) => handleToggle(method, active)}
+                    loading={loading}
+                  >
+                    <MethodSummary method={method} onEdit={() => editAccounts(method.method_type)} />
+                  </PaymentMethodCard>
+                ))}
+              </div>
+            </>
+          )
         )}
+
+        {tab === 'app' && (
+          <AppPaymentSettingsTab onEditAccounts={editAccounts} onOpenRegistry={() => goTo('registro')} />
+        )}
+
+        {tab === 'cuentas' && (
+          loading && methods.length === 0 ? renderLoading('Cargando cuentas y QR...') : (
+            <div className="app-pay-accounts">
+              {['YAPE', 'PLIN'].map(type => {
+                const method = getMethodByType(type);
+                if (!method) return null;
+                return (
+                  <section
+                    key={type}
+                    ref={(node) => { sectionRefs.current[type] = node; }}
+                    className={`app-pay-accounts__card ${focusParam === type ? 'is-focused' : ''}`}
+                  >
+                    <header className="app-pay-accounts__head">
+                      <PaymentBrandIcon method={type} size="md" />
+                      <div>
+                        <h2>{METHOD_DISPLAY_NAMES[type]}</h2>
+                        <p>Número, titular y código QR que verá el cliente al pagar.</p>
+                      </div>
+                    </header>
+                    <MobileWalletConfig
+                      method={method}
+                      onUpdate={(data) => run(
+                        () => updateMobileWallet(method.id, { phone_number: data.phone_number, holder_name: data.holder_name }),
+                        `Datos de ${METHOD_DISPLAY_NAMES[type]} actualizados`,
+                        'No se pudo actualizar la configuración'
+                      )}
+                      onUploadQr={(file) => run(
+                        () => uploadQrImage(method.id, file),
+                        `QR de ${METHOD_DISPLAY_NAMES[type]} actualizado`,
+                        'No se pudo subir la imagen'
+                      )}
+                      loading={loading}
+                    />
+                  </section>
+                );
+              })}
+
+              {getMethodByType('TRANSFERENCIA') && (() => {
+                const transfer = getMethodByType('TRANSFERENCIA');
+                return (
+                  <section
+                    ref={(node) => { sectionRefs.current.TRANSFERENCIA = node; }}
+                    className={`app-pay-accounts__card app-pay-accounts__card--wide ${focusParam === 'TRANSFERENCIA' ? 'is-focused' : ''}`}
+                  >
+                    <header className="app-pay-accounts__head">
+                      <PaymentBrandIcon method="TRANSFERENCIA" size="md" />
+                      <div>
+                        <h2>Transferencia Bancaria</h2>
+                        <p>Cuentas y titulares de Aló Ganagas para recibir transferencias.</p>
+                      </div>
+                    </header>
+                    <BankAccountsConfig
+                      accounts={transfer.bank_accounts || []}
+                      onAdd={(data) => run(() => createBankAccount(transfer.id, data), 'Cuenta bancaria agregada', 'No se pudo agregar la cuenta bancaria', true)}
+                      onEdit={(id, data) => run(() => updateBankAccount(id, data), 'Cuenta bancaria actualizada', 'No se pudo actualizar la cuenta bancaria', true)}
+                      onDelete={(id) => run(() => deleteBankAccount(id), 'Cuenta bancaria eliminada', 'No se pudo eliminar la cuenta bancaria', true)}
+                      loading={loading}
+                    />
+                  </section>
+                );
+              })()}
+            </div>
+          )
+        )}
+
+        {tab === 'registro' && <AppPaymentRegistryTab onPendingChange={setPending} />}
       </div>
+
+      {toast && (
+        <AlertToast
+          isOpen
+          type={toast.type}
+          title={toast.title}
+          errors={toast.errors}
+          duration={toast.type === 'success' ? 3000 : 6000}
+          onClose={() => setToast(null)}
+        />
+      )}
     </div>
   );
 };
+
+export default PaymentMethodsPage;

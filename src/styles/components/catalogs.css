@@ -191,6 +191,8 @@
 .catalog-table tbody tr.row-inactive {
   background-color: #fef9c3;
   opacity: 0.85;
+  /* Resaltado global de filas: conserva el amarillo de "inactivo" (solo borde azul) */
+  --ui-row-hover-bg: transparent;
 }
 
 .catalog-table tbody tr.row-inactive:hover {
@@ -704,6 +706,7 @@
 
 .config-row--critical {
   background-color: rgba(239, 68, 68, 0.03);
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .config-row--critical:hover {

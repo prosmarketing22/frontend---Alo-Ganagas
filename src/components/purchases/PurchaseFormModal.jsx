@@ -3,6 +3,7 @@ import { UiModal, UiButton, UiIcon, SelectField, StatusBadge } from '../ui';
 import { ComboBoxProducto } from '../common/ComboBoxProducto';
 import { useAlertToast } from '../common/AlertToast';
 import { MixedPaymentFields } from '../payments/MixedPaymentFields';
+import { VoucherAttachField } from '../payments/VoucherAttachField';
 import { supplierService } from '../../services/supplierService';
 import { warehouseService } from '../../services/warehouseService';
 import { productService } from '../../services/productService';
@@ -16,9 +17,12 @@ import {
   DEFAULT_CREDIT_DAYS,
   MAX_CREDIT_DAYS,
   isContainerProduct,
+  summarizeContainerTotals,
   todayLima,
   addDaysToDateStr,
   getPaymentMethodLabel,
+  methodTakesVoucher,
+  getVoucherHint,
   round2
 } from '../../utils/purchaseLabels';
 import {
@@ -30,8 +34,6 @@ import {
 import '../../styles/components/purchases.css';
 
 const CONTAINER_LABELS = { BALON_GAS: 'Balones de gas', BIDON_AGUA: 'Bidones de agua' };
-const CONTAINER_NOUNS = { BALON_GAS: ['balón', 'balones'], BIDON_AGUA: ['bidón', 'bidones'] };
-const plural = (count, [one, many]) => (count === 1 ? one : many);
 const SUPPLIER_METHOD_VALUES = PAYMENT_METHOD_OPTIONS.map(option => option.value);
 const newMixedRows = () => createMixedRows(SUPPLIER_METHOD_VALUES, { operation_number: '' });
 
@@ -89,6 +91,7 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
   const [operationNumber, setOperationNumber] = useState('');
   const [mixedRows, setMixedRows] = useState(newMixedRows);
   const [initialPayment, setInitialPayment] = useState('');
+  const [vouchers, setVouchers] = useState({});
   const [notes, setNotes] = useState('');
   const [updateCosts, setUpdateCosts] = useState(true);
 
@@ -115,6 +118,7 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
     setOperationNumber('');
     setMixedRows(newMixedRows());
     setInitialPayment('');
+    setVouchers({});
     setNotes('');
     setUpdateCosts(true);
   }, [open, defaultSupplierId]);
@@ -238,27 +242,11 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
   }), [rows, productsById]);
 
   // Fila de totales: solo cuenta envases (balones/bidones); otros productos no se suman a los llenos
-  const containerTotals = useMemo(() => {
-    const byType = { BALON_GAS: { full: 0, empties: 0 }, BIDON_AGUA: { full: 0, empties: 0 } };
-    let hasOthers = false;
-    lines.forEach(line => {
-      if (!line.product) return;
-      if (!line.envase) { hasOthers = true; return; }
-      byType[line.product.product_type].full += line.quantity;
-      byType[line.product.product_type].empties += line.empties;
-    });
-    const types = lines
-      .filter(line => line.envase)
-      .map(line => line.product.product_type)
-      .filter((type, i, all) => all.indexOf(type) === i);
-    return {
-      types,
-      hasOthers,
-      byType,
-      full: byType.BALON_GAS.full + byType.BIDON_AGUA.full,
-      empties: byType.BALON_GAS.empties + byType.BIDON_AGUA.empties
-    };
-  }, [lines]);
+  const containerTotals = useMemo(() => summarizeContainerTotals(
+    lines
+      .filter(line => line.product)
+      .map(line => ({ product_type: line.product.product_type, quantity: line.quantity, empties_given: line.empties }))
+  ), [lines]);
 
   const total = round2(lines.reduce((sum, line) => sum + line.subtotal, 0));
   const paidToday = condition === 'CONTADO' ? total : Math.min(round2(toNumber(initialPayment)), total);
@@ -267,6 +255,17 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
   const needsMethod = paidToday > 0;
   const isMixed = needsMethod && paymentMethod === MIXED_METHOD;
   const paidTodayLabel = condition === 'CONTADO' ? 'el total de la compra' : 'el monto pagado hoy';
+
+  // Pago de un solo método que lleva comprobante (todo menos el efectivo). En el pago mixto cada
+  // método lleva el suyo dentro de su fila del detalle (row.voucher, columna "Comprobante").
+  const voucherMethods = needsMethod && !isMixed && methodTakesVoucher(paymentMethod) ? [paymentMethod] : [];
+
+  const setVoucherFor = (method, file) => setVouchers(prev => {
+    const next = { ...prev };
+    if (file) next[method] = file;
+    else delete next[method];
+    return next;
+  });
 
   // Saldo de envases proyectado con esta compra (por tipo)
   const projectedBalance = useMemo(() => {
@@ -323,7 +322,12 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
       if (toNumber(initialPayment) > total) errors.push('El monto pagado hoy no puede superar el total');
     }
     if (needsMethod && !paymentMethod) errors.push('Selecciona el método de pago');
-    if (isMixed) errors.push(...getMixedPaymentErrors(mixedRows, { expectedTotal: paidToday, totalLabel: paidTodayLabel }));
+    if (isMixed) {
+      errors.push(...getMixedPaymentErrors(mixedRows, { expectedTotal: paidToday, totalLabel: paidTodayLabel }));
+      mixedRows
+        .filter(row => row.voucher && methodTakesVoucher(row.method) && !(Number(row.amount) > 0))
+        .forEach(row => errors.push(`${getPaymentMethodLabel(row.method)} tiene comprobante pero no tiene monto: ingresa el monto o quita el comprobante`));
+    }
     return errors;
   };
 
@@ -357,9 +361,16 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
       }))
     };
 
+    // Solo viajan los comprobantes de los métodos que siguen en el pago (uno por método en el mixto)
+    const sentVouchers = isMixed
+      ? Object.fromEntries(mixedRows
+        .filter(row => Number(row.amount) > 0 && methodTakesVoucher(row.method) && row.voucher)
+        .map(row => [row.method, row.voucher]))
+      : Object.fromEntries(voucherMethods.filter(m => vouchers[m]).map(m => [m, vouchers[m]]));
+
     setSaving(true);
     try {
-      const response = await purchaseService.create(payload);
+      const response = await purchaseService.create(payload, sentVouchers);
       onSaved?.(response.data);
     } catch (err) {
       showAlert({ errors: [err.message || 'No se pudo registrar la compra'], title: 'No se pudo guardar' });
@@ -369,22 +380,6 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
   };
 
   const costChanges = lines.filter(line => line.costChanged);
-
-  // Textos de la fila de totales (un solo tipo de envase → sustantivo y diferencia; mixto → desglose)
-  const totalsType = containerTotals.types.length === 1 ? containerTotals.types[0] : null;
-  const totalsDifference = containerTotals.empties - containerTotals.full;
-  const describeByType = (field) => containerTotals.types
-    .map(type => {
-      const count = containerTotals.byType[type][field];
-      return `${count} ${plural(count, CONTAINER_NOUNS[type])}`;
-    })
-    .join(' · ');
-  const fullHint = totalsType
-    ? `${plural(containerTotals.full, CONTAINER_NOUNS[totalsType])} ${containerTotals.full === 1 ? 'comprado' : 'comprados'}`
-    : describeByType('full');
-  const emptiesHint = totalsType
-    ? (containerTotals.empties === 1 ? 'vacío entregado' : 'vacíos entregados')
-    : describeByType('empties');
 
   return (
     <UiModal
@@ -623,16 +618,16 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
 
               <div className="pf-item__cell pf-items__total-num" data-label="Llenos comprados">
                 <strong className="pf-items__total-value">{containerTotals.full}</strong>
-                <small className="pf-item__hint">{fullHint}</small>
+                <small className="pf-item__hint">{containerTotals.fullHint}</small>
               </div>
 
               <div className="pf-item__cell pf-items__total-num" data-label="Vacíos entregados">
                 <strong className="pf-items__total-value">{containerTotals.empties}</strong>
-                <small className="pf-item__hint">{emptiesHint}</small>
-                {totalsType && containerTotals.full > 0 && totalsDifference !== 0 && (
+                <small className="pf-item__hint">{containerTotals.emptiesHint}</small>
+                {containerTotals.singleType && containerTotals.full > 0 && containerTotals.difference !== 0 && (
                   <small className="pf-item__hint">
-                    <span className={totalsDifference < 0 ? 'is-owe' : 'is-credit'}>
-                      {totalsDifference < 0 ? `Debemos ${Math.abs(totalsDifference)}` : `Nos deben ${totalsDifference}`}
+                    <span className={containerTotals.difference < 0 ? 'is-owe' : 'is-credit'}>
+                      {containerTotals.difference < 0 ? `Debemos ${Math.abs(containerTotals.difference)}` : `Nos deben ${containerTotals.difference}`}
                     </span>
                   </small>
                 )}
@@ -767,7 +762,25 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
                   methods={PAYMENT_METHOD_OPTIONS}
                   expectedTotal={paidToday}
                   withReference
+                  withVoucher
+                  voucherAllowed={methodTakesVoucher}
+                  disabled={saving}
                 />
+              </div>
+            )}
+
+            {voucherMethods.length > 0 && (
+              <div className="pf-vouchers">
+                {voucherMethods.map(method => (
+                  <VoucherAttachField
+                    key={method}
+                    label={`Comprobante de ${getPaymentMethodLabel(method)}`}
+                    file={vouchers[method] || null}
+                    onChange={(file) => setVoucherFor(method, file)}
+                    hint={getVoucherHint(method)}
+                    disabled={saving}
+                  />
+                ))}
               </div>
             )}
 
@@ -797,7 +810,12 @@ export const PurchaseFormModal = ({ open, onClose, onSaved, defaultSupplierId = 
               <ul className="pf-totals__split" aria-label="Detalle del pago mixto">
                 {mixedRows.filter(row => Number(row.amount) > 0).map(row => (
                   <li key={row.method}>
-                    <span>{getPaymentMethodLabel(row.method)}</span>
+                    <span>
+                      {getPaymentMethodLabel(row.method)}
+                      {row.voucher && methodTakesVoucher(row.method) && (
+                        <span className="pf-totals__clip" title="Con comprobante"><UiIcon name="paperclip" size={11} /></span>
+                      )}
+                    </span>
                     <span>{formatCurrency(Number(row.amount))}</span>
                   </li>
                 ))}

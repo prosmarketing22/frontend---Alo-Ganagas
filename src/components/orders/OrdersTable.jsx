@@ -4,6 +4,8 @@ import { PAYMENT_METHOD_LABELS, getEffectivePaymentMethod } from '../../utils/or
 import { formatDate, formatTime12 } from '../../utils/formatters';
 import { CustomerIdentity } from '../common/CustomerIdentity';
 import { OrderOriginBadge } from '../common/OrderOriginBadge';
+import { AppPaymentBadge } from '../common/AppPaymentBadge';
+import { blocksDelivererAssignment, APP_PAYMENT_ASSIGN_BLOCK } from '../../utils/appPaymentLabels';
 import './OrdersTable.css';
 
 // Se mantiene exportado desde aquí para OrdersPage / OrdersCalendar
@@ -24,6 +26,7 @@ export const OrdersTable = ({
   onView,
   onConfirm,
   onAssign,
+  onVerifyPayment,
   onInTransit,
   onDeliver,
   onCancel,
@@ -60,6 +63,18 @@ export const OrdersTable = ({
           };
     } else if (order.order_status === 'ENTREGADO') {
       badge = { text: 'Pagado', modifier: 'paid' };
+    }
+
+    // Pago del cliente desde su App (en curso): pagado, en verificación, observado…
+    const appPayment = order.app_payment && order.order_status !== 'ENTREGADO' ? order.app_payment : null;
+    if (appPayment) {
+      const appMethod = PAYMENT_METHOD_LABELS[appPayment.payment_method] || appPayment.payment_method;
+      return (
+        <div className="orders-table__payment">
+          <span>{appMethod}</span>
+          <AppPaymentBadge payment={appPayment} />
+        </div>
+      );
     }
 
     if (!badge) return methodLabel || '-';
@@ -148,14 +163,26 @@ export const OrdersTable = ({
         )}
 
         {(status === 'CONFIRMADO' || status === 'ASIGNADO') && onAssign && (
-          <button
-            className="orders-table__btn orders-table__btn--assign"
-            onClick={() => handleAction(onAssign, order)}
-            disabled={isProcessing}
-            title="Asignar repartidor"
-          >
-            Asignar
-          </button>
+          blocksDelivererAssignment(order) && onVerifyPayment ? (
+            // Pago desde la App en verificación: primero se verifica
+            <button
+              className="orders-table__btn orders-table__btn--verify-pay"
+              onClick={() => onVerifyPayment(order)}
+              disabled={isProcessing}
+              title={APP_PAYMENT_ASSIGN_BLOCK}
+            >
+              Verificar pago
+            </button>
+          ) : (
+            <button
+              className="orders-table__btn orders-table__btn--assign"
+              onClick={() => handleAction(onAssign, order)}
+              disabled={isProcessing || blocksDelivererAssignment(order)}
+              title={blocksDelivererAssignment(order) ? APP_PAYMENT_ASSIGN_BLOCK : 'Asignar repartidor'}
+            >
+              Asignar
+            </button>
+          )
         )}
 
         {status === 'ASIGNADO' && onInTransit && (

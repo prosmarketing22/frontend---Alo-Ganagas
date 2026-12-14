@@ -163,3 +163,39 @@
     font-size: 16px;
   }
 }
+
+/* Pago desde la App en verificación: bloquea la asignación */
+.assign-modal__blocked {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 20px 20px;
+}
+
+.assign-modal__blocked-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  border: 1px solid #fcd9a0;
+  color: #8a4b00;
+}
+
+.assign-modal__blocked p {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  color: #44506b;
+}
+
+.assign-modal__btn--verify {
+  background: #f59e0b;
+  color: #fff;
+  border: none;
+}
+
+.assign-modal__btn--verify:hover { background: #e08a06; }

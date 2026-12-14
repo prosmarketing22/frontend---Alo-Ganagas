@@ -1,25 +1,34 @@
 import { useEffect, useMemo, useState } from 'react';
 import { OrderIcon } from './OrderIcons';
 import { ProductCard } from './ProductCard';
-import { sortProducts, uniqueBrands } from '../../../utils/orderFlow';
+import { sortProducts, uniqueBrands, usualFirst, isUsualBalloon, countUsualKitchens } from '../../../utils/orderFlow';
+
+const brandKeyOf = (product) => String(product.brand_id ?? product.brand ?? 'sin-marca');
 
 /**
  * Productos de una categoría con pestañas por marca (PROGAS | SOLGAS…).
  * Las marcas salen de los productos reales; si hay una sola no se muestran pestañas.
+ * Abre en la marca del balón que usa el cliente y lo muestra primero (sin ocultar los demás).
  */
 export const CategoryProducts = ({ category, nextCategory, onOpenCategory, cartById, cardHandlers, categories }) => {
   const brands = useMemo(() => uniqueBrands(category.products), [category.products]);
-  const [brandKey, setBrandKey] = useState(brands[0]?.key || null);
+  const usualBrandKey = useMemo(() => {
+    const usual = sortProducts(category.products.filter(isUsualBalloon))[0];
+    return usual ? brandKeyOf(usual) : null;
+  }, [category.products]);
+  const [brandKey, setBrandKey] = useState(usualBrandKey || brands[0]?.key || null);
 
   useEffect(() => {
-    if (!brands.some(b => b.key === brandKey)) setBrandKey(brands[0]?.key || null);
-  }, [brands, brandKey]);
+    if (!brands.some(b => b.key === brandKey)) setBrandKey(usualBrandKey || brands[0]?.key || null);
+  }, [brands, brandKey, usualBrandKey]);
+
+  const showKitchens = useMemo(() => countUsualKitchens(category.products) > 1, [category.products]);
 
   const visible = useMemo(() => {
     const list = brands.length > 1
-      ? category.products.filter(p => String(p.brand_id ?? p.brand ?? 'sin-marca') === brandKey)
+      ? category.products.filter(p => brandKeyOf(p) === brandKey)
       : category.products;
-    return sortProducts(list);
+    return usualFirst(sortProducts(list));
   }, [category.products, brands, brandKey]);
 
   return (
@@ -59,7 +68,14 @@ export const CategoryProducts = ({ category, nextCategory, onOpenCategory, cartB
 
       <div className="of-cards" key={brandKey}>
         {visible.map((product, index) => (
-          <ProductCard key={product.id} product={product} cartItem={cartById.get(product.id)} index={index} {...cardHandlers} />
+          <ProductCard
+            key={product.id}
+            product={product}
+            cartItem={cartById.get(product.id)}
+            index={index}
+            showKitchens={showKitchens}
+            {...cardHandlers}
+          />
         ))}
       </div>
 

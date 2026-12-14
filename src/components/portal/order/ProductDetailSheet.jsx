@@ -69,6 +69,12 @@ export const ProductDetailSheet = ({ product, cartItem, onClose, onConfirm }) =>
       <div className="of-detail">
         <div className={`of-detail__hero of-detail__hero--${product.product_type?.toLowerCase()}`}>
           <ProductImage product={product} />
+          {product.is_usual_balloon && (
+            <span className="of-card__usual of-detail__usual">
+              <OrderIcon name="cylinder" size={16} className="of-card__usual-icon" />
+              <span className="of-card__usual-text">Balón que usas</span>
+            </span>
+          )}
           {special && <span className="of-detail__ribbon">Precio especial</span>}
         </div>
 

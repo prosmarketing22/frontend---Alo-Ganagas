@@ -25,6 +25,7 @@ import { ReasonModal } from '../../components/purchases/ReasonModal';
 import { PurchasesTable } from '../../components/purchases/PurchasesTable';
 import { PayablesView } from '../../components/purchases/PayablesView';
 import { PaymentsTable } from '../../components/purchases/PaymentsTable';
+import { usePaymentVoucherActions } from '../../components/purchases/PaymentVoucher';
 import { purchaseService } from '../../services/purchaseService';
 import { supplierService } from '../../services/supplierService';
 import { productService } from '../../services/productService';
@@ -185,6 +186,18 @@ export const PurchasesPage = () => {
   }, [loadHistory, loadPayables, loadPayments, tab]);
 
   // ---------- Acciones ----------
+  // Comprobantes del historial de pagos: ver en pantalla completa o adjuntar después
+  const { viewVoucher, attachVoucher, voucherModals } = usePaymentVoucherActions((response, payment) => {
+    setToast({
+      type: 'success',
+      title: response?.message || 'Comprobante adjuntado',
+      errors: [response?.updated > 1
+        ? `Quedó en las ${response.updated} compras que cubrió el pago ${payment.batch_code}.`
+        : `Pago de ${formatCurrency(payment.amount)} (${payment.purchase_number}).`]
+    });
+    refreshAll();
+  });
+
   const handleSaved = (purchase) => {
     setFormOpen(false);
     setToast({
@@ -436,6 +449,8 @@ export const PurchasesPage = () => {
               total={paymentsTotal}
               onViewPurchase={(payment) => setDetailId(payment.purchase_id)}
               onAnnul={(payment) => setPaymentToAnnul(payment)}
+              onViewVoucher={viewVoucher}
+              onAttachVoucher={attachVoucher}
             />
           </DataCard>
         </>
@@ -470,6 +485,8 @@ export const PurchasesPage = () => {
           onSaved={handlePaymentSaved}
         />
       )}
+
+      {voucherModals}
 
       {paymentToAnnul && (
         <ReasonModal

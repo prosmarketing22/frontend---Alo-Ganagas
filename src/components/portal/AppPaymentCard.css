@@ -1,0 +1,114 @@
+/* Tarjeta "Pago desde la App" del cliente (detalle del pedido / pedido realizado) */
+.apc {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1.5px solid #dbe5fd;
+  box-shadow: 0 2px 8px rgba(19, 26, 87, 0.08);
+  text-align: left;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.apc--blue { border-color: #c9d8fd; background: linear-gradient(180deg, #f4f7ff 0%, #fff 70%); }
+.apc--amber { border-color: #f6e2a3; background: linear-gradient(180deg, #fffaf0 0%, #fff 70%); }
+.apc--red { border-color: #f5c2c2; background: linear-gradient(180deg, #fff5f5 0%, #fff 70%); }
+.apc--green { border-color: #bfe8cf; background: linear-gradient(180deg, #f2fbf5 0%, #fff 70%); }
+
+.apc__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.apc__brands {
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.apc__brands { gap: 4px; }
+.apc__brands .pay-brand { --pay-brand-size: 30px; }
+
+.apc__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.apc__text strong {
+  font-size: 1rem;
+  color: #0b094b;
+}
+
+.apc__text span {
+  font-size: 0.86rem;
+  color: #5d6385;
+  line-height: 1.4;
+}
+
+.apc__amount {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #0746fc;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.apc--green .apc__amount { color: #148f44; }
+
+.apc__reason {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fdecec;
+  color: #8f1f1f;
+  font-size: 0.88rem;
+}
+
+.apc__meta {
+  margin: 0;
+  font-size: 0.8rem;
+  color: #2e7d53;
+  font-weight: 600;
+}
+
+.apc__btn {
+  align-self: stretch;
+  min-height: 46px;
+  padding: 10px 16px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(100deg, #5356e1 0%, #5f46dc 50%, #7b37c4 100%);
+  color: #fff;
+  font-family: inherit;
+  font-size: 0.98rem;
+  font-weight: 800;
+  cursor: pointer;
+  box-shadow: 0 6px 16px rgba(83, 86, 225, 0.28);
+}
+
+.apc--blue .apc__btn { background: #22c55e; box-shadow: 0 6px 16px rgba(34, 197, 94, 0.3); }
+.apc--red .apc__btn { background: #dc2626; box-shadow: 0 6px 16px rgba(220, 38, 38, 0.24); }
+
+.apc__btn--ghost {
+  background: #fff !important;
+  color: #148f44;
+  border: 1.5px solid #bfe8cf;
+  box-shadow: none !important;
+}
+
+@media (min-width: 761px) {
+  .apc__btn { align-self: flex-end; min-width: 220px; }
+}
+
+/* Celular: íconos y monto arriba, texto debajo a todo el ancho */
+@media (max-width: 560px) {
+  .apc__head { flex-wrap: wrap; }
+  .apc__text { order: 3; flex-basis: 100%; }
+  .apc__amount { margin-left: auto; font-size: 1.15rem; }
+}

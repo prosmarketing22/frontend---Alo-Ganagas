@@ -47,6 +47,25 @@ export const presentationLabel = (product) => {
 export const hasSpecialPrice = (product) =>
   Boolean(product?.has_special_price) && Number(product.regular_price) > Number(product.price);
 
+/**
+ * Descripción simplificada de la tarjeta de un balón: "PROGAS NORMAL" + "10 KG"
+ * (marca + tipo, capacidad debajo). Sin marca o sin tipo se usa el nombre del producto.
+ */
+export const simpleBalloonTitle = (product) => {
+  const type = balloonTypeLabel(product);
+  return product?.product_type === 'BALON_GAS' && product.brand && type ? `${product.brand} ${type}` : null;
+};
+
+/** «BALÓN QUE USAS»: Gerencia configuró este balón para alguna cocina del cliente. */
+export const isUsualBalloon = (product) => Boolean(product?.is_usual_balloon);
+
+/** Cuántas cocinas distintas tiene configuradas el cliente (según los productos recibidos). */
+export const countUsualKitchens = (products = []) =>
+  new Set(products.flatMap(p => (p.usual_kitchens || []).map(k => String(k).trim().toLowerCase()))).size;
+
+/** Primero los balones que usa el cliente; el resto conserva su orden. */
+export const usualFirst = (list) => [...list].sort((a, b) => Number(isUsualBalloon(b)) - Number(isUsualBalloon(a)));
+
 export const quantityStep = (product) => (product?.unit_allows_decimals ? 0.5 : 1);
 export const minQuantity = (product) => (product?.unit_allows_decimals ? 0.1 : 1);
 
@@ -150,6 +169,9 @@ const joinHuman = (parts) => {
   if (parts.length <= 1) return parts[0] || '';
   return `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}`;
 };
+
+/** "Cocina 1 y Cocina 2": cocinas del cliente que usan este balón. */
+export const usualKitchensText = (product) => joinHuman([...new Set(product?.usual_kitchens || [])]);
 
 const rangeLabel = (values, unit) => {
   const sorted = [...new Set(values.filter(v => v > 0))].sort((a, b) => a - b);

@@ -65,7 +65,9 @@ export const HISTORY_ACTIONS = {
   INACTIVACION: { label: 'Cliente inactivado', icon: '⏸️', tone: 'warning' },
   ELIMINACION: { label: 'Cliente eliminado', icon: '🗑️', tone: 'danger' },
   COMPORTAMIENTO_PAGO: { label: 'Calificación de pago', icon: '⭐', tone: 'warning' },
-  PRECIO_ESPECIAL: { label: 'Precio especial', icon: '🏷️', tone: 'info' }
+  PRECIO_ESPECIAL: { label: 'Precio especial', icon: '🏷️', tone: 'info' },
+  BALONES_COCINA: { label: 'Balones que usa', icon: '🔥', tone: 'info' },
+  ACCESO_APP: { label: 'Acceso a la App', icon: '📲', tone: 'info' }
 };
 
 export const HISTORY_SOURCES = {

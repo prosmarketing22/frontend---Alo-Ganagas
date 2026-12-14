@@ -1,0 +1,624 @@
+/* ============================================================
+   VIDEOTUTORIALES Y BENEFICIOS - piezas compartidas
+   Tarjeta, catálogo por secciones, cuadrícula y reproductor.
+   Las usan la App del cliente (/portal/tutorials) y la vista
+   previa de Gerencia (/settings/tutorials). Prefijo: tuto-
+   ============================================================ */
+
+.tuto-catalog,
+.tuto-grid,
+.tuto-card,
+.tuto-cover,
+.tuto-viewer {
+  --tuto-navy: #0b094b;
+  --tuto-ink: #1d2152;
+  --tuto-muted: #5d6385;
+  --tuto-blue: #0746fc;
+  --tuto-blue-soft: #e8efff;
+  --tuto-red: #f2121f;
+  --tuto-yellow: #f9c41a;
+  --tuto-radius: 16px;
+  --tuto-shadow: 0 2px 4px rgba(19, 26, 87, 0.05), 0 8px 20px rgba(19, 26, 87, 0.08);
+}
+
+/* ===================== TARJETA ===================== */
+.tuto-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: var(--tuto-radius);
+  overflow: hidden;
+  background: #ffffff;
+  color: var(--tuto-ink);
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  box-shadow: var(--tuto-shadow);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* a:hover global (más específico que una clase) pintaría el enlace de azul */
+.tuto-card:hover,
+.tuto-card:focus,
+.tuto-card:visited {
+  color: var(--tuto-ink);
+  text-decoration: none;
+}
+
+.tuto-card:active {
+  transform: scale(0.98);
+}
+
+.tuto-card:focus-visible {
+  outline: 3px solid var(--tuto-blue);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .tuto-card:hover {
+    box-shadow: 0 4px 8px rgba(19, 26, 87, 0.08), 0 14px 30px rgba(19, 26, 87, 0.14);
+  }
+}
+
+/* Portada 16:9 */
+.tuto-cover {
+  position: relative;
+  display: block;
+  flex-shrink: 0;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: linear-gradient(135deg, #1a6cff 0%, #0b3fd6 50%, #062a9e 100%);
+}
+
+.tuto-cover--pdf {
+  background: linear-gradient(135deg, #ff5a5f 0%, #e2343b 55%, #a8121a 100%);
+}
+
+.tuto-cover--link {
+  background: linear-gradient(135deg, #7b5cff 0%, #5d49df 55%, #3a2aa8 100%);
+}
+
+.tuto-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tuto-cover__placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.tuto-cover--video .tuto-cover__placeholder {
+  display: none;
+}
+
+.tuto-cover__play {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  padding-left: 3px;
+  box-sizing: border-box;
+  border: 2.5px solid #ffffff;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff4a55 0%, var(--tuto-red) 55%, #c90813 100%);
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transform: translate(-50%, -50%);
+}
+
+.tuto-cover__type,
+.tuto-cover__duration,
+.tuto-cover__new {
+  position: absolute;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.tuto-cover__type {
+  top: 8px;
+  left: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: rgba(8, 14, 48, 0.72);
+  color: #ffffff;
+}
+
+.tuto-cover__duration {
+  right: 8px;
+  bottom: 8px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.78);
+  color: #ffffff;
+  font-variant-numeric: tabular-nums;
+}
+
+.tuto-cover__new {
+  top: 8px;
+  right: 8px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: var(--tuto-yellow);
+  color: var(--tuto-navy);
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.tuto-card__body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 10px 12px 12px;
+}
+
+.tuto-card__section {
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tuto-blue);
+}
+
+.tuto-card__title {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.95rem;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--tuto-navy);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.tuto-card__desc {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--tuto-muted);
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+
+.tuto-card__action {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: auto;
+  padding-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--tuto-blue);
+}
+
+/* ===================== CATÁLOGO POR SECCIONES ===================== */
+.tuto-catalog {
+  /* Margen lateral del contenedor: el carrusel llega hasta el borde de la pantalla */
+  --tuto-gutter: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tuto-section__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.tuto-section__titles {
+  min-width: 0;
+}
+
+.tuto-section__name {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 800;
+  line-height: 1.2;
+  color: var(--tuto-navy);
+}
+
+.tuto-section__desc {
+  margin: 3px 0 0;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  color: var(--tuto-muted);
+}
+
+.tuto-section__all {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 10px 7px 12px;
+  border: none;
+  border-radius: 999px;
+  background: var(--tuto-blue-soft);
+  color: var(--tuto-blue);
+  font-family: inherit;
+  font-size: 0.8rem;
+  font-weight: 800;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tuto-section__all:active {
+  transform: scale(0.97);
+}
+
+/* Celular: carrusel horizontal (asoma la siguiente tarjeta) */
+.tuto-rail {
+  display: flex;
+  gap: 12px;
+  margin: 0 calc(var(--tuto-gutter) * -1);
+  padding: 2px var(--tuto-gutter) 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 var(--tuto-gutter);
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.tuto-rail::-webkit-scrollbar {
+  display: none;
+}
+
+.tuto-rail__item {
+  display: flex;
+  flex: 0 0 min(76%, 290px);
+  min-width: 0;
+  scroll-snap-align: start;
+}
+
+.tuto-rail__item--more {
+  flex-basis: 140px;
+}
+
+.tuto-more {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: 150px;
+  padding: 12px;
+  border: 2px dashed #b9c8f5;
+  border-radius: var(--tuto-radius);
+  background: #f2f6ff;
+  color: var(--tuto-blue);
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.tuto-more strong {
+  font-size: 0.95rem;
+}
+
+.tuto-more span:last-child {
+  font-size: 0.78rem;
+  color: var(--tuto-muted);
+}
+
+.tuto-more__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 2px 8px rgba(7, 70, 252, 0.15);
+}
+
+/* Pantallas grandes: cuadrícula de 4 (el "Ver todos" queda en el encabezado) */
+@media (min-width: 768px) {
+  .tuto-rail {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    margin: 0;
+    padding: 2px 0 4px;
+    overflow: visible;
+  }
+
+  .tuto-rail__item--more {
+    display: none;
+  }
+}
+
+/* ===================== CUADRÍCULA ("Ver todos" y búsqueda) ===================== */
+.tuto-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 230px), 1fr));
+  gap: 14px;
+}
+
+/* Celular: filas tipo lista (miniatura a la izquierda), más fáciles de leer */
+@media (max-width: 639px) {
+  .tuto-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .tuto-grid .tuto-card {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .tuto-grid .tuto-cover {
+    width: 44%;
+    max-width: 180px;
+    align-self: center;
+    border-radius: 12px;
+    margin: 8px 0 8px 8px;
+  }
+
+  .tuto-grid .tuto-cover__type {
+    display: none;
+  }
+
+  .tuto-grid .tuto-cover__play {
+    width: 36px;
+    height: 36px;
+    border-width: 2px;
+  }
+
+  .tuto-grid .tuto-cover__new {
+    top: 6px;
+    right: auto;
+    left: 6px;
+    padding: 3px 6px;
+    font-size: 0.62rem;
+  }
+
+  .tuto-grid .tuto-card__body {
+    padding: 10px 12px;
+  }
+}
+
+/* ===================== REPRODUCTOR ===================== */
+.tuto-viewer {
+  position: fixed;
+  inset: 0;
+  z-index: 2100;
+  display: flex;
+  flex-direction: column;
+  padding: var(--sa-top, 0px) var(--sa-right, 0px) var(--sa-bottom, 0px) var(--sa-left, 0px);
+  overflow-y: auto;
+  background: #05070f;
+  color: #ffffff;
+  font-family: var(--font-family, inherit);
+  animation: tuto-viewer-in 0.2s ease-out;
+}
+
+@keyframes tuto-viewer-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.tuto-viewer__bar {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  min-height: 58px;
+  padding: 0 12px;
+}
+
+.tuto-viewer__icon-btn {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+.tuto-viewer__icon-btn:focus-visible {
+  outline: 2px solid #8fb3ff;
+}
+
+.tuto-viewer__bar-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #ffffff;
+  overflow: hidden;
+  font-size: 1rem;
+  font-weight: 700;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.tuto-viewer__stage {
+  position: relative;
+  flex-shrink: 0;
+  width: 100%;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  background: #000000;
+}
+
+@media (min-width: 768px) {
+  .tuto-viewer__stage {
+    /* Lo más grande posible sin perder el 16:9 ni tapar el título */
+    width: min(100% - 32px, 1100px, (100vh - 240px) * 16 / 9);
+    border-radius: 14px;
+    overflow: hidden;
+  }
+}
+
+.tuto-viewer__video,
+.tuto-viewer__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: #000000;
+  object-fit: contain;
+}
+
+.tuto-viewer__error {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 20px;
+  text-align: center;
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.tuto-viewer__error p {
+  margin: 0;
+  max-width: 320px;
+}
+
+.tuto-viewer__retry,
+.tuto-viewer__rotate {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 0.92rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tuto-viewer__rotate {
+  margin-bottom: 16px;
+}
+
+.tuto-viewer__info {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 16px 16px 32px;
+}
+
+.tuto-viewer__section {
+  display: block;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #8fb3ff;
+}
+
+.tuto-viewer__title {
+  margin: 4px 0 8px;
+  color: #ffffff;
+  font-size: 1.2rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.tuto-viewer__desc {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.82);
+  white-space: pre-line;
+}
+
+.tuto-viewer__watch,
+.tuto-viewer__watch:hover,
+.tuto-viewer__watch:visited {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  color: #8fb3ff;
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+/* Giro a horizontal (el WebView del APK no deja usar la pantalla completa nativa) */
+.tuto-viewer--landscape {
+  overflow: hidden;
+}
+
+.tuto-viewer--landscape .tuto-viewer__bar,
+.tuto-viewer--landscape .tuto-viewer__info {
+  display: none;
+}
+
+.tuto-viewer--landscape .tuto-viewer__stage {
+  position: fixed;
+  top: calc(var(--sa-top, 0px) + 50 * var(--sa-vh, 1vh));
+  left: 50%;
+  width: calc(100 * var(--sa-vh, 1vh));
+  height: calc(100vw - var(--sa-left, 0px) - var(--sa-right, 0px));
+  margin: 0;
+  aspect-ratio: auto;
+  border-radius: 0;
+  transform: translate(-50%, -50%) rotate(90deg);
+}
+
+.tuto-viewer__unrotate {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.6);
+  color: #ffffff;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuto-card,
+  .tuto-viewer {
+    transition: none;
+    animation: none;
+  }
+}

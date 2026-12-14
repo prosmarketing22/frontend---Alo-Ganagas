@@ -6,8 +6,9 @@ import '../../styles/components/documentPreviewModal.css';
 // pdf.js es pesado: se carga solo al abrir un PDF en APK (lazy chunk).
 const PdfCanvasViewer = lazy(() => import('./PdfCanvasViewer'));
 
-const guessMimeFromName = (name = '') => {
-  const ext = name.split('.').pop()?.toLowerCase() || '';
+const guessMimeFromName = (name) => {
+  // name puede llegar null (sin archivo): el valor por defecto de un parámetro no cubre null
+  const ext = String(name || '').split('.').pop()?.toLowerCase() || '';
   const map = {
     pdf: 'application/pdf',
     jpg: 'image/jpeg',
@@ -89,6 +90,9 @@ export const FilePreviewModal = ({
   const [contentType, setContentType] = useState(hintedType || guessMimeFromName(fileName || fileUrl));
   const [blob, setBlob] = useState(null);
   const native = isNativePlatform();
+  // Chrome en Android (web) no muestra PDF dentro de un iframe: igual que en el APK,
+  // se dibuja con pdf.js cuando el navegador declara que no tiene visor de PDF.
+  const pdfAsCanvas = native || (typeof navigator !== 'undefined' && navigator.pdfViewerEnabled === false);
 
   useEffect(() => {
     if (!isOpen || !fileUrl) return;
@@ -207,7 +211,7 @@ export const FilePreviewModal = ({
           )}
 
           {!loading && !error && isPdf && (
-            native ? (
+            pdfAsCanvas ? (
               <Suspense fallback={(
                 <div className="document-preview-loading">
                   <div className="document-preview-spinner" />

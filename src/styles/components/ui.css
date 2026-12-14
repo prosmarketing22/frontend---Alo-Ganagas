@@ -684,6 +684,7 @@
 .ui-badge--amber { --tone-bg: var(--ui-tone-amber-bg); --tone-fg: var(--ui-tone-amber-fg); }
 .ui-badge--red { --tone-bg: var(--ui-tone-red-bg); --tone-fg: var(--ui-tone-red-fg); }
 .ui-badge--gray { --tone-bg: var(--ui-tone-gray-bg); --tone-fg: var(--ui-tone-gray-fg); }
+.ui-badge--orange { --tone-bg: var(--ui-tone-orange-bg); --tone-fg: var(--ui-tone-orange-fg); }
 
 /* === ORIGEN DEL PEDIDO (Cliente · Base · Gerencia) === */
 .ui-origin {
@@ -1685,73 +1686,159 @@
   color: var(--ui-text);
 }
 
-/* === TABLAS: RESALTADO DE FILA AL PASAR EL MOUSE (.ui-row-hover) ===
-   Clase para el <table>. Resalta la fila completa, de la primera a la última
-   columna: fondo celeste en cada celda + borde azul redondeado con resplandor
-   dibujado por tr::after. Ese borde va por encima de las columnas fijas
-   (sticky, z-index 2) para no cortarse en la columna del cliente.
-   Solo con mouse (hover real): en pantallas táctiles la tabla queda igual.
-   Los bordes pasan a "separate" (sin espacio) para redondear las celdas de
-   los extremos; las líneas entre filas se ven igual que antes. */
-@media (hover: hover) {
-  table.ui-row-hover {
-    border-collapse: separate;
-    border-spacing: 0;
-  }
+/* === TABLAS: RESALTADO DE FILA AL PASAR EL MOUSE ===
+   Ahora es GLOBAL para todas las tablas: ver styles/table-row-hover.css
+   (importado en global.css). La clase .ui-row-hover ya no es necesaria;
+   donde quedó, solo conserva los bordes "separate" de esas tablas. */
 
-  .ui-row-hover > tbody > tr {
-    position: relative; /* bloque contenedor del borde (::after) */
-  }
+/* ============================================================
+   INTERRUPTOR (UiSwitch): activar / desactivar
+   ============================================================ */
+.ui-switch {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--ui-navy);
+  cursor: pointer;
+  user-select: none;
+}
 
-  .ui-row-hover > tbody > tr > td {
-    transition: background-color 0.15s ease;
-  }
+.ui-switch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
 
-  .ui-row-hover > tbody > tr:hover > td {
-    background-color: var(--ui-row-hover-bg);
-  }
+.ui-switch__track {
+  position: relative;
+  flex-shrink: 0;
+  width: 38px;
+  height: 22px;
+  border-radius: 999px;
+  background: #c8d3e3;
+  transition: background 0.2s ease;
+}
 
-  .ui-row-hover > tbody > tr:hover > td:first-child {
-    border-top-left-radius: var(--ui-row-hover-radius);
-    border-bottom-left-radius: var(--ui-row-hover-radius);
-  }
+.ui-switch__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s ease;
+}
 
-  .ui-row-hover > tbody > tr:hover > td:last-child {
-    border-top-right-radius: var(--ui-row-hover-radius);
-    border-bottom-right-radius: var(--ui-row-hover-radius);
-  }
+.ui-switch input:checked + .ui-switch__track {
+  background: #22a24a;
+}
 
-  .ui-row-hover > tbody > tr::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: 3;
-    border: 2px solid var(--ui-row-hover-border);
-    border-radius: var(--ui-row-hover-radius);
-    box-shadow: var(--ui-row-hover-glow);
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 0.15s ease;
-  }
+.ui-switch input:checked + .ui-switch__track .ui-switch__thumb {
+  transform: translateX(16px);
+}
 
-  .ui-row-hover > tbody > tr:hover::after {
-    opacity: 1;
-  }
+.ui-switch input:focus-visible + .ui-switch__track {
+  box-shadow: var(--ui-focus-ring);
+}
 
-  /* Filas de aviso ("Sin movimientos...", cargando): una sola celda a todo el ancho */
-  .ui-row-hover > tbody > tr:has(> td[colspan]:only-child)::after {
-    display: none;
-  }
+.ui-switch--sm .ui-switch__track {
+  width: 32px;
+  height: 18px;
+}
 
-  .ui-row-hover > tbody > tr:has(> td[colspan]:only-child) > td {
-    background-color: transparent;
-    border-radius: 0;
+.ui-switch--sm .ui-switch__thumb {
+  width: 12px;
+  height: 12px;
+}
+
+.ui-switch--sm input:checked + .ui-switch__track .ui-switch__thumb {
+  transform: translateX(14px);
+}
+
+.ui-switch.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-switch__track,
+  .ui-switch__thumb {
+    transition: none;
   }
 }
 
-@media (hover: hover) and (prefers-reduced-motion: reduce) {
-  .ui-row-hover > tbody > tr > td,
-  .ui-row-hover > tbody > tr::after {
-    transition: none;
-  }
+/* ============================================================
+   SELECTOR SEGMENTADO (UiSegmented)
+   ============================================================ */
+.ui-seg {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 3px;
+  gap: 3px;
+  border: 1px solid var(--ui-border);
+  border-radius: 11px;
+  background: var(--ui-surface-soft);
+}
+
+.ui-seg--block {
+  display: flex;
+  width: 100%;
+}
+
+.ui-seg__option {
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ui-text-muted);
+  font-family: var(--font-family);
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--transition-fast), color var(--transition-fast);
+}
+
+.ui-seg--block .ui-seg__option {
+  flex: 1 1 0;
+}
+
+.ui-seg--sm .ui-seg__option {
+  min-height: 28px;
+  padding: 0 10px;
+  font-size: 0.78rem;
+}
+
+.ui-seg__option:hover:not(:disabled):not(.is-active) {
+  color: var(--ui-navy);
+  background: rgba(21, 101, 230, 0.06);
+}
+
+.ui-seg__option.is-active {
+  background: var(--ui-surface);
+  color: var(--ui-primary);
+  box-shadow: 0 1px 3px rgba(15, 42, 102, 0.14);
+}
+
+.ui-seg__option:focus-visible {
+  outline: none;
+  box-shadow: var(--ui-focus-ring);
+}
+
+.ui-seg__option:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

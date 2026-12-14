@@ -1,0 +1,217 @@
+/* ============================================================
+   VIDEOTUTORIALES Y BENEFICIOS (App del cliente)
+   Usa el armazón del flujo de pedido (CreateOrderPage.css: .of-*)
+   y las piezas compartidas de styles/components/tutorials.css
+   ============================================================ */
+
+.tuto-page__main {
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  box-sizing: border-box;
+  padding-bottom: calc(40px + var(--sa-bottom, 0px));
+}
+
+/* "Videotutoriales y Beneficios" entra completo en un celular de 360 px */
+@media (max-width: 480px) {
+  .tuto-page .of-topbar__title {
+    font-size: 1.08rem;
+  }
+}
+
+.tuto-page__main .tuto-catalog {
+  --tuto-gutter: calc(16px + var(--sa-left, 0px));
+}
+
+/* Presentación */
+.tuto-page__hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 14px 16px;
+  border-radius: var(--of-radius);
+  background: linear-gradient(120deg, #1a6cff 0%, #0b3fd6 55%, #0a2fb6 100%);
+  color: #ffffff;
+  box-shadow: 0 8px 20px rgba(11, 63, 214, 0.25);
+}
+
+.tuto-page__hero strong {
+  display: block;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.tuto-page__hero p {
+  margin: 3px 0 0;
+  font-size: 0.85rem;
+  line-height: 1.4;
+  color: rgba(255, 255, 255, 0.88);
+}
+
+.tuto-page__hero-icon {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding-left: 3px;
+  box-sizing: border-box;
+  border: 2.5px solid #ffffff;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #ff4a55 0%, #f2121f 55%, #c90813 100%);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.25);
+}
+
+/* Búsqueda */
+.tuto-page__search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 48px;
+  margin-bottom: 20px;
+  padding: 0 12px 0 14px;
+  border: 1px solid var(--of-line);
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--of-subtle);
+  box-shadow: 0 1px 3px rgba(19, 26, 87, 0.05);
+}
+
+.tuto-page__search:focus-within {
+  border-color: var(--of-blue-2);
+  box-shadow: 0 0 0 3px rgba(43, 93, 253, 0.15);
+}
+
+.tuto-page__search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--of-ink);
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+.tuto-page__search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.tuto-page__search button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: none;
+  border-radius: 50%;
+  background: var(--of-bg);
+  color: var(--of-muted);
+  cursor: pointer;
+}
+
+/* "Ver todos" de una sección */
+.tuto-page__lead {
+  margin: 0 0 6px;
+  font-size: 0.95rem;
+  line-height: 1.45;
+  color: var(--of-muted);
+}
+
+.tuto-page__count {
+  margin: 0 0 14px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--of-subtle);
+}
+
+/* Estados */
+.tuto-page__state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 48px 20px;
+  text-align: center;
+  color: var(--of-muted);
+}
+
+.tuto-page__state p {
+  max-width: 340px;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.45;
+}
+
+.tuto-page__state strong {
+  color: var(--of-navy);
+}
+
+.tuto-page__state--compact {
+  padding: 28px 16px;
+}
+
+.tuto-page__state-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: var(--of-blue-soft);
+  color: var(--of-blue);
+}
+
+/* Cargando */
+.tuto-page__skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+}
+
+.tuto-page__skeleton-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.tuto-page__skeleton-line,
+.tuto-page__skeleton-card {
+  display: block;
+  border-radius: 12px;
+  background: linear-gradient(90deg, #e9edf7 25%, #f4f6fb 50%, #e9edf7 75%);
+  background-size: 200% 100%;
+  animation: tuto-shimmer 1.2s linear infinite;
+}
+
+.tuto-page__skeleton-line {
+  width: 55%;
+  height: 20px;
+}
+
+.tuto-page__skeleton-row {
+  display: flex;
+  gap: 12px;
+  overflow: hidden;
+}
+
+.tuto-page__skeleton-card {
+  flex: 0 0 min(76%, 290px);
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+}
+
+@keyframes tuto-shimmer {
+  from { background-position: 200% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuto-page__skeleton-line,
+  .tuto-page__skeleton-card {
+    animation: none;
+  }
+}

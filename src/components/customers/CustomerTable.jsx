@@ -4,6 +4,8 @@ import { BadgeNivel } from './BadgeNivel';
 import { PaymentBehaviorBadge } from './PaymentBehaviorBadge';
 import { CustomerIdentity } from '../common/CustomerIdentity';
 import { TopScrollContainer } from '../ui/TopScrollContainer';
+import { WhatsAppLogo } from '../portal/WhatsAppLogo';
+import { AppAccessStatus } from './app-access/AppAccessStatus';
 import {
   CUSTOMER_TYPE_LABELS,
   ROLE_LABELS,
@@ -29,10 +31,11 @@ export const CUSTOMER_TABLE_COLUMNS = [
   { key: 'debt', label: 'Deuda actual' },
   { key: 'status', label: 'Estado' },
   { key: 'registered', label: 'Registro' },
-  { key: 'follow_up', label: 'Seguimiento' }
+  { key: 'follow_up', label: 'Seguimiento' },
+  { key: 'app_status', label: 'Estado de App' }
 ];
 
-// Ancho mínimo de la tabla según las columnas visibles (con todas: 1240 px)
+// Ancho mínimo de la tabla según las columnas visibles (con todas: 1310 px)
 const BASE_MIN_WIDTH = 400;
 const COLUMN_MIN_WIDTH = 70;
 
@@ -142,6 +145,7 @@ export const CustomerTable = ({
   onViewReferrals,
   onViewPrices,
   onToggleStatus,
+  onSendAccess,
   startIndex = 0,
   isColumnVisible = ALL_COLUMNS_VISIBLE
 }) => {
@@ -193,6 +197,7 @@ export const CustomerTable = ({
               <th><SortHeader label="Registro" field="registered" sort={sort} onSortChange={onSortChange} /></th>
             )}
             {show('follow_up') && <th>Seguimiento</th>}
+            {show('app_status') && <th className="cp-app-status-th">Estado de App</th>}
             <th>Acciones</th>
           </tr>
         </thead>
@@ -286,6 +291,9 @@ export const CustomerTable = ({
                     {followUp.detail && <span className="cp-cell-sub">{followUp.detail}</span>}
                   </td>
                 )}
+                {show('app_status') && (
+                  <td className="cp-app-status-td"><AppAccessStatus row={customer} /></td>
+                )}
                 <td>
                   <div className="customers-actions">
                     <Link to={`/customers/${customer.id}`} className="customers-action-btn cp-action--view" title="Ver vista 360">
@@ -307,6 +315,19 @@ export const CustomerTable = ({
                         <path d="M12 7v5l3 2" />
                       </svg>
                     </button>
+                    {onSendAccess && (
+                      <button
+                        type="button"
+                        onClick={() => onSendAccess(customer)}
+                        className="customers-action-btn cp-action--whatsapp"
+                        title={customer.app_status === 'SIN_ENVIAR' && !Number(customer.app_attempts)
+                          ? 'Enviar acceso a la App por WhatsApp'
+                          : 'Reenviar acceso a la App por WhatsApp'}
+                        aria-label="Enviar acceso a la App por WhatsApp"
+                      >
+                        <WhatsAppLogo className="cp-action--whatsapp__logo" />
+                      </button>
+                    )}
                     <RowMenu
                       customer={customer}
                       onViewPrices={onViewPrices}

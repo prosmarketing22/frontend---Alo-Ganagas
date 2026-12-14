@@ -1,7 +1,10 @@
 import { useState, useEffect } from 'react';
 import { API_URL } from '../../config/api.config';
 
-export const StockSummaryCards = ({ summary, loading, warehouseCount = 0 }) => {
+/**
+ * @param {() => void} [onViewLowStock]  Si se pasa, la alerta de stock bajo muestra el botón "Ver lista"
+ */
+export const StockSummaryCards = ({ summary, loading, warehouseCount = 0, onViewLowStock }) => {
   const [emptyStockData, setEmptyStockData] = useState([]);
 
   useEffect(() => {
@@ -104,8 +107,16 @@ export const StockSummaryCards = ({ summary, loading, warehouseCount = 0 }) => {
         <div className="stock-alert">
           <span className="stock-alert-icon">⚠️</span>
           <span className="stock-alert-text">
-            {totalLowStock} producto(s) con stock bajo el minimo
+            {totalLowStock} producto(s) con stock bajo el mínimo
           </span>
+          {onViewLowStock && (
+            <button type="button" className="stock-alert-action" onClick={onViewLowStock}>
+              Ver lista
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          )}
         </div>
       )}
     </div>

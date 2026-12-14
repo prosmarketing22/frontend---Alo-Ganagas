@@ -4,6 +4,8 @@ import { SchedulePicker } from '../SchedulePicker';
 import { BASE_URL } from '../../../config/api.config';
 import { describeNextOpen, formatScheduleLabel } from '../../../utils/businessHours';
 import { formatMoney, paymentMethodLabel, round2 } from '../../../utils/orderFlow';
+import { PaymentBrandIcon } from '../../common/PaymentBrandIcon';
+import { APP_PAY_METHOD_TITLES, PaymentDestination, PaymentProofFields } from '../payment/AppPayParts';
 
 const CopyButton = ({ value, label }) => {
   const [copied, setCopied] = useState(false);
@@ -74,6 +76,68 @@ const PaymentInfo = ({ method }) => {
 };
 
 /**
+ * Pago desde la App al hacer el pedido (Yape, Plin o transferencia habilitados por Gerencia):
+ * el cliente ve los datos del método elegido, paga y adjunta su comprobante, que se envía
+ * al confirmar el pedido. También puede elegir pagar al recibirlo.
+ */
+const PayNowChooser = ({ option, amount, timing, proof, onTiming, onProof, error, laterInfo }) => {
+  const method = option.method_type;
+  const title = APP_PAY_METHOD_TITLES[method] || option.label;
+  return (
+    <div className={`pyo-paynow ${error ? 'is-error' : ''}`}>
+      <div className="pyo-timing" role="radiogroup" aria-label="¿Cuándo pagas?">
+        <button
+          type="button"
+          role="radio"
+          aria-checked={timing === 'now'}
+          className={`pyo-timing__opt ${timing === 'now' ? 'is-active' : ''}`}
+          onClick={() => onTiming('now')}
+        >
+          <OrderIcon name="bolt" size={20} />
+          <span><strong>Pagar ahora</strong><small>Desde tu celular</small></span>
+        </button>
+        <button
+          type="button"
+          role="radio"
+          aria-checked={timing === 'later'}
+          className={`pyo-timing__opt ${timing === 'later' ? 'is-active' : ''}`}
+          onClick={() => onTiming('later')}
+        >
+          <OrderIcon name="truck" size={20} />
+          <span><strong>Al recibir</strong><small>Cuando llegue tu pedido</small></span>
+        </button>
+      </div>
+
+      {timing === 'now' ? (
+        <div className="pyo-paynow__box">
+          <p className="pyo-paynow__title">
+            <PaymentBrandIcon method={method} size="sm" /> Paga con {title} <b>{formatMoney(amount)}</b>
+          </p>
+          <PaymentDestination
+            method={method}
+            option={option}
+            amount={amount}
+            proof={proof}
+            onProofChange={onProof}
+            radioName="of-pay-bank"
+          />
+          <p className="pyo-paynow__subtitle">Después de pagar, envíanos tu comprobante</p>
+          <PaymentProofFields proof={proof} onChange={onProof} error={error} showNote={false} />
+          <p className="pyo-note">
+            <OrderIcon name="info" size={16} /> Lo enviaremos junto con tu pedido. Tu pedido figurará como pagado cuando confirmemos que el dinero ingresó a nuestra cuenta.
+          </p>
+        </div>
+      ) : (
+        <>
+          {laterInfo}
+          <p className="pyo-note"><OrderIcon name="info" size={16} /> Si luego prefieres pagar desde la App, podrás hacerlo en el detalle de tu pedido.</p>
+        </>
+      )}
+    </div>
+  );
+};
+
+/**
  * Tarjeta "Usar mi saldo GANAGAS" con la regla del saldo mínimo configurado.
  */
 const GanagasCard = ({ balance, minimum, pendingDebt, checked, onToggle, discount, subtotal }) => {
@@ -116,6 +180,8 @@ export const DeliveryStep = ({
   nowMs,
   scheduleError,
   paymentMethods,
+  appPayMethods = [],
+  onPayProof,
   ganagas,
   totals,
   errors = {}
@@ -123,6 +189,8 @@ export const DeliveryStep = ({
   const isClosed = Boolean(attention && !attention.isOpen);
   const eta = settings?.delivery_eta;
   const selectedMethod = paymentMethods.find(m => m.method_type === form.paymentMethod);
+  // Métodos que Gerencia habilitó para pagar desde la App
+  const appOption = appPayMethods.find(m => m.method_type === form.paymentMethod) || null;
   const usingRegistered = form.address === (registered.address || '')
     && form.district === (registered.district || '')
     && form.reference === (registered.reference || '');
@@ -254,7 +322,20 @@ export const DeliveryStep = ({
           </div>
           {errors.paymentMethod && <span className="of-field__error">{errors.paymentMethod}</span>}
         </div>
-        <PaymentInfo method={selectedMethod} />
+        {appOption && totals.total > 0 ? (
+          <PayNowChooser
+            option={appOption}
+            amount={totals.total}
+            timing={form.payTiming}
+            proof={form.payProof}
+            onTiming={(payTiming) => onChange({ payTiming })}
+            onProof={onPayProof}
+            error={errors.payProof}
+            laterInfo={<PaymentInfo method={selectedMethod} />}
+          />
+        ) : (
+          <PaymentInfo method={selectedMethod} />
+        )}
       </section>
 
       <GanagasCard

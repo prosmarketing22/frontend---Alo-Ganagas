@@ -72,6 +72,11 @@ export const productService = {
     return apiClient.delete(BASE_ENDPOINT + '/' + id);
   },
 
+  /** Activar / desactivar (solo GERENTE). status: 'active' | 'inactive' */
+  async setStatus(id, status) {
+    return apiClient.patch(BASE_ENDPOINT + '/' + id + '/status', { status });
+  },
+
   async getStockSummary(params = {}) {
     const queryParams = new URLSearchParams();
     if (params.product_type) queryParams.append('product_type', params.product_type);

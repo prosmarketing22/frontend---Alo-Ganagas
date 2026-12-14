@@ -33,7 +33,8 @@ const COPY_PRESETS = [
 const CATALOG_TYPE_LABELS = {
   BALON_GAS: 'Balones de gas',
   BIDON_AGUA: 'Bidones de agua',
-  ACCESORIO: 'Accesorios'
+  ACCESORIO: 'Accesorios',
+  LIMPIEZA_HOGAR: 'Limpieza del hogar'
 };
 
 const emptyForm = {

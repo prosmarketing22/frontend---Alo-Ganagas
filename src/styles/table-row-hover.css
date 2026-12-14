@@ -1,0 +1,185 @@
+/* ============================================================
+   RESALTADO GLOBAL DE FILAS (Global Table Row Hover) · 4.png
+   ------------------------------------------------------------
+   Se aplica solo, sin agregar clases, a TODAS las tablas del sistema
+   (las actuales y las que se creen después). Al pasar el mouse por una
+   fila del <tbody>, la fila completa (de la primera a la última columna,
+   acciones incluidas) toma fondo celeste, borde azul redondeado y un
+   resplandor suave, con transición. Al retirar el mouse vuelve a su
+   apariencia original.
+
+   Reglas del estilo:
+   - Es solo una ayuda visual: no cambia datos, funciones, estructura,
+     anchos ni bordes de las tablas (no toca border-collapse).
+   - Insignias, chips y textos de estado/pago/alertas conservan su color:
+     solo cambia el fondo de las celdas.
+   - Filas o celdas que YA tienen un color de estado (alerta, inactivo,
+     error, stock bajo...) lo conservan. En la regla de ese estado se
+     redefine el token del fondo:
+       --ui-row-hover-bg: transparent;   (el color está en el <tr>)
+       --ui-row-hover-bg: <su color>;    (el color está en los <td>)
+     y el resaltado solo agrega el borde y el resplandor.
+   - Para excluir una tabla (p. ej. una mini tabla dentro de un tooltip):
+       <table className="... ui-no-row-hover">
+   - Para apagarlo en un breakpoint (tablas que se convierten en tarjetas),
+     en la regla de esa tabla:
+       --ui-row-hover-bg: transparent;
+       --ui-row-hover-border: transparent;
+       --ui-row-hover-glow: none;
+   - Filas de aviso de una sola celda ("Sin registros", "Cargando...",
+     detalle desplegado con colspan) no se resaltan.
+   - Pantallas táctiles (sin mouse): la tabla se ve normal; solo se marca
+     la fila en la que se está trabajando (un campo o botón de esa fila
+     tiene el foco).
+   - Columnas fijas (sticky): el borde se dibuja con tr::after (z-index 3)
+     para pasar por encima de ellas. Un encabezado fijo dentro de un
+     contenedor con scroll vertical necesita z-index 4 o más.
+
+   Especificidad: el argumento #ui-row-hover-off dentro de :not() eleva el
+   selector a nivel de ID (ningún elemento usa ese id). Así gana a los
+   hover, cebrados y fondos de columnas fijas de cada módulo sin usar
+   !important. Tokens en variables.css (--ui-row-hover-*).
+   ============================================================ */
+
+/* Base (todas las pantallas): la fila es el bloque contenedor del borde */
+table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr {
+  position: relative;
+}
+
+/* Transición del fondo: especificidad mínima para no pisar las de cada módulo */
+:where(table:not(.ui-no-row-hover)) > tbody > tr > :where(td, th) {
+  transition: background-color 0.15s ease;
+}
+
+/* Borde azul redondeado + resplandor, oculto hasta resaltar la fila */
+table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border: 2px solid var(--ui-row-hover-border);
+  border-radius: var(--ui-row-hover-radius);
+  box-shadow: var(--ui-row-hover-glow);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.15s ease;
+}
+
+/* Filas de aviso (una sola celda a todo el ancho): nunca se resaltan */
+table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:has(> td[colspan]:only-child)::after {
+  display: none;
+}
+
+/* === CON MOUSE: resaltado al pasar el cursor === */
+@media (hover: hover) {
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:hover > :is(td, th):not([colspan]:only-child) {
+    background-color: var(--ui-row-hover-bg);
+  }
+
+  /* Primera y última celda: fondo con esquinas redondeadas (gradientes), así
+     coincide con el borde aunque la tabla tenga bordes colapsados. */
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:hover > :is(td, th):not([colspan]:only-child):first-child,
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:hover > :is(td, th):not([colspan]:only-child):last-child {
+    --rh-r: var(--ui-row-hover-radius);
+    --rh-c: var(--ui-row-hover-bg);
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+  }
+
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:hover > :is(td, th):not([colspan]:only-child):first-child {
+    background-image:
+      radial-gradient(circle var(--rh-r) at 100% 100%, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      radial-gradient(circle var(--rh-r) at 100% 0, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      linear-gradient(var(--rh-c), var(--rh-c)),
+      linear-gradient(var(--rh-c), var(--rh-c));
+    background-position: 0 0, 0 100%, 0 var(--rh-r), 100% 0;
+    background-size:
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) calc(100% - 2 * var(--rh-r)),
+      calc(100% - var(--rh-r)) 100%;
+  }
+
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:hover > :is(td, th):not([colspan]:only-child):last-child {
+    background-image:
+      radial-gradient(circle var(--rh-r) at 0 100%, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      radial-gradient(circle var(--rh-r) at 0 0, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      linear-gradient(var(--rh-c), var(--rh-c)),
+      linear-gradient(var(--rh-c), var(--rh-c));
+    background-position: 100% 0, 100% 100%, 100% var(--rh-r), 0 0;
+    background-size:
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) calc(100% - 2 * var(--rh-r)),
+      calc(100% - var(--rh-r)) 100%;
+  }
+
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:hover::after {
+    opacity: 1;
+  }
+
+  /* Tablas que ya usaban .ui-row-hover (Clientes, Referidos, Reportes, Pagos
+     App): conservan los bordes "separate" con los que se aprobaron */
+  table.ui-row-hover {
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+}
+
+/* === PANTALLAS TÁCTILES: se marca la fila en la que se está trabajando === */
+@media (hover: none) {
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:focus-within > :is(td, th):not([colspan]:only-child) {
+    background-color: var(--ui-row-hover-bg);
+  }
+
+  /* Primera y última celda: fondo con esquinas redondeadas (gradientes), así
+     coincide con el borde aunque la tabla tenga bordes colapsados. */
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:focus-within > :is(td, th):not([colspan]:only-child):first-child,
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:focus-within > :is(td, th):not([colspan]:only-child):last-child {
+    --rh-r: var(--ui-row-hover-radius);
+    --rh-c: var(--ui-row-hover-bg);
+    background-color: transparent;
+    background-repeat: no-repeat;
+    background-origin: border-box;
+  }
+
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:focus-within > :is(td, th):not([colspan]:only-child):first-child {
+    background-image:
+      radial-gradient(circle var(--rh-r) at 100% 100%, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      radial-gradient(circle var(--rh-r) at 100% 0, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      linear-gradient(var(--rh-c), var(--rh-c)),
+      linear-gradient(var(--rh-c), var(--rh-c));
+    background-position: 0 0, 0 100%, 0 var(--rh-r), 100% 0;
+    background-size:
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) calc(100% - 2 * var(--rh-r)),
+      calc(100% - var(--rh-r)) 100%;
+  }
+
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:focus-within > :is(td, th):not([colspan]:only-child):last-child {
+    background-image:
+      radial-gradient(circle var(--rh-r) at 0 100%, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      radial-gradient(circle var(--rh-r) at 0 0, var(--rh-c) calc(var(--rh-r) - 0.5px), transparent var(--rh-r)),
+      linear-gradient(var(--rh-c), var(--rh-c)),
+      linear-gradient(var(--rh-c), var(--rh-c));
+    background-position: 100% 0, 100% 100%, 100% var(--rh-r), 0 0;
+    background-size:
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) var(--rh-r),
+      var(--rh-r) calc(100% - 2 * var(--rh-r)),
+      calc(100% - var(--rh-r)) 100%;
+  }
+
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr:focus-within::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(table:not(.ui-no-row-hover)) > tbody > tr > :where(td, th),
+  table:not(.ui-no-row-hover, #ui-row-hover-off) > tbody > tr::after {
+    transition: none;
+  }
+}

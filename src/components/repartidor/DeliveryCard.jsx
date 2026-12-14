@@ -1,7 +1,9 @@
 import { CustomerAddress } from '../common/CustomerIdentity';
 import { DeliverySchedule, DeliveryOrigin } from './DeliveryOrderMeta';
+import { AppPaymentNotice } from './AppPaymentNotice';
 import { PaymentBehaviorBadge } from '../customers/PaymentBehaviorBadge';
 import { ProductThumb } from '../customers/PurchaseHabits';
+import { isUnitProductType } from '../../utils/constants';
 
 // SVG Icons
 const ClockIcon = () => (
@@ -149,13 +151,13 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
 
   // Balones vacíos a recoger (intercambio; las ventas con envase no devuelven vacío)
   const exchangeUnits = orderDetails
-    .filter(d => d.is_exchange && !d.includes_container && d.product_type !== 'ACCESORIO')
+    .filter(d => d.is_exchange && !d.includes_container && !isUnitProductType(d.product_type))
     .reduce((sum, d) => sum + (parseFloat(d.quantity) || 0), 0);
   // Entregado: lo que realmente se registró al confirmar (0 si no recogió).
   // extra_returned guarda lo que el cliente entregó por encima de lo pedido.
   const isDelivered = orderStatus === 'ENTREGADO';
   const receivedUnits = orderDetails
-    .filter(d => !d.includes_container && d.product_type !== 'ACCESORIO')
+    .filter(d => !d.includes_container && !isUnitProductType(d.product_type))
     .reduce((sum, d) => sum + (parseInt(d.empty_received, 10) || 0) + (parseInt(d.extra_returned, 10) || 0), 0);
 
   const statusConfig = getStatusConfig(orderStatus);
@@ -178,6 +180,8 @@ export const DeliveryCard = ({ delivery, onStart, onArrived, onComplete }) => {
             <span className="dc-banner__tag">Solo entregar</span>
           </div>
         )}
+        {/* Pago del cliente desde su App: pagado (no cobrar) / en verificación / observado */}
+        <AppPaymentNotice order={{ ...delivery, order_status: orderStatus }} />
         {/* Cuándo entregar (igual que la columna "Entrega" de Pedidos) */}
         <DeliverySchedule order={delivery} showAsap={orderStatus !== 'ENTREGADO'} />
 

@@ -15,6 +15,7 @@ import {
 } from '../../components/repartidor';
 import { WarehouseSelectionModal } from '../../components/orders/WarehouseSelectionModal';
 import { CustomerAddress } from '../../components/common/CustomerIdentity';
+import { AppPaymentNotice } from '../../components/repartidor/AppPaymentNotice';
 import './RepartidorEntregas.css';
 
 // SVG Icons
@@ -546,6 +547,8 @@ export const RepartidorEntregasPage = () => {
                       <div key={order.id} className="available-order-card">
                         <div className="available-order-card__status-bar"></div>
                         <div className="available-order-card__content">
+                          {/* Pago del cliente desde su App (pagado / en verificación) */}
+                          <AppPaymentNotice order={order} available />
                           {/* Cuándo entregar: programado (fecha y hora) o lo antes posible */}
                           <DeliverySchedule order={order} />
 
@@ -647,10 +650,13 @@ export const RepartidorEntregasPage = () => {
                             <button
                               className={`available-order-card__btn available-order-card__btn--assign ${isAssigning ? 'available-order-card__btn--assigning' : ''}`}
                               onClick={() => handleSelfAssign(order.id)}
-                              disabled={isAssigning}
+                              disabled={isAssigning || order.app_payment?.status === 'EN_VERIFICACION'}
+                              title={order.app_payment?.status === 'EN_VERIFICACION' ? 'Podrás tomarlo cuando Gerencia verifique el pago' : undefined}
                             >
                               <UserPlusIcon />
-                              {isAssigning ? 'Asignando...' : 'Tomar este pedido'}
+                              {isAssigning
+                                ? 'Asignando...'
+                                : order.app_payment?.status === 'EN_VERIFICACION' ? 'Pago en verificación' : 'Tomar este pedido'}
                             </button>
                           </div>
                         </div>

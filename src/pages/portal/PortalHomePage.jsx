@@ -13,6 +13,7 @@ import { ContactButtons } from '../../components/portal/ContactButtons';
 import { ScheduleBanner } from '../../components/portal/ScheduleBanner';
 import { ScheduleInfoSheet } from '../../components/portal/ScheduleInfoSheet';
 import { ShareAppButton } from '../../components/portal/ShareAppButton';
+import { TutorialsStripe } from '../../components/portal/TutorialsStripe';
 import { formatPhoneDisplay, formatScheduledAtShort } from '../../utils/businessHours';
 import logo from '../../assets/logo.png';
 import './PortalHomePage.css';
@@ -245,21 +246,23 @@ export const PortalHomePage = () => {
           <span className="portal-home__action-label">Hacer Pedido</span>
         </button>
 
-        <MaintenanceButton
-          onRequest={requestMaintenance}
-          canRequest={summary?.can_request_maintenance || false}
-          currentOrders={summary?.maintenance_purchase_count || 0}
-          requiredOrders={summary?.orders_required_for_maintenance || 12}
-          lastMaintenanceDate={summary?.last_maintenance_date}
-          renderTrigger={({ onClick }) => (
-            <button className="portal-home__action-card" onClick={onClick}>
-              <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--amber">
-                <WrenchIcon />
-              </div>
-              <span className="portal-home__action-label portal-home__action-label--two-lines">Solicitar<br />Mantenimiento</span>
-            </button>
-          )}
-        />
+        {/* Servicios a Domicilio (diseño 9.png): Mantenimiento de cocina (mismo flujo de siempre)
+            y Lavado de cocina (nuevo) se eligen en la pantalla siguiente */}
+        <button
+          className="portal-home__action-card portal-home__action-card--services"
+          onClick={() => navigate('/portal/services')}
+        >
+          <span className="portal-home__action-new" aria-hidden="true">NUEVO</span>
+          <div className="portal-home__action-icon-wrapper portal-home__action-icon-wrapper--amber">
+            <WrenchIcon />
+          </div>
+          <span className="portal-home__action-label portal-home__action-label--services">Servicios a Domicilio</span>
+        </button>
+      </section>
+
+      {/* === VIDEOTUTORIALES Y BENEFICIOS: pantalla con los tutoriales que publica Gerencia (diseño 4.png) === */}
+      <section className="portal-home__tutorials" aria-label="Videotutoriales y beneficios">
+        <TutorialsStripe onClick={() => navigate('/portal/tutorials')} />
       </section>
 
       {/* === COMPARTIR APP: link de referido del cliente por WhatsApp (diseño 1.png) === */}
@@ -361,6 +364,13 @@ export const PortalHomePage = () => {
           requiredOrders={summary?.orders_required_for_maintenance || 12}
           lastMaintenanceDate={summary?.last_maintenance_date}
         />
+        <button
+          className="portal-home__cta portal-home__cta--services"
+          onClick={() => navigate('/portal/services/kitchen-cleaning')}
+        >
+          <span className="portal-home__cta-icon">🧽</span>
+          Lavado de Cocina
+        </button>
       </div>
 
       {/* === INVITAR Y GANAR - Solo mobile === */}

@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { CustomerIdentity } from '../common/CustomerIdentity';
+import { AppPaymentBadge } from '../common/AppPaymentBadge';
+import { blocksDelivererAssignment } from '../../utils/appPaymentLabels';
 import './AssignDelivererModal.css';
 
-export const AssignDelivererModal = ({ order, deliverers = [], onAssign, onClose, loading = false }) => {
+export const AssignDelivererModal = ({ order, deliverers = [], onAssign, onClose, loading = false, onVerifyPayment }) => {
   const [selectedDeliverer, setSelectedDeliverer] = useState('');
+  // Pago desde la App en verificación: primero se confirma u observa
+  const paymentBlocked = blocksDelivererAssignment(order);
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -33,6 +37,29 @@ export const AssignDelivererModal = ({ order, deliverers = [], onAssign, onClose
           />
         </div>
 
+        {paymentBlocked ? (
+          <div className="assign-modal__blocked" role="alert">
+            <div className="assign-modal__blocked-head">
+              <strong>Pago desde la App en verificación</strong>
+              <AppPaymentBadge payment={order.app_payment} withMethod />
+            </div>
+            <p>
+              {onVerifyPayment
+                ? 'Antes de asignar un repartidor verifica que el dinero ingresó a la cuenta: confírmalo si llegó u obsérvalo si hay un problema.'
+                : 'Gerencia debe verificar este pago antes de asignar un repartidor.'}
+            </p>
+            <div className="assign-modal__actions">
+              <button type="button" onClick={onClose} className="assign-modal__btn assign-modal__btn--cancel">
+                Cerrar
+              </button>
+              {onVerifyPayment && (
+                <button type="button" onClick={() => onVerifyPayment(order)} className="assign-modal__btn assign-modal__btn--verify">
+                  Verificar pago
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="assign-modal__form">
           <div className="assign-modal__field">
             <label>Repartidor *</label>
@@ -69,6 +96,7 @@ export const AssignDelivererModal = ({ order, deliverers = [], onAssign, onClose
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );

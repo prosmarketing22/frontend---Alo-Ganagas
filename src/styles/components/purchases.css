@@ -452,6 +452,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.pf-totals__clip {
+  display: inline-flex;
+  margin-left: 4px;
+  vertical-align: -1px;
+  color: var(--ui-tone-green-fg);
+}
+
 .pf-totals__balance {
   display: grid;
   grid-template-columns: 1fr auto;
@@ -607,6 +614,75 @@
   color: var(--ui-tone-red-fg);
   font-size: 0.8rem;
   font-weight: 700;
+}
+
+/* === COMPROBANTES DE PAGO (PaymentVoucher.jsx / VoucherAttachField) === */
+.pf-vouchers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.pv-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.pv-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border: 1px solid var(--ui-tone-green-fg);
+  border-radius: 999px;
+  background: var(--ui-tone-green-bg);
+  font-family: inherit;
+  font-size: 0.72rem;
+  font-weight: 800;
+  color: var(--ui-tone-green-fg);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.pv-chip:hover {
+  filter: brightness(0.96);
+}
+
+.pv-chip--attach {
+  border-style: dashed;
+  border-color: var(--ui-primary);
+  background: var(--ui-primary-softer);
+  color: var(--ui-primary);
+}
+
+.pv-icon {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ui-border-soft);
+  border-radius: 7px;
+  background: var(--ui-surface);
+  color: var(--ui-text-muted);
+  cursor: pointer;
+}
+
+.pv-icon:hover {
+  border-color: var(--ui-primary);
+  color: var(--ui-primary);
+}
+
+.pv-note {
+  margin: 0;
+  font-size: 0.76rem;
+  color: var(--ui-text-muted);
+}
+
+.pd-table tr.is-annulled .pv-chip,
+.pt-table tr.is-annulled .pv-chip {
+  text-decoration: none;
 }
 
 .pm-reason .ui-modal__icon {

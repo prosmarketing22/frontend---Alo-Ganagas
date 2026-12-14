@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { SelectField, UiButton, UiIcon } from '../ui';
+import { VoucherAttachButton } from './VoucherAttachField';
 import { formatCurrency } from '../../utils/formatters';
 import {
   MIN_MIXED_METHODS,
@@ -21,6 +23,10 @@ const round2 = (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100) / 10
  * @param {Array<{value:string,label:string}>} methods  Métodos permitidos (sin "Pago mixto")
  * @param {number}  [expectedTotal] Monto que debe cubrir el detalle: muestra lo que falta y "Completar"
  * @param {boolean} [withReference] Muestra N° de operación por método
+ * @param {boolean} [withVoucher]   Columna "Comprobante": cada método lleva su propia evidencia,
+ *                                  guardada en la fila (row.voucher: File) para que siga a la fila
+ *                                  aunque se cambie el método o se quite otra fila
+ * @param {Function} [voucherAllowed] (method) => boolean; por defecto todo menos el efectivo
  */
 export const MixedPaymentFields = ({
   rows = [],
@@ -28,6 +34,8 @@ export const MixedPaymentFields = ({
   methods = [],
   expectedTotal,
   withReference = false,
+  withVoucher = false,
+  voucherAllowed = (method) => method !== 'EFECTIVO',
   disabled = false
 }) => {
   const methodValues = methods.map(m => m.value);
@@ -37,11 +45,20 @@ export const MixedPaymentFields = ({
   const diff = hasTarget ? round2(expectedTotal - total) : 0;
   const freeMethod = nextFreeMixedMethod(methodValues, rows);
 
-  const updateRow = (index, patch) => onChange(rows.map((row, i) => (i === index ? { ...row, ...patch } : row)));
-  const addRow = () => {
-    if (freeMethod) onChange([...rows, { method: freeMethod, amount: '', ...(withReference ? { operation_number: '' } : {}) }]);
+  // Filas más recientes: el comprobante llega tarde (la foto se recomprime) y, si se adjuntan
+  // dos seguidos, cada cambio debe partir de lo último y no de las filas del render anterior.
+  const latestRows = useRef(rows);
+  latestRows.current = rows;
+  const commit = (next) => {
+    latestRows.current = next;
+    onChange(next);
   };
-  const removeRow = (index) => onChange(rows.filter((_, i) => i !== index));
+
+  const updateRow = (index, patch) => commit(latestRows.current.map((row, i) => (i === index ? { ...row, ...patch } : row)));
+  const addRow = () => {
+    if (freeMethod) commit([...latestRows.current, { method: freeMethod, amount: '', ...(withReference ? { operation_number: '' } : {}) }]);
+  };
+  const removeRow = (index) => commit(latestRows.current.filter((_, i) => i !== index));
 
   // Completa el saldo en la primera fila sin monto (o en la última)
   const completeRemainder = () => {
@@ -52,11 +69,12 @@ export const MixedPaymentFields = ({
   };
 
   return (
-    <div className={`mp ${withReference ? 'mp--with-ref' : ''}`}>
+    <div className={`mp ${withReference ? 'mp--with-ref' : ''} ${withVoucher ? 'mp--with-voucher' : ''}`}>
       <div className="mp__head" aria-hidden="true">
         <span>Método</span>
         <span>Monto</span>
         {withReference && <span>N° operación</span>}
+        {withVoucher && <span>Comprobante</span>}
         <span />
       </div>
 
@@ -64,7 +82,11 @@ export const MixedPaymentFields = ({
         <div key={index} className="mp__row">
           <SelectField
             value={row.method}
-            onChange={(value) => updateRow(index, { method: value })}
+            onChange={(value) => updateRow(index, {
+              method: value,
+              // Un método sin comprobante (efectivo) no conserva el archivo de la fila
+              ...(withVoucher && !voucherAllowed(value) ? { voucher: null } : {})
+            })}
             options={mixedMethodsForRow(methodValues, rows, index).map(value => ({ value, label: labelOf(value) }))}
             disabled={disabled}
             aria-label={`Método ${index + 1}`}
@@ -97,6 +119,20 @@ export const MixedPaymentFields = ({
                 onChange={(e) => updateRow(index, { operation_number: e.target.value })}
                 aria-label={`N° operación ${labelOf(row.method)}`}
               />
+            </div>
+          )}
+          {withVoucher && (
+            <div className={`mp__voucher ${voucherAllowed(row.method) ? '' : 'mp__voucher--none'}`}>
+              {voucherAllowed(row.method) ? (
+                <VoucherAttachButton
+                  label={`Comprobante de ${labelOf(row.method)}`}
+                  file={row.voucher || null}
+                  onChange={(file) => updateRow(index, { voucher: file })}
+                  disabled={disabled}
+                />
+              ) : (
+                <span className="mp__no-voucher" title={`${labelOf(row.method)} no lleva comprobante`}>No aplica</span>
+              )}
             </div>
           )}
           {rows.length > MIN_MIXED_METHODS ? (

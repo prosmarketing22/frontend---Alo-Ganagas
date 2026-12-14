@@ -21,6 +21,6 @@ export const reportService = {
   getCustomers: (params) => apiClient.get(`${BASE_ENDPOINT}/customers${toQuery(params)}`),
   getSales: (params) => apiClient.get(`${BASE_ENDPOINT}/sales${toQuery(params)}`),
   getPurchaseFrequency: (params) => apiClient.get(`${BASE_ENDPOINT}/purchase-frequency${toQuery(params)}`),
-  /** product_type: BALON_GAS | BIDON_AGUA | ACCESORIO | '' (todos) */
+  /** product_type: BALON_GAS | BIDON_AGUA | ACCESORIO | LIMPIEZA_HOGAR | '' (todos) */
   getCustomerProducts: (params) => apiClient.get(`${BASE_ENDPOINT}/customer-products${toQuery(params)}`)
 };

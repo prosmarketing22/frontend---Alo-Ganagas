@@ -1,9 +1,12 @@
+import { isUnitProductType } from '../../utils/constants';
+
 export const ProductTable = ({ data, onEdit, onDelete, onViewStock, loading, readOnly = false }) => {
   const getProductTypeLabel = (type) => {
     const types = {
       BALON_GAS: 'Balon de Gas',
       BIDON_AGUA: 'Bidon de Agua',
-      ACCESORIO: 'Accesorio'
+      ACCESORIO: 'Accesorio',
+      LIMPIEZA_HOGAR: 'Limpieza del Hogar'
     };
     return types[type] || type;
   };
@@ -12,7 +15,8 @@ export const ProductTable = ({ data, onEdit, onDelete, onViewStock, loading, rea
     const badges = {
       BALON_GAS: 'products-badge--balon',
       BIDON_AGUA: 'products-badge--bidon',
-      ACCESORIO: 'products-badge--accesorio'
+      ACCESORIO: 'products-badge--accesorio',
+      LIMPIEZA_HOGAR: 'products-badge--limpieza'
     };
     return badges[type] || '';
   };
@@ -30,7 +34,7 @@ export const ProductTable = ({ data, onEdit, onDelete, onViewStock, loading, rea
       return num % 1 === 0 ? num.toFixed(0) : num.toFixed(2);
     };
 
-    if (product.product_type === 'ACCESORIO') {
+    if (isUnitProductType(product.product_type)) {
       const isLow = parseFloat(product.available_stock) < parseFloat(product.minimum_stock);
       const unitAbbr = product.unit_abbreviation || 'und';
       return (

@@ -21,6 +21,7 @@ import { OrderModeCards, BusinessHoursBanner, ORDER_MODES, STAFF_MAX_DAYS_AHEAD 
 import { ScheduledOrdersPreview, summarizeItems } from '../../components/orders/ScheduledOrdersPreview';
 import { OrderDetail } from '../../components/orders/OrderDetail';
 import { AssignDelivererModal } from '../../components/orders/AssignDelivererModal';
+import { AppPaymentReviewModal } from '../../components/paymentMethods/AppPaymentReviewModal';
 import { WarehouseSelectionModal } from '../../components/orders/WarehouseSelectionModal';
 import { DeliveryModal } from '../../components/repartidor/DeliveryModal';
 import repartidorService from '../../services/repartidorService';
@@ -189,6 +190,8 @@ export const OrdersPage = () => {
   const previewRequestRef = useRef(0);
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [orderToAssign, setOrderToAssign] = useState(null);
+  // Verificación del pago desde la App (solo Gerencia): { id, orderId }
+  const [reviewPayment, setReviewPayment] = useState(null);
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [orderToDeliver, setOrderToDeliver] = useState(null);
   const [deliveryLoading, setDeliveryLoading] = useState(false);
@@ -279,6 +282,10 @@ export const OrdersPage = () => {
   const loadOrdersRef = useRef(loadOrders);
   loadOrdersRef.current = loadOrders;
 
+  // Detalle abierto (para refrescarlo cuando cambia el pago desde la App)
+  const openDetailRef = useRef(null);
+  openDetailRef.current = view === 'detail' ? selectedOrder?.id : null;
+
   // Escuchar nuevos pedidos en tiempo real para auto-refrescar
   useEffect(() => {
     if (!socket) return;
@@ -287,11 +294,21 @@ export const OrdersPage = () => {
       loadOrdersRef.current();
       refreshCounts();
     };
+    // El cliente envió su pago o Gerencia lo verificó: cambia si se puede asignar repartidor
+    const handleAppPayment = (payload) => {
+      loadOrdersRef.current();
+      setCalendarRefresh((n) => n + 1);
+      if (openDetailRef.current && Number(payload?.order_id) === Number(openDetailRef.current)) {
+        fetchOrderById(openDetailRef.current);
+      }
+    };
 
     socket.on('new_order_alert', handleNewOrder);
+    socket.on('app_payment_update', handleAppPayment);
 
     return () => {
       socket.off('new_order_alert', handleNewOrder);
+      socket.off('app_payment_update', handleAppPayment);
     };
   }, [socket]);
 
@@ -336,6 +353,24 @@ export const OrdersPage = () => {
   const handleOpenAssignModal = (order) => {
     setOrderToAssign(order);
     setShowAssignModal(true);
+  };
+
+  // Gerencia verifica el pago desde la App (confirmar / observar / anular) antes de asignar
+  const canVerifyAppPayments = getUserRole() === 'GERENTE';
+  const handleVerifyPayment = (order) => {
+    if (!order?.app_payment?.id) return;
+    setShowAssignModal(false);
+    setOrderToAssign(null);
+    setReviewPayment({ id: order.app_payment.id, orderId: order.id });
+  };
+
+  const handleAppPaymentChanged = async () => {
+    const orderIdChanged = reviewPayment?.orderId;
+    loadOrders();
+    refreshCounts();
+    if (view === 'detail' && orderIdChanged) {
+      await fetchOrderById(orderIdChanged);
+    }
   };
 
   const handleAssignDeliverer = async (orderId, delivererId) => {
@@ -490,6 +525,7 @@ export const OrdersPage = () => {
     onView: handleViewOrder,
     onConfirm: handleConfirmOrder,
     onAssign: handleOpenAssignModal,
+    onVerifyPayment: canVerifyAppPayments ? handleVerifyPayment : undefined,
     onInTransit: handleMarkInTransit,
     onDeliver: handleDeliverOrder,
     onCancel: handleCancelOrder,
@@ -751,6 +787,7 @@ export const OrdersPage = () => {
           onInTransit={handleMarkInTransit}
           onDeliver={handleDeliverOrder}
           onCancel={handleCancelOrder}
+          onVerifyPayment={canVerifyAppPayments ? handleVerifyPayment : undefined}
         />
       )}
 
@@ -764,8 +801,16 @@ export const OrdersPage = () => {
             setOrderToAssign(null);
           }}
           loading={loading}
+          onVerifyPayment={canVerifyAppPayments ? handleVerifyPayment : undefined}
         />
       )}
+
+      <AppPaymentReviewModal
+        paymentId={reviewPayment?.id}
+        open={Boolean(reviewPayment)}
+        onClose={() => setReviewPayment(null)}
+        onChanged={handleAppPaymentChanged}
+      />
 
       {/* Modal de entrega - usa el mismo modal que el repartidor */}
       {showDeliveryModal && (orderToDeliver || selectedOrder) && (

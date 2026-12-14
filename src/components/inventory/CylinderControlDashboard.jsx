@@ -1,50 +1,19 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { inventoryService } from '../../services/inventoryService';
 import { useWarehouseApi } from '../../hooks/useApi/useWarehouseApi';
 import { InventoryReconciliationTable } from './InventoryReconciliationTable';
+import { Cylinder, BrandFlame } from './CylinderArt';
+import { fmt, unitLabel, formatUpdated, getBrandColors } from '../../utils/cylinderControl';
 import '../../styles/components/cylinderControl.css';
 
 /* ------------------------------------------------------------------ */
 /* Utilidades                                                          */
 /* ------------------------------------------------------------------ */
 
-const numberFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 });
-const fmt = (value) => numberFormat.format(Number(value) || 0);
-const unitLabel = (value) => (Number(value) === 1 ? 'balón' : 'balones');
-
-const formatUpdated = (iso) => {
-  if (!iso) return { date: '—', time: '' };
-  const d = new Date(iso);
-  return {
-    date: d.toLocaleDateString('es-PE', {
-      timeZone: 'America/Lima', day: '2-digit', month: '2-digit', year: 'numeric'
-    }),
-    time: d.toLocaleTimeString('es-PE', {
-      timeZone: 'America/Lima', hour: '2-digit', minute: '2-digit', hour12: true
-    })
-  };
-};
-
 // Deben coincidir con cylinderControl.css (.cc-full__brands minmax, gap y ancho de .cc-full-total)
 const BRAND_CARD_MIN_WIDTH = 230;
 const FULL_GRID_GAP = 14;
 const FULL_TOTAL_CARD_WIDTH = 210;
-
-const BRAND_PALETTE = [
-  { main: '#1d4ed8', accent: '#38bdf8' },
-  { main: '#ea580c', accent: '#facc15' },
-  { main: '#059669', accent: '#34d399' },
-  { main: '#7c3aed', accent: '#c4b5fd' },
-  { main: '#dc2626', accent: '#fb923c' },
-  { main: '#0e7490', accent: '#67e8f9' }
-];
-
-const getBrandColors = (brand) => {
-  const key = (brand.brand_name || '').toLowerCase().replace(/\s+/g, '');
-  if (key.includes('solgas')) return BRAND_PALETTE[1];
-  if (key.includes('progas')) return BRAND_PALETTE[0];
-  return BRAND_PALETTE[Math.abs(Number(brand.brand_id) || 0) % BRAND_PALETTE.length];
-};
 
 /* ------------------------------------------------------------------ */
 /* Íconos                                                              */
@@ -152,48 +121,6 @@ const ChartBarsFilled = () => (
 );
 
 /* ------------------------------------------------------------------ */
-/* Ilustración de balón                                                */
-/* ------------------------------------------------------------------ */
-
-const CYLINDER_TONES = {
-  normal: ['#f8fafc', '#cbd5e1', '#64748b'],
-  premium: ['#93c5fd', '#2563eb', '#1e3a8a'],
-  empty: ['#e5e7eb', '#9ca3af', '#4b5563'],
-  green: ['#bbf7d0', '#22c55e', '#15803d'],
-  blue: ['#bfdbfe', '#3b82f6', '#1d4ed8']
-};
-
-const Cylinder = ({ tone = 'normal', className = '' }) => {
-  const gradientId = `cc-cyl-${useId().replace(/:/g, '')}`;
-  const [light, mid, dark] = CYLINDER_TONES[tone] || CYLINDER_TONES.normal;
-
-  return (
-    <svg className={`cc-cylinder ${className}`} viewBox="0 0 64 100" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="0" x2="1" y1="0" y2="0">
-          <stop offset="0" stopColor={dark} />
-          <stop offset="0.3" stopColor={light} />
-          <stop offset="0.58" stopColor={mid} />
-          <stop offset="1" stopColor={dark} />
-        </linearGradient>
-      </defs>
-      <path d="M20 27V12a5 5 0 0 1 5-5h14a5 5 0 0 1 5 5v15" fill="none" stroke={mid} strokeWidth="5" />
-      <rect x="27" y="13" width="10" height="10" rx="2" fill={dark} />
-      <path d="M8 40c0-12 10-18 24-18s24 6 24 18v44a6 6 0 0 1-6 6H14a6 6 0 0 1-6-6z" fill={`url(#${gradientId})`} />
-      <rect x="8" y="44" width="48" height="3" fill={dark} opacity="0.35" />
-      <rect x="8" y="78" width="48" height="3" fill={dark} opacity="0.35" />
-      <path d="M12 88h40v6a3 3 0 0 1-3 3H15a3 3 0 0 1-3-3z" fill={dark} />
-      <rect x="15" y="33" width="5" height="44" rx="2.5" fill="#fff" opacity="0.35" />
-      <path
-        d="M32 53c3 3.5 5 6 5 9.2a5 5 0 0 1-10 0c0-2 1-3.6 2.5-5.1.3 1.6 1.2 2.4 2.2 2.6-.6-2.4-.3-4.7.3-6.7z"
-        fill="#fff"
-        opacity="0.85"
-      />
-    </svg>
-  );
-};
-
-/* ------------------------------------------------------------------ */
 /* Piezas de la vista                                                  */
 /* ------------------------------------------------------------------ */
 
@@ -209,25 +136,6 @@ const SectionHeader = ({ icon, title, subtitle, scope }) => (
     {scope && <ScopeChip>{scope}</ScopeChip>}
   </div>
 );
-
-const BrandFlame = ({ main, accent }) => {
-  const gradientId = `cc-flame-${useId().replace(/:/g, '')}`;
-  return (
-    <svg width="30" height="34" viewBox="0 0 24 26" aria-hidden="true">
-      <defs>
-        <linearGradient id={gradientId} x1="0" x2="0" y1="1" y2="0">
-          <stop offset="0" stopColor={main} />
-          <stop offset="1" stopColor={accent} />
-        </linearGradient>
-      </defs>
-      <path
-        d="M12 1c1.8 3.7 6.4 6.9 6.4 12.8a6.4 6.4 0 0 1-12.8 0c0-3.1 1.5-5.2 3.3-7 .2 2.2 1.1 3.5 2.5 4C10.4 7.2 10.9 3.5 12 1z"
-        fill={`url(#${gradientId})`}
-      />
-      <path d="M12 13c1.3 1.6 2.4 2.8 2.4 4.4a2.4 2.4 0 0 1-4.8 0c0-1.3.8-2.4 2.4-4.4z" fill="#fff" opacity="0.9" />
-    </svg>
-  );
-};
 
 const BrandCard = ({ brand }) => {
   const colors = getBrandColors(brand);

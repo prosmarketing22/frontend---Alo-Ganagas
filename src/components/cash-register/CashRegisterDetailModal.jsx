@@ -13,10 +13,12 @@ const MOVEMENT_FILTERS = [
   { key: 'all', label: 'Todos', empty: 'No hay movimientos registrados' },
   { key: 'income', label: 'Ventas', empty: 'No hay ventas registradas' },
   { key: 'collection', label: 'Cobros', empty: 'No hay cobros de crédito registrados' },
+  { key: 'service', label: 'Servicios', empty: 'No hay cobros de servicios a domicilio', optional: true },
   { key: 'expense', label: 'Gastos', empty: 'No hay gastos registrados' }
 ];
 
 const MOVEMENT_ICONS = {
+  service: 'M3 11a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2v-8zM3 14h18M8 6.5h.01M16 6.5h.01',
   income: 'M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z',
   collection: 'M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z',
   expense: 'M15 12H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z'
@@ -103,6 +105,8 @@ export const CashRegisterDetailModal = ({
   // Combinar movimientos: ventas, cobros de crédito y gastos (igual que la caja del Repartidor)
   const expenses = register?.expenses || [];
   const creditCollections = register?.credit_collections || [];
+  // Cobros de Servicios a Domicilio (lavado de cocina) que entraron a esta caja
+  const serviceIncomes = register?.service_incomes || [];
   const allMovements = [
     ...orders.map(o => ({
       type: 'income',
@@ -127,6 +131,17 @@ export const CashRegisterDetailModal = ({
       amount: parseFloat(c.amount || 0),
       voucher: c.voucher_path
     })),
+    ...serviceIncomes.map(s => ({
+      type: 'service',
+      id: `service-${s.id}`,
+      date: s.paid_at,
+      title: `Servicio de Lavado · ${s.code}`,
+      customer: s.customer_name || 'Cliente',
+      address: [s.address, s.district].filter(Boolean).join(' - '),
+      detail: s.cleaning_type_label || '',
+      method: s.payment_method,
+      amount: parseFloat(s.amount || 0)
+    })),
     ...expenses.map(e => ({
       type: 'expense',
       id: `expense-${e.id}`,
@@ -144,6 +159,7 @@ export const CashRegisterDetailModal = ({
     all: allMovements.length,
     income: orders.length,
     collection: creditCollections.length,
+    service: serviceIncomes.length,
     expense: expenses.length
   };
 
@@ -375,7 +391,7 @@ export const CashRegisterDetailModal = ({
 
                   {/* Filtros: Todos · Ventas · Cobros · Gastos */}
                   <div className="detail-modal__movements-filters">
-                    {MOVEMENT_FILTERS.map(f => (
+                    {MOVEMENT_FILTERS.filter(f => !f.optional || movementCounts[f.key] > 0).map(f => (
                       <button
                         key={f.key}
                         type="button"

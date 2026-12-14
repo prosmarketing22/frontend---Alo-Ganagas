@@ -407,6 +407,8 @@
 /* Table row for main warehouse */
 .warehouses-table tbody tr.warehouses-row--main {
   background-color: rgba(16, 185, 129, 0.05);
+  /* Resaltado global de filas: conserva el verde del almacén principal (solo borde azul) */
+  --ui-row-hover-bg: transparent;
 }
 
 .warehouses-table tbody tr.warehouses-row--main:hover {

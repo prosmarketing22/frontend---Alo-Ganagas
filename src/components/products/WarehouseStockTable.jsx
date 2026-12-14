@@ -56,7 +56,8 @@ export const WarehouseStockTable = ({
     const types = {
       BALON_GAS: { label: 'Balon', class: 'warehouse-stock-type-badge--balon' },
       BIDON_AGUA: { label: 'Bidon', class: 'warehouse-stock-type-badge--bidon' },
-      ACCESORIO: { label: 'Accesorio', class: 'warehouse-stock-type-badge--accesorio' }
+      ACCESORIO: { label: 'Accesorio', class: 'warehouse-stock-type-badge--accesorio' },
+      LIMPIEZA_HOGAR: { label: 'Limpieza', class: 'warehouse-stock-type-badge--limpieza' }
     };
     return types[type] || { label: type, class: '' };
   };
@@ -112,6 +113,7 @@ export const WarehouseStockTable = ({
             <option value="BALON_GAS">Balones de Gas</option>
             <option value="BIDON_AGUA">Bidones de Agua</option>
             <option value="ACCESORIO">Accesorios</option>
+            <option value="LIMPIEZA_HOGAR">Limpieza del Hogar</option>
           </select>
           <select
             className="warehouse-stock-filter-select"

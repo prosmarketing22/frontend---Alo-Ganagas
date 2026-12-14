@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useContext } from 'react';
 import * as XLSX from 'xlsx';
 import { useDebounce } from '../../hooks/useDebounce';
 import { useCustomerApi } from '../../hooks/useApi/useCustomerApi';
@@ -18,6 +18,13 @@ import { ModalReferidos } from '../../components/customers/ModalReferidos';
 import { ModalPreciosEspeciales } from '../../components/customers/ModalPreciosEspeciales';
 import { SpecialPriceAdjustModule } from '../../components/customers/SpecialPriceAdjustModule';
 import { ModalConfirmarEliminacion } from '../../components/customers/ModalConfirmarEliminacion';
+import { SendAppAccessModal } from '../../components/customers/app-access/SendAppAccessModal';
+import { AppAccessPickerModal } from '../../components/customers/app-access/AppAccessPickerModal';
+import { AppAccessHistory, APP_ACCESS_CHANGED_EVENT } from '../../components/customers/app-access/AppAccessHistory';
+import { AppAccessLegend } from '../../components/customers/app-access/AppAccessStatus';
+import { WhatsAppLogo } from '../../components/portal/WhatsAppLogo';
+import { SocketContext } from '../../features/socket';
+import { APP_STATUS, APP_STATUS_OPTIONS, pickAppAccess, formatDateTime as formatAccessDateTime } from '../../utils/appAccess';
 import {
   PAYMENT_BEHAVIORS,
   PAYMENT_BEHAVIOR_OPTIONS,
@@ -43,7 +50,14 @@ const EMPTY_FILTERS = {
   payment_condition: '',
   registered_by: '',
   date_from: '',
-  date_to: ''
+  date_to: '',
+  app_status: ''
+};
+
+// Insignia "Nuevo" del botón "Enviar Acceso a la App": se oculta al usarlo por primera vez
+const ACCESS_BADGE_KEY = 'alo.customers.appAccessBadgeSeen';
+const readAccessBadgeSeen = () => {
+  try { return localStorage.getItem(ACCESS_BADGE_KEY) === '1'; } catch { return false; }
 };
 
 const CUSTOMER_TYPES = [
@@ -111,6 +125,14 @@ export const CustomersPage = () => {
   const [customerForModal, setCustomerForModal] = useState(null);
   const [customerToDelete, setCustomerToDelete] = useState(null);
 
+  // Acceso a la App por WhatsApp
+  const socket = useContext(SocketContext)?.socket || null;
+  const [sendAccessCustomer, setSendAccessCustomer] = useState(null);
+  const [accessPickerOpen, setAccessPickerOpen] = useState(false);
+  const [accessOverrides, setAccessOverrides] = useState({});
+  const [accessRefreshKey, setAccessRefreshKey] = useState(0);
+  const [accessBadgeSeen, setAccessBadgeSeen] = useState(readAccessBadgeSeen);
+
   // La búsqueda se aplica con debounce; el resto de filtros al instante
   const debouncedSearch = useDebounce(filters.search, 300);
   const filtersKey = JSON.stringify({ ...filters, search: debouncedSearch });
@@ -147,6 +169,37 @@ export const CustomersPage = () => {
   useEffect(() => {
     loadCustomers();
   }, [loadCustomers]);
+
+  // Estado de App actualizado de un cliente (envío propio o aviso en vivo): se aplica a su
+  // fila sin recargar la tabla
+  const applyAccessChange = useCallback((customerId, access) => {
+    if (!customerId || !access) return;
+    setAccessOverrides((prev) => ({ ...prev, [customerId]: pickAppAccess(access) }));
+    setAccessRefreshKey((n) => n + 1);
+  }, []);
+
+  // Al recargar la tabla los datos ya vienen al día
+  useEffect(() => { setAccessOverrides({}); }, [data]);
+
+  useEffect(() => {
+    if (!socket) return undefined;
+    const onChange = (payload) => applyAccessChange(payload?.customer_id, payload?.access);
+    socket.on(APP_ACCESS_CHANGED_EVENT, onChange);
+    return () => socket.off(APP_ACCESS_CHANGED_EVENT, onChange);
+  }, [socket, applyAccessChange]);
+
+  const tableData = useMemo(
+    () => data.map((c) => (accessOverrides[c.id] ? { ...c, ...accessOverrides[c.id] } : c)),
+    [data, accessOverrides]
+  );
+
+  const openAccessPicker = () => {
+    setAccessPickerOpen(true);
+    if (!accessBadgeSeen) {
+      setAccessBadgeSeen(true);
+      try { localStorage.setItem(ACCESS_BADGE_KEY, '1'); } catch { /* sin almacenamiento */ }
+    }
+  };
 
   const refreshAll = () => {
     loadCustomers({ page: pagination.page });
@@ -263,7 +316,12 @@ export const CustomersPage = () => {
         'Fecha de registro': formatDate(c.date_time_registration),
         'Hora de registro': formatTime(c.date_time_registration),
         'Registrado por': c.registered_by_name || SELF_REGISTRATION_LABEL,
-        'Rol del registrador': ROLE_LABELS[c.registration_role] || c.registration_role || ''
+        'Rol del registrador': ROLE_LABELS[c.registration_role] || c.registration_role || '',
+        'Estado de App': APP_STATUS[c.app_status]?.label || '',
+        'Acceso enviado': c.app_sent_at ? formatAccessDateTime(c.app_sent_at) : '',
+        'Acceso entregado': c.app_delivered_at ? formatAccessDateTime(c.app_delivered_at) : '',
+        'Cuenta activada': c.app_activated_at ? formatDate(c.app_activated_at) : '',
+        'Intentos de envío': Number(c.app_attempts) || 0
       })));
       const workbook = XLSX.utils.book_new();
       XLSX.utils.book_append_sheet(workbook, sheet, 'Clientes');
@@ -326,6 +384,11 @@ export const CustomersPage = () => {
             ))}
           </div>
           <div className="cp-filters-actions">
+            <button type="button" className="cp-btn cp-btn--whatsapp" onClick={openAccessPicker}>
+              <WhatsAppLogo className="cp-btn--whatsapp__logo" />
+              Enviar Acceso a la App
+              {!accessBadgeSeen && <span className="cp-new-badge">Nuevo</span>}
+            </button>
             <ColumnToggle
               columns={CUSTOMER_TABLE_COLUMNS}
               isVisible={columns.isVisible}
@@ -423,6 +486,15 @@ export const CustomersPage = () => {
               <option value="ok">Al día</option>
             </select>
           </div>
+          <div className="customers-filter-group">
+            <label className="customers-filter-label">Estado de App</label>
+            <select name="app_status" value={filters.app_status} onChange={handleFilterChange} className="customers-filter-select">
+              <option value="">Todos</option>
+              {APP_STATUS_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {(filters.registered_by || rangeLabel) && !loading && (
@@ -451,7 +523,7 @@ export const CustomersPage = () => {
       )}
 
       <CustomerTable
-        data={data}
+        data={tableData}
         loading={loading && !saving}
         sort={sort}
         onSortChange={setSort}
@@ -462,8 +534,11 @@ export const CustomersPage = () => {
         onViewReferrals={(customer) => { setCustomerForModal(customer); setIsReferralsModalOpen(true); }}
         onViewPrices={(customer) => { setCustomerForModal(customer); setIsPricesModalOpen(true); }}
         onToggleStatus={handleToggleStatus}
+        onSendAccess={(customer) => setSendAccessCustomer({ id: customer.id, full_name: customer.full_name })}
         isColumnVisible={columns.isVisible}
       />
+
+      {!loading && data.length > 0 && columns.isVisible('app_status') && <AppAccessLegend />}
 
       {!loading && data.length > 0 && (
         <div className="customers-pagination cp-pagination">
@@ -502,6 +577,21 @@ export const CustomersPage = () => {
           </div>
           <CustomerBirthdaysTab getBirthdays={getBirthdays} loading={loading} />
         </div>
+      )
+    },
+    {
+      id: 'app-access',
+      label: 'Accesos a la App',
+      icon: '📲',
+      content: (
+        <AppAccessHistory
+          refreshKey={accessRefreshKey}
+          onSend={(customer) => setSendAccessCustomer(customer)}
+          onFilterCustomers={(appStatus) => {
+            setFilters({ ...EMPTY_FILTERS, app_status: appStatus });
+            setActiveTab('customers');
+          }}
+        />
       )
     },
     ...(isManager ? [{
@@ -596,6 +686,20 @@ export const CustomersPage = () => {
             setBulkCustomerId(customer.id);
             setActiveTab('special-prices');
           } : undefined}
+        />
+
+        <AppAccessPickerModal
+          open={accessPickerOpen}
+          refreshKey={accessRefreshKey}
+          onClose={() => setAccessPickerOpen(false)}
+          onPick={(customer) => setSendAccessCustomer({ id: customer.id, full_name: customer.full_name })}
+        />
+
+        <SendAppAccessModal
+          open={Boolean(sendAccessCustomer)}
+          customer={sendAccessCustomer}
+          onClose={() => setSendAccessCustomer(null)}
+          onChanged={(access) => applyAccessChange(access?.customer_id || sendAccessCustomer?.id, access)}
         />
 
         <ModalConfirmarEliminacion

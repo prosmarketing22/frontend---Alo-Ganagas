@@ -474,7 +474,7 @@
 .sa-table th {
   position: sticky;
   top: 0;
-  z-index: 1;
+  z-index: 4; /* por encima del borde del resaltado global de filas (z-index 3) */
   padding: 9px 10px;
   border: 1px solid #dfe5ee;
   background: #eef1f5;
@@ -516,6 +516,7 @@
 
 .sa-table__new {
   background: var(--sa-green-bg);
+  --ui-row-hover-bg: var(--sa-green-bg); /* el resaltado global de filas conserva el verde */
   color: var(--sa-green) !important;
   font-size: 1.15rem;
   font-weight: 800;
@@ -944,7 +945,13 @@
   .sa-table__new { font-size: 0.95rem; }
 
   /* Vista previa como tarjetas: cliente, producto y actual · ajuste → nuevo */
-  .sa-table--preview { min-width: 0; }
+  .sa-table--preview {
+    min-width: 0;
+    /* En tarjetas no se usa el resaltado global de filas */
+    --ui-row-hover-bg: transparent;
+    --ui-row-hover-border: transparent;
+    --ui-row-hover-glow: none;
+  }
   .sa-table--preview thead { display: none; }
   .sa-table--preview tr {
     display: grid;

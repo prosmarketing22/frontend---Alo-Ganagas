@@ -35,6 +35,18 @@ const NewMaintenanceAlertModal = () => {
     }, 300);
   };
 
+  // Abrir la solicitud (p. ej. Lavado de Cocina → /home-services?id=X). El aviso vive fuera
+  // del Router, así que se navega con la History API y se avisa al BrowserRouter con popstate.
+  const handleOpen = () => {
+    const link = currentAlert?.link;
+    if (link) {
+      const idx = (window.history.state?.idx ?? 0) + 1;
+      window.history.pushState({ usr: null, key: Math.random().toString(36).slice(2, 10), idx }, '', link);
+      window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }));
+    }
+    handleDismiss();
+  };
+
   const formatTime = (date) => {
     if (!date) return '';
     const d = new Date(date);
@@ -53,7 +65,7 @@ const NewMaintenanceAlertModal = () => {
               <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
             </svg>
           </div>
-          <h3 className="nma-modal__title">Solicitud de Mantenimiento</h3>
+          <h3 className="nma-modal__title">{currentAlert.heading || 'Solicitud de Mantenimiento'}</h3>
         </div>
 
         <div className="nma-modal__body">
@@ -84,8 +96,13 @@ const NewMaintenanceAlertModal = () => {
         </div>
 
         <div className="nma-modal__footer">
-          <button className="nma-modal__btn nma-modal__btn--primary" onClick={handleDismiss}>
-            Entendido
+          {currentAlert.link && (
+            <button className="nma-modal__btn nma-modal__btn--secondary" onClick={handleDismiss}>
+              Entendido
+            </button>
+          )}
+          <button className="nma-modal__btn nma-modal__btn--primary" onClick={currentAlert.link ? handleOpen : handleDismiss}>
+            {currentAlert.link ? 'Ver solicitud' : 'Entendido'}
           </button>
         </div>
 
@@ -316,6 +333,11 @@ const NewMaintenanceAlertModal = () => {
           cursor: pointer;
           transition: all 0.2s ease;
           font-family: inherit;
+        }
+
+        .nma-modal__btn--secondary {
+          background: #f1f5f9;
+          color: #334155;
         }
 
         .nma-modal__btn--primary {

@@ -17,12 +17,19 @@ import { PortalHomePage } from '../pages/portal/PortalHomePage';
 import { CreateOrderPage } from '../pages/portal/CreateOrderPage';
 import { MyOrdersPage } from '../pages/portal/MyOrdersPage';
 import { OrderDetailPage } from '../pages/portal/OrderDetailPage';
+import { PayOrderPage } from '../pages/portal/PayOrderPage';
 import { MyLoansPage } from '../pages/portal/MyLoansPage';
 import { MyGanagasPage } from '../pages/portal/MyGanagasPage';
 import { MyReferralsPage } from '../pages/portal/MyReferralsPage';
 import { NotificationsPage } from '../pages/portal/NotificationsPage';
 import { ProfilePage } from '../pages/portal/ProfilePage';
 import { OsinergminPage as PortalOsinergminPage } from '../pages/portal/OsinergminPage';
+import { TutorialsPage } from '../pages/portal/TutorialsPage';
+import { HomeServicesPage } from '../pages/portal/HomeServicesPage';
+import { KitchenCleaningRequestPage } from '../pages/portal/KitchenCleaningRequestPage';
+import { HomeServiceDetailPage } from '../pages/portal/HomeServiceDetailPage';
+import { RepartidorServiciosPage } from '../pages/repartidor/RepartidorServiciosPage';
+import { RepartidorServicioLavadoPage } from '../pages/repartidor/RepartidorServicioLavadoPage';
 
 // Módulo REPARTIDOR
 import { RepartidorPage } from '../pages/repartidor/RepartidorPage';
@@ -32,6 +39,7 @@ import { RepartidorMantenimientoPage } from '../pages/repartidor/RepartidorMante
 import { RepartidorServicioMantenimientoPage } from '../pages/repartidor/RepartidorServicioMantenimientoPage';
 import { RepartidorCajaPage } from '../pages/repartidor/RepartidorCajaPage';
 import { RepartidorNotificacionesPage } from '../pages/repartidor/RepartidorNotificacionesPage';
+import { RepartidorInventarioPage } from '../pages/repartidor/RepartidorInventarioPage';
 
 const UnauthorizedPage = () => (
   <div style={{ padding: '2rem', textAlign: 'center' }}>
@@ -88,12 +96,18 @@ export const AppRoutesCliente = () => {
         <Route path="/portal/create-order" element={portalRoute(<CreateOrderPage />)} />
         <Route path="/portal/orders" element={portalRoute(<MyOrdersPage />)} />
         <Route path="/portal/orders/:orderId" element={portalRoute(<OrderDetailPage />)} />
+        <Route path="/portal/orders/:orderId/pay" element={portalRoute(<PayOrderPage />)} />
         <Route path="/portal/loans" element={portalRoute(<MyLoansPage />)} />
         <Route path="/portal/ganagas" element={portalRoute(<MyGanagasPage />)} />
         <Route path="/portal/referrals" element={portalRoute(<MyReferralsPage />)} />
         <Route path="/portal/notifications" element={portalRoute(<NotificationsPage />)} />
         <Route path="/portal/profile" element={portalRoute(<ProfilePage />)} />
         <Route path="/portal/osinergmin" element={portalRoute(<PortalOsinergminPage />)} />
+        <Route path="/portal/tutorials" element={portalRoute(<TutorialsPage />)} />
+        <Route path="/portal/tutorials/:sectionId" element={portalRoute(<TutorialsPage />)} />
+        <Route path="/portal/services" element={portalRoute(<HomeServicesPage />)} />
+        <Route path="/portal/services/kitchen-cleaning" element={portalRoute(<KitchenCleaningRequestPage />)} />
+        <Route path="/portal/services/requests/:id" element={portalRoute(<HomeServiceDetailPage />)} />
 
         {/* Módulo REPARTIDOR */}
         <Route path="/repartidor" element={repartidorRoute(<RepartidorPage />)} />
@@ -101,7 +115,10 @@ export const AppRoutesCliente = () => {
         <Route path="/repartidor/cobros" element={repartidorRoute(<RepartidorCobrosPage />)} />
         <Route path="/repartidor/mantenimiento" element={repartidorRoute(<RepartidorMantenimientoPage />)} />
         <Route path="/repartidor/mantenimiento/:scheduleId/servicio" element={repartidorRoute(<RepartidorServicioMantenimientoPage />)} />
+        <Route path="/repartidor/servicios" element={repartidorRoute(<RepartidorServiciosPage />)} />
+        <Route path="/repartidor/servicios/:id" element={repartidorRoute(<RepartidorServicioLavadoPage />)} />
         <Route path="/repartidor/caja" element={repartidorRoute(<RepartidorCajaPage />)} />
+        <Route path="/repartidor/inventario" element={repartidorRoute(<RepartidorInventarioPage />)} />
         <Route path="/repartidor/notificaciones" element={repartidorRoute(<RepartidorNotificacionesPage />)} />
 
         {/* Pedidos compartidos con módulo REPARTIDOR (navega desde RepartidorPage/Entregas) */}

@@ -46,7 +46,7 @@ const ProductsTooltipContent = ({ sale, allItems, hasLineFilter }) => (
       <span>Pedido <strong>#{sale.order_number || sale.id}</strong></span>
       <span>{allItems.length} productos</span>
     </div>
-    <table className="sales-products-tip__table">
+    <table className="sales-products-tip__table ui-no-row-hover">
       <thead>
         <tr>
           <th>Producto</th>

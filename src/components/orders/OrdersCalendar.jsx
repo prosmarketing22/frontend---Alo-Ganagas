@@ -18,6 +18,7 @@ import { isScheduledOrderLate } from './OrdersTable';
 import { CustomerAddress } from '../common/CustomerIdentity';
 import { OrderOriginBadge } from '../common/OrderOriginBadge';
 import { formatDate, formatTime12 } from '../../utils/formatters';
+import { blocksDelivererAssignment, APP_PAYMENT_ASSIGN_BLOCK } from '../../utils/appPaymentLabels';
 import './OrdersCalendar.css';
 
 /**
@@ -524,8 +525,14 @@ export const OrdersCalendar = ({ refreshKey = 0, onView, onAssign }) => {
                       </span>
                       <span className="ocal-order__actions">
                         {canAssign && (
-                          <button type="button" className="ocal-btn ocal-btn--primary" onClick={() => onAssign(o)}>
-                            {o.deliverer_id ? 'Reasignar' : 'Asignar'}
+                          <button
+                            type="button"
+                            className="ocal-btn ocal-btn--primary"
+                            onClick={() => onAssign(o)}
+                            disabled={blocksDelivererAssignment(o)}
+                            title={blocksDelivererAssignment(o) ? APP_PAYMENT_ASSIGN_BLOCK : undefined}
+                          >
+                            {blocksDelivererAssignment(o) ? 'Pago por verificar' : o.deliverer_id ? 'Reasignar' : 'Asignar'}
                           </button>
                         )}
                         {onView && (

@@ -1,6 +1,7 @@
 @import './variables.css';
 @import './safe-area.css';
 @import './responsive.css';
+@import './table-row-hover.css'; /* Resaltado de fila en TODAS las tablas */
 
 /* ============================================================
    GLOBAL STYLES - Sistema Responsivo Aló Ganagas

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { UiModal, UiButton, UiIcon, StatusBadge, SelectField } from '../ui';
 import { PaymentModal } from './PaymentModal';
 import { ReasonModal } from './ReasonModal';
+import { PaymentVoucherCell, usePaymentVoucherActions } from './PaymentVoucher';
 import { purchaseService } from '../../services/purchaseService';
 import { formatCurrency, formatDate, formatQuantity, formatTime } from '../../utils/formatters';
 import {
@@ -14,6 +15,7 @@ import {
   getDocumentLabel,
   describeDue,
   isContainerProduct,
+  summarizeContainerTotals,
   supplierDisplayName
 } from '../../utils/purchaseLabels';
 import '../../styles/components/purchases.css';
@@ -68,6 +70,8 @@ export const PurchaseDetailModal = ({ open, purchaseId, onClose, onChanged }) =>
     onChanged?.(updated);
   };
 
+  const { viewVoucher, attachVoucher, voucherModals } = usePaymentVoucherActions((response) => applyChange(response.data));
+
   const startEdit = () => {
     setEditForm({
       document_type: purchase.document_type,
@@ -104,6 +108,8 @@ export const PurchaseDetailModal = ({ open, purchaseId, onClose, onChanged }) =>
   const balance = Number(purchase?.balance || 0);
   const activePayments = (purchase?.payments || []).filter(p => p.status === 'active');
   const paidTotal = activePayments.reduce((sum, p) => sum + Number(p.amount), 0);
+  // Fila "Total" de productos: llenos y vacíos entregados (solo envases, igual que al registrar)
+  const containerTotals = summarizeContainerTotals(purchase?.items || []);
 
   return (
     <>
@@ -304,7 +310,34 @@ export const PurchaseDetailModal = ({ open, purchaseId, onClose, onChanged }) =>
                   </tbody>
                   <tfoot>
                     <tr>
-                      <td colSpan={5}>Total</td>
+                      <td>
+                        Total
+                        {containerTotals.hasOthers && containerTotals.types.length > 0 && <small>Solo se suman balones y bidones</small>}
+                      </td>
+                      <td className="is-num">
+                        {containerTotals.types.length > 0 ? (
+                          <>
+                            {formatQuantity(containerTotals.full)} llenos
+                            {!containerTotals.singleType && <small>{containerTotals.fullHint}</small>}
+                          </>
+                        ) : '—'}
+                      </td>
+                      <td className="is-num">
+                        {containerTotals.types.length > 0 ? (
+                          <>
+                            {formatQuantity(containerTotals.empties)}
+                            {!containerTotals.singleType && <small>{containerTotals.emptiesHint}</small>}
+                          </>
+                        ) : '—'}
+                      </td>
+                      <td>
+                        {containerTotals.singleType && (containerTotals.difference === 0
+                          ? <StatusBadge tone="gray" size="sm">Intercambio completo</StatusBadge>
+                          : containerTotals.difference < 0
+                            ? <StatusBadge tone="red" size="sm">Debemos {Math.abs(containerTotals.difference)}</StatusBadge>
+                            : <StatusBadge tone="green" size="sm">Nos deben {containerTotals.difference}</StatusBadge>)}
+                      </td>
+                      <td />
                       <td className="is-num"><strong>{formatCurrency(purchase.total)}</strong></td>
                       <td colSpan={3} />
                     </tr>
@@ -334,6 +367,7 @@ export const PurchaseDetailModal = ({ open, purchaseId, onClose, onChanged }) =>
                         <th>Fecha</th>
                         <th>Método</th>
                         <th>N° operación</th>
+                        <th>Comprobante</th>
                         <th>Detalle</th>
                         <th>Registrado por</th>
                         <th className="is-num">Monto</th>
@@ -346,6 +380,14 @@ export const PurchaseDetailModal = ({ open, purchaseId, onClose, onChanged }) =>
                           <td>{formatDate(payment.payment_date)}</td>
                           <td>{getPaymentMethodLabel(payment.payment_method)}</td>
                           <td>{payment.operation_number || '—'}</td>
+                          <td>
+                            <PaymentVoucherCell
+                              payment={{ ...payment, purchase_number: purchase.purchase_number }}
+                              canEdit={payment.status === 'active' && isActive}
+                              onView={viewVoucher}
+                              onAttach={attachVoucher}
+                            />
+                          </td>
                           <td>
                             {payment.notes || (payment.is_initial ? 'Pago inicial' : 'Abono')}
                             {payment.batch_code && <small>{describePaymentBatch(payment.batch_code)}</small>}
@@ -406,6 +448,8 @@ export const PurchaseDetailModal = ({ open, purchaseId, onClose, onChanged }) =>
           }}
         />
       )}
+
+      {voucherModals}
 
       {paymentToAnnul && (
         <ReasonModal

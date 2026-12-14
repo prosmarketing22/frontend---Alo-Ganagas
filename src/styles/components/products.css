@@ -499,6 +499,11 @@
   color: #7C3AED;
 }
 
+.products-badge--limpieza {
+  background-color: rgba(249, 115, 22, 0.15);
+  color: #c2410c;
+}
+
 .products-badge--balloon-type {
   font-size: var(--font-size-xs);
   color: var(--color-neutral-500);
@@ -1172,6 +1177,7 @@
 
 .stock-modal__row--low {
   background: rgba(239, 68, 68, 0.05) !important;
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .stock-modal__warehouse {
@@ -1317,11 +1323,11 @@
 
 .product-type-cards {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: var(--spacing-md);
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1200px) {
   .product-type-cards {
     grid-template-columns: repeat(2, 1fr);
   }
@@ -1369,6 +1375,11 @@
 .product-type-card--accesorio {
   border-left-color: #7C3AED;
   color: #7C3AED;
+}
+
+.product-type-card--limpieza {
+  border-left-color: #f97316;
+  color: #ea580c;
 }
 
 .product-type-card__header {
@@ -1770,6 +1781,8 @@
 
 .warehouse-stock-table tr.low-stock-row {
   background: rgba(239, 68, 68, 0.05);
+  /* Resaltado global de filas: conserva el rojo de "stock bajo" (solo borde azul) */
+  --ui-row-hover-bg: transparent;
 }
 
 .warehouse-stock-table tr.low-stock-row:hover {
@@ -1809,6 +1822,11 @@
 .warehouse-stock-type-badge--accesorio {
   background: rgba(139, 92, 246, 0.15);
   color: #7C3AED;
+}
+
+.warehouse-stock-type-badge--limpieza {
+  background: rgba(249, 115, 22, 0.15);
+  color: #c2410c;
 }
 
 .warehouse-stock-value {

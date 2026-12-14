@@ -3,6 +3,8 @@ import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { useCustomerService } from '../../hooks/useCustomerService';
 import { portalService } from '../../services/portalService';
+import { appPaymentService } from '../../services/appPaymentService';
+import { buildPayPayload, emptyPayProof, validatePayProof } from '../../components/portal/payment/AppPayParts';
 import { AttentionStatus } from '../../components/portal/AttentionStatus';
 import { BottomSheet } from '../../components/portal/BottomSheet';
 import { OrderIcon } from '../../components/portal/order/OrderIcons';
@@ -66,7 +68,7 @@ export const CreateOrderPage = () => {
   // Viene de "Programar pedido" del inicio
   const [initialMode] = useState(location.state?.schedule ? 'scheduled' : 'asap');
 
-  const [data, setData] = useState({ loading: true, error: null, summary: null, products: [], methods: [] });
+  const [data, setData] = useState({ loading: true, error: null, summary: null, products: [], methods: [], appPayMethods: [] });
   const [cart, setCart] = useState([]);
   const [cartReady, setCartReady] = useState(false);
   const [search, setSearch] = useState('');
@@ -81,6 +83,9 @@ export const CreateOrderPage = () => {
     mode: initialMode,
     schedule: null,
     paymentMethod: '',
+    // Pago desde la App al hacer el pedido: 'now' (envía comprobante) o 'later' (al recibir)
+    payTiming: 'now',
+    payProof: emptyPayProof(),
     useGanagas: false,
     notes: ''
   });
@@ -88,21 +93,26 @@ export const CreateOrderPage = () => {
   const [scheduleError, setScheduleError] = useState(null);
   const [submitError, setSubmitError] = useState(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitPhase, setSubmitPhase] = useState('order');
+  const [paymentError, setPaymentError] = useState(null);
   const toastTimer = useRef(null);
 
   // ---------- Carga de datos reales ----------
   const load = useCallback(async () => {
     setData(prev => ({ ...prev, loading: true, error: null }));
     try {
-      const [summaryRes, productsRes, methodsRes] = await Promise.all([
+      const [summaryRes, productsRes, methodsRes, appPayRes] = await Promise.all([
         portalService.getSummary(),
         portalService.getAvailableProducts(),
-        portalService.getPaymentMethods()
+        portalService.getPaymentMethods(),
+        // Si falla, el pedido sigue: solo no se ofrece pagar desde la App
+        appPaymentService.getClientOptions().catch(() => null)
       ]);
       const summary = summaryRes.data || {};
       const products = productsRes.data || [];
       const methods = methodsRes.data || [];
-      setData({ loading: false, error: null, summary, products, methods });
+      const appPayMethods = appPayRes?.data?.methods || [];
+      setData({ loading: false, error: null, summary, products, methods, appPayMethods });
       setForm(prev => ({
         ...prev,
         address: prev.address || summary.address || '',
@@ -179,6 +189,9 @@ export const CreateOrderPage = () => {
   const ganagasEnabled = ganagas.balance > 0 && ganagas.balance >= ganagas.minimum && ganagas.pendingDebt <= 0;
   const totals = computeTotals(cart, { useGanagas: form.useGanagas && ganagasEnabled, ganagasBalance: ganagas.balance });
   const isScheduled = form.mode === 'scheduled';
+  // ¿Paga desde la App al confirmar? Solo con un método habilitado por Gerencia y saldo por pagar
+  const appPayOption = data.appPayMethods.find(m => m.method_type === form.paymentMethod) || null;
+  const payingNow = Boolean(appPayOption) && form.payTiming === 'now' && totals.total > 0;
 
   // ---------- Navegación entre pasos ----------
   const go = useCallback((paso, extra = {}, { replace = false } = {}) => {
@@ -260,7 +273,14 @@ export const CreateOrderPage = () => {
   const updateForm = (patch) => {
     setForm(prev => ({ ...prev, ...patch }));
     if ('address' in patch || 'paymentMethod' in patch) setErrors(prev => ({ ...prev, address: undefined, paymentMethod: undefined }));
+    if ('paymentMethod' in patch || 'payTiming' in patch) setErrors(prev => ({ ...prev, payProof: undefined }));
     if (patch.schedule?.time || patch.mode === 'asap') setScheduleError(null);
+    setSubmitError(null);
+  };
+
+  const updatePayProof = (patch) => {
+    setForm(prev => ({ ...prev, payProof: { ...prev.payProof, ...patch } }));
+    setErrors(prev => ({ ...prev, payProof: undefined }));
     setSubmitError(null);
   };
 
@@ -284,12 +304,16 @@ export const CreateOrderPage = () => {
     const nextErrors = {};
     if (!form.address.trim()) nextErrors.address = 'Ingresa la dirección de entrega';
     if (!data.methods.some(m => m.method_type === form.paymentMethod)) nextErrors.paymentMethod = 'Elige cómo pagarás tu pedido';
+    if (payingNow) {
+      const problem = validatePayProof(form.payProof, form.paymentMethod, appPayOption);
+      if (problem) nextErrors.payProof = `${problem} Si aún no pagas, elige «Al recibir».`;
+    }
     setErrors(nextErrors);
     const scheduleOk = scheduleIsValid();
     const ok = Object.keys(nextErrors).length === 0 && scheduleOk;
     if (!ok) {
       requestAnimationFrame(() => {
-        document.querySelector('.of-input.is-error, .schedule-picker__error, .schedule-picker__times--error')
+        document.querySelector('.of-input.is-error, .schedule-picker__error, .schedule-picker__times--error, .pyo-paynow.is-error')
           ?.scrollIntoView({ behavior: 'smooth', block: 'center' });
       });
     }
@@ -304,7 +328,9 @@ export const CreateOrderPage = () => {
       return;
     }
     setSubmitting(true);
+    setSubmitPhase('order');
     setSubmitError(null);
+    setPaymentError(null);
     try {
       const address = form.address.trim();
       const district = form.district.trim();
@@ -326,8 +352,20 @@ export const CreateOrderPage = () => {
       };
       const response = await portalService.createOrder(payload);
       const order = response.data;
+
+      // Pago desde la App junto con el pedido: queda "En verificación" hasta que Gerencia
+      // confirme el ingreso. Si falla, el pedido igual queda registrado y puede reintentarlo.
+      if (payingNow) {
+        setSubmitPhase('payment');
+        try {
+          await appPaymentService.payOrder(order.id, buildPayPayload(form.paymentMethod, form.payProof, appPayOption));
+        } catch (payErr) {
+          setPaymentError(payErr.message || 'Intenta nuevamente.');
+        }
+      }
+
       setCart([]);
-      setForm(prev => ({ ...prev, useGanagas: false, notes: '', schedule: null }));
+      setForm(prev => ({ ...prev, useGanagas: false, notes: '', schedule: null, payTiming: 'now', payProof: emptyPayProof() }));
       // El saldo GANAGAS cambió: se recarga el resumen para un próximo pedido
       portalService.getSummary().then(res => setData(prev => ({ ...prev, summary: res.data || prev.summary }))).catch(() => {});
       go('listo', { pedido: order.id }, { replace: true });
@@ -377,7 +415,12 @@ export const CreateOrderPage = () => {
       case 'entrega':
         return { label: 'Continuar', onClick: () => { if (validateDelivery()) go('confirmar'); } };
       case 'confirmar':
-        return { label: submitting ? 'Registrando pedido…' : 'Confirmar Pedido', icon: 'check', onClick: submitOrder, loading: submitting };
+        return {
+          label: submitting ? (submitPhase === 'payment' ? 'Enviando tu pago…' : 'Registrando pedido…') : 'Confirmar Pedido',
+          icon: 'check',
+          onClick: submitOrder,
+          loading: submitting
+        };
       default:
         return null;
     }
@@ -410,6 +453,7 @@ export const CreateOrderPage = () => {
         orderId={createdOrderId}
         onViewDetail={(id) => navigate(`/portal/orders/${id}`)}
         onHome={() => navigate('/portal')}
+        paymentError={paymentError}
       />
     );
   } else if (emptyCart) {
@@ -417,7 +461,7 @@ export const CreateOrderPage = () => {
       <div className="of-empty of-empty--cart">
         <span className="of-empty__art"><OrderIcon name="cart" size={46} strokeWidth={1.6} /></span>
         <h2>Tu carrito está vacío</h2>
-        <p>Agrega gas, agua o accesorios para hacer tu pedido.</p>
+        <p>Agrega gas, agua, accesorios o productos de limpieza para hacer tu pedido.</p>
         <button type="button" className="of-btn of-btn--grad of-btn--lg" onClick={() => go('catalogo', {}, { replace: true })}>Ver productos</button>
       </div>
     );
@@ -447,6 +491,8 @@ export const CreateOrderPage = () => {
         nowMs={customerService.nowMs}
         scheduleError={scheduleError}
         paymentMethods={data.methods}
+        appPayMethods={data.appPayMethods}
+        onPayProof={updatePayProof}
         ganagas={ganagas}
         totals={totals}
         errors={errors}
@@ -462,6 +508,8 @@ export const CreateOrderPage = () => {
         onEditCart={() => go('carrito')}
         onEditDelivery={() => go('entrega')}
         error={submitError}
+        payNow={payingNow ? { amount: totals.total, proof: form.payProof } : null}
+        payLater={Boolean(appPayOption) && !payingNow && totals.total > 0}
       />
     );
   } else {

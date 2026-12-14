@@ -374,6 +374,9 @@ export const SocketProvider = ({ children }) => {
           request_number: data.notification?.request_number,
           customer_name: data.notification?.customer_name,
           description: data.notification?.description,
+          // Servicios a Domicilio: título propio y enlace para abrir la solicitud
+          heading: data.notification?.heading,
+          link: data.notification?.link,
           timestamp: new Date()
         }];
       });

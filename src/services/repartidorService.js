@@ -79,6 +79,12 @@ const repartidorService = {
     return apiClient.get('/repartidor/delivery-history/options');
   },
 
+  // Cuadre de Inventario (solo lectura): mismo inventario central de Gerencia
+  getInventoryControl: async (warehouseId = null) => {
+    const query = warehouseId ? `?warehouse_id=${encodeURIComponent(warehouseId)}` : '';
+    return apiClient.get(`/repartidor/inventory${query}`);
+  },
+
   // Obtener pedidos disponibles para autoasignacion
   getAvailableOrders: async () => {
     return apiClient.get('/orders/available');

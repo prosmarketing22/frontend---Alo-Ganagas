@@ -423,3 +423,12 @@
   font-weight: 800;
   white-space: nowrap;
 }
+
+/* Pedido con pago desde la App en verificación: aún no se puede tomar */
+.agenda-card__btn--take:disabled {
+  background: #fff7e6;
+  color: #8a4b00;
+  border: 1px solid #fcd9a0;
+  box-shadow: none;
+  cursor: not-allowed;
+}

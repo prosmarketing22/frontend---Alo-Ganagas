@@ -1,5 +1,6 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { OrderIcon } from './OrderIcons';
+import { AppPaymentCard } from '../AppPaymentCard';
 import { SocketContext } from '../../../features/socket';
 import { portalService } from '../../../services/portalService';
 import { formatScheduledAt } from '../../../utils/businessHours';
@@ -30,7 +31,7 @@ const POLL_MS = 30000;
  * "¡Pedido realizado!": número de pedido, fecha y seguimiento del estado en tiempo real
  * (se actualiza con las notificaciones del socket y, como respaldo, cada 30 s).
  */
-export const OrderSuccess = ({ orderId, onViewDetail, onHome }) => {
+export const OrderSuccess = ({ orderId, onViewDetail, onHome, paymentError = null }) => {
   const socketCtx = useContext(SocketContext);
   const socket = socketCtx?.socket;
   const [order, setOrder] = useState(null);
@@ -87,6 +88,16 @@ export const OrderSuccess = ({ orderId, onViewDetail, onHome }) => {
       </div>
 
       {error && <p className="of-alert" role="alert"><OrderIcon name="alert" size={18} /> {error}</p>}
+
+      {paymentError && (
+        <div className="of-alert" role="alert">
+          <OrderIcon name="alert" size={18} />
+          <span>Tu pedido se registró, pero no pudimos enviar tu pago: {paymentError} Vuelve a enviarlo con «Pagar mi pedido».</span>
+        </div>
+      )}
+
+      {/* Pago desde la App: estado del pago enviado o la opción de pagar ahora */}
+      {order && !cancelled && <AppPaymentCard orderId={orderId} variant="compact" />}
 
       {cancelled ? (
         <div className="of-alert" role="status">

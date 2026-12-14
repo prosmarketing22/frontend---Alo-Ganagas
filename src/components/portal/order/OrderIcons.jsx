@@ -138,6 +138,21 @@ const PATHS = {
       <path d="M12 3.5 2.5 20h19z" />
       <path d="M12 10v4.5M12 17.2v.1" />
     </>
+  ),
+  // Balón de gas (sólido) para la etiqueta «BALÓN QUE USAS»
+  cylinder: (
+    <>
+      <path d="M9 2.5h6v3H9z" fill="currentColor" stroke="none" />
+      <rect x="5.5" y="5" width="13" height="16.5" rx="4" fill="currentColor" stroke="none" />
+      <path d="M9.5 13.3h5" stroke="#fff" strokeWidth="2.2" />
+    </>
+  ),
+  // Círculo sólido con check: el check toma el color que le dé el CSS (por defecto, blanco)
+  checkCircle: (
+    <>
+      <circle cx="12" cy="12" r="10" fill="currentColor" stroke="none" />
+      <path d="m7.4 12.3 3.1 3.1 6.1-6.4" stroke="#fff" strokeWidth="2.6" />
+    </>
   )
 };
 

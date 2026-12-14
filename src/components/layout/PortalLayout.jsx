@@ -27,10 +27,12 @@ const useMediaQuery = (query) => {
 const menuItems = [
   { path: '/portal', label: 'Inicio', icon: '🏠' },
   { path: '/portal/create-order', label: 'Hacer Pedido', icon: '🛒' },
+  { path: '/portal/services', label: 'Servicios a Domicilio', icon: '🧽' },
   { path: '/portal/orders', label: 'Mis Pedidos', icon: '📦' },
   { path: '/portal/loans', label: 'Mis Envases', icon: '🧊' },
   { path: '/portal/ganagas', label: 'Mi GANAGAS', icon: '💰' },
   { path: '/portal/referrals', label: 'Mis Referidos', icon: '👥' },
+  { path: '/portal/tutorials', label: 'Videotutoriales', icon: '🎬' },
   { path: '/portal/osinergmin', label: 'OSINERGMIN', icon: '📕' },
   { path: '/portal/notifications', label: 'Notificaciones', icon: '🔔' },
   { path: '/portal/profile', label: 'Mi Perfil', icon: '👤' }

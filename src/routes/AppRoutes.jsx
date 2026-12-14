@@ -20,6 +20,8 @@ import { CustomerServicePage } from '../pages/settings/CustomerServicePage';
 import { CreditRiskRulesPage } from '../pages/settings/CreditRiskRulesPage';
 import { MaintenanceSettingsPage } from '../pages/settings/MaintenanceSettingsPage';
 import { EmailSettingsPage } from '../pages/settings/EmailSettingsPage';
+import { TutorialsSettingsPage } from '../pages/settings/TutorialsSettingsPage';
+import { AppAccessSettingsPage } from '../pages/settings/AppAccessSettingsPage';
 import { LegalPage } from '../pages/legal/LegalPage';
 import { CashRegistersPage } from '../pages/cash-registers/CashRegistersPage';
 import { CustomersPage } from '../pages/customers/CustomersPage';
@@ -34,12 +36,21 @@ import { PortalHomePage } from '../pages/portal/PortalHomePage';
 import { CreateOrderPage } from '../pages/portal/CreateOrderPage';
 import { MyOrdersPage } from '../pages/portal/MyOrdersPage';
 import { OrderDetailPage } from '../pages/portal/OrderDetailPage';
+import { PayOrderPage } from '../pages/portal/PayOrderPage';
 import { MyLoansPage } from '../pages/portal/MyLoansPage';
 import { MyGanagasPage } from '../pages/portal/MyGanagasPage';
 import { MyReferralsPage } from '../pages/portal/MyReferralsPage';
 import { NotificationsPage } from '../pages/portal/NotificationsPage';
 import { ProfilePage } from '../pages/portal/ProfilePage';
 import { OsinergminPage as PortalOsinergminPage } from '../pages/portal/OsinergminPage';
+import { TutorialsPage } from '../pages/portal/TutorialsPage';
+import { HomeServicesPage } from '../pages/portal/HomeServicesPage';
+import { KitchenCleaningRequestPage } from '../pages/portal/KitchenCleaningRequestPage';
+import { HomeServiceDetailPage } from '../pages/portal/HomeServiceDetailPage';
+import { HomeServicesAdminPage } from '../pages/homeServices/HomeServicesAdminPage';
+import { HomeServiceSettingsPage } from '../pages/settings/HomeServiceSettingsPage';
+import { RepartidorServiciosPage } from '../pages/repartidor/RepartidorServiciosPage';
+import { RepartidorServicioLavadoPage } from '../pages/repartidor/RepartidorServicioLavadoPage';
 
 // Modulos BASE - Dashboard, Historial Ventas, Mantenimiento
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
@@ -64,6 +75,7 @@ import { RepartidorMantenimientoPage } from '../pages/repartidor/RepartidorMante
 import { RepartidorServicioMantenimientoPage } from '../pages/repartidor/RepartidorServicioMantenimientoPage';
 import { RepartidorCajaPage } from '../pages/repartidor/RepartidorCajaPage';
 import { RepartidorNotificacionesPage } from '../pages/repartidor/RepartidorNotificacionesPage';
+import { RepartidorInventarioPage } from '../pages/repartidor/RepartidorInventarioPage';
 
 // Pagina de No Autorizado con redireccion dinamica
 const UnauthorizedPage = () => {
@@ -179,6 +191,18 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['GERENTE', 'BASE']}>
               <MainLayout>
                 <MaintenancePage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Solicitudes de Servicios a Domicilio (Lavado de Cocina) - GERENTE y BASE */}
+        <Route
+          path="/home-services"
+          element={
+            <ProtectedRoute roles={['GERENTE', 'BASE']}>
+              <MainLayout>
+                <HomeServicesAdminPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -331,6 +355,18 @@ export const AppRoutes = () => {
           }
         />
 
+        {/* Servicios a Domicilio: tarifas y opciones del Lavado de Cocina - Solo GERENTE */}
+        <Route
+          path="/settings/home-services"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <HomeServiceSettingsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Reglas de riesgo de cobranza - Solo GERENTE */}
         <Route
           path="/settings/credit-risk"
@@ -362,6 +398,30 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['GERENTE']}>
               <MainLayout>
                 <EmailSettingsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Plantillas de WhatsApp para enviar el acceso a la App - Solo GERENTE */}
+        <Route
+          path="/settings/app-access"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <AppAccessSettingsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Videotutoriales y Beneficios para la App del cliente - Solo GERENTE */}
+        <Route
+          path="/settings/tutorials"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <TutorialsSettingsPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -503,6 +563,30 @@ export const AppRoutes = () => {
           }
         />
 
+        {/* Repartidor / trabajador - Servicios a Domicilio asignados */}
+        <Route
+          path="/repartidor/servicios"
+          element={
+            <ProtectedRoute roles={['REPARTIDOR']}>
+              <MainLayout>
+                <RepartidorServiciosPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Repartidor / trabajador - Atención de un Lavado de Cocina */}
+        <Route
+          path="/repartidor/servicios/:id"
+          element={
+            <ProtectedRoute roles={['REPARTIDOR']}>
+              <MainLayout>
+                <RepartidorServicioLavadoPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
         {/* Repartidor - Mi Caja */}
         <Route
           path="/repartidor/caja"
@@ -510,6 +594,18 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['REPARTIDOR']}>
               <MainLayout>
                 <RepartidorCajaPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Repartidor - Cuadre de Inventario (solo lectura) */}
+        <Route
+          path="/repartidor/inventario"
+          element={
+            <ProtectedRoute roles={['REPARTIDOR']}>
+              <MainLayout>
+                <RepartidorInventarioPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -541,6 +637,36 @@ export const AppRoutes = () => {
           }
         />
         <Route
+          path="/portal/services"
+          element={
+            <ProtectedRoute roles={['CLIENTE']}>
+              <PortalLayout>
+                <HomeServicesPage />
+              </PortalLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portal/services/kitchen-cleaning"
+          element={
+            <ProtectedRoute roles={['CLIENTE']}>
+              <PortalLayout>
+                <KitchenCleaningRequestPage />
+              </PortalLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portal/services/requests/:id"
+          element={
+            <ProtectedRoute roles={['CLIENTE']}>
+              <PortalLayout>
+                <HomeServiceDetailPage />
+              </PortalLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
           path="/portal/create-order"
           element={
             <ProtectedRoute roles={['CLIENTE']}>
@@ -566,6 +692,16 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['CLIENTE']}>
               <PortalLayout>
                 <OrderDetailPage />
+              </PortalLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portal/orders/:orderId/pay"
+          element={
+            <ProtectedRoute roles={['CLIENTE']}>
+              <PortalLayout>
+                <PayOrderPage />
               </PortalLayout>
             </ProtectedRoute>
           }
@@ -626,6 +762,26 @@ export const AppRoutes = () => {
             <ProtectedRoute roles={['CLIENTE']}>
               <PortalLayout>
                 <PortalOsinergminPage />
+              </PortalLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portal/tutorials"
+          element={
+            <ProtectedRoute roles={['CLIENTE']}>
+              <PortalLayout>
+                <TutorialsPage />
+              </PortalLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/portal/tutorials/:sectionId"
+          element={
+            <ProtectedRoute roles={['CLIENTE']}>
+              <PortalLayout>
+                <TutorialsPage />
               </PortalLayout>
             </ProtectedRoute>
           }

@@ -125,7 +125,7 @@ export const MaintenanceReports = ({ types = [], technicians = [], refreshKey = 
 
           <div className="mr-kpis">
             <div><span>Costo total</span><strong>{formatMoney(s.total_cost)}</strong><em>Prom. {formatMoney(s.avg_cost)} por servicio</em></div>
-            <div><span>Repuestos</span><strong>{formatMoney(s.parts_cost)}</strong><em>Costo de catálogo</em></div>
+            <div><span>Repuestos</span><strong>{formatMoney(s.parts_cost)}</strong><em>A precio de venta</em></div>
             <div><span>Mano de obra</span><strong>{formatMoney(s.labor_cost)}</strong><em>Registrada por los técnicos</em></div>
             <div><span>Resultado</span><strong className="mr-kpis__results"><b className="mr-ok">{s.ok}</b> OK · <b className="mr-warn">{s.with_defects}</b> con defectos</strong><em>{s.customers} cliente(s) atendido(s)</em></div>
             <div><span>Duración promedio</span><strong>{formatDuration(s.avg_duration)}</strong><em>Desde "Llegué" hasta el registro</em></div>
@@ -178,7 +178,7 @@ export const MaintenanceReports = ({ types = [], technicians = [], refreshKey = 
               <div className="mth-table-wrap">
                 <table className="mth-table mr-table">
                   <thead>
-                    <tr><th>Repuesto</th><th className="mth-num">Cantidad</th><th className="mth-num">Servicios</th><th className="mth-num">Costo</th><th className="mth-num">Stock actual</th></tr>
+                    <tr><th>Repuesto</th><th className="mth-num">Cantidad</th><th className="mth-num">Servicios</th><th className="mth-num">Importe</th><th className="mth-num">Stock actual</th></tr>
                   </thead>
                   <tbody>
                     {data.parts.map((p) => (

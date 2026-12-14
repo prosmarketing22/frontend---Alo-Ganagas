@@ -16,6 +16,7 @@ const TYPE_FILTERS = [
   { value: 'BALON_GAS', label: '🔥 Balones de gas' },
   { value: 'BIDON_AGUA', label: '💧 Agua' },
   { value: 'ACCESORIO', label: '🔧 Accesorios' },
+  { value: 'LIMPIEZA_HOGAR', label: '🧴 Limpieza del hogar' },
   { value: '', label: 'Todos los productos' }
 ];
 

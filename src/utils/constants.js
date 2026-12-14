@@ -1,20 +1,31 @@
 export const PRODUCT_TYPES = {
   BALON_GAS: 'BALON_GAS',
   BIDON_AGUA: 'BIDON_AGUA',
-  ACCESORIO: 'ACCESORIO'
+  ACCESORIO: 'ACCESORIO',
+  LIMPIEZA_HOGAR: 'LIMPIEZA_HOGAR'
 };
 
 export const PRODUCT_TYPE_LABELS = {
   [PRODUCT_TYPES.BALON_GAS]: 'Balón de Gas',
   [PRODUCT_TYPES.BIDON_AGUA]: 'Bidón de Agua',
-  [PRODUCT_TYPES.ACCESORIO]: 'Accesorio'
+  [PRODUCT_TYPES.ACCESORIO]: 'Accesorio',
+  [PRODUCT_TYPES.LIMPIEZA_HOGAR]: 'Limpieza del Hogar'
 };
 
 export const PRODUCT_TYPE_OPTIONS = [
   { value: PRODUCT_TYPES.BALON_GAS, label: PRODUCT_TYPE_LABELS[PRODUCT_TYPES.BALON_GAS] },
   { value: PRODUCT_TYPES.BIDON_AGUA, label: PRODUCT_TYPE_LABELS[PRODUCT_TYPES.BIDON_AGUA] },
-  { value: PRODUCT_TYPES.ACCESORIO, label: PRODUCT_TYPE_LABELS[PRODUCT_TYPES.ACCESORIO] }
+  { value: PRODUCT_TYPES.ACCESORIO, label: PRODUCT_TYPE_LABELS[PRODUCT_TYPES.ACCESORIO] },
+  { value: PRODUCT_TYPES.LIMPIEZA_HOGAR, label: PRODUCT_TYPE_LABELS[PRODUCT_TYPES.LIMPIEZA_HOGAR] }
 ];
+
+/**
+ * Productos sin envase retornable: se venden por unidad de medida (unit_id) y su stock
+ * se mueve con cantidades (admiten decimales según la unidad). El resto (BALON_GAS,
+ * BIDON_AGUA) maneja llenos/vacíos y préstamos de envase.
+ */
+export const UNIT_PRODUCT_TYPES = [PRODUCT_TYPES.ACCESORIO, PRODUCT_TYPES.LIMPIEZA_HOGAR];
+export const isUnitProductType = (type) => UNIT_PRODUCT_TYPES.includes(type);
 
 export const CONTAINER_TYPE_LABELS = {
   BALON_GAS: 'Balón de Gas',

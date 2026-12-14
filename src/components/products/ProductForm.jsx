@@ -3,6 +3,7 @@ import { useBrandApi } from '../../hooks/useApi/useBrandApi';
 import { useWarehouseApi } from '../../hooks/useApi/useWarehouseApi';
 import { useMeasurementUnitApi } from '../../hooks/useApi/useMeasurementUnitApi';
 import { BASE_URL } from '../../config/api.config';
+import { isUnitProductType } from '../../utils/constants';
 
 export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
   const { data: brands, fetchBrands } = useBrandApi();
@@ -42,7 +43,8 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
     const typePrefix = {
       BALON_GAS: 'BAL',
       BIDON_AGUA: 'BID',
-      ACCESORIO: 'ACC'
+      ACCESORIO: 'ACC',
+      LIMPIEZA_HOGAR: 'LIM'
     };
 
     // Obtener nombre de la marca seleccionada
@@ -207,13 +209,25 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
       newErrors.capacity = 'La capacidad es obligatoria';
     }
 
-    if (formData.product_type === 'ACCESORIO' && !formData.unit_id) {
-      newErrors.unit_id = 'La unidad de medida es obligatoria para accesorios';
+    if (isUnitProductType(formData.product_type) && !formData.unit_id) {
+      newErrors.unit_id = formData.product_type === 'LIMPIEZA_HOGAR'
+        ? 'La unidad de medida es obligatoria para productos de limpieza'
+        : 'La unidad de medida es obligatoria para accesorios';
     }
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
   };
+
+  // Editando: el stock es la suma de los almacenes y solo cambia con movimientos de
+  // inventario (entrada, salida, ajuste, transferencia), así queda registrado.
+  const isEditing = Boolean(initialData);
+  const stockInputProps = isEditing
+    ? { readOnly: true, tabIndex: -1, style: { backgroundColor: 'var(--color-neutral-200)', cursor: 'not-allowed' } }
+    : {};
+  const stockHint = isEditing && (
+    <span className="products-form-hint">Total de todos los almacenes. Para cambiarlo use Inventario (entrada, salida o ajuste).</span>
+  );
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -254,7 +268,7 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
 
       }
 
-      if (formData.product_type === 'ACCESORIO') {
+      if (isUnitProductType(formData.product_type)) {
         submitFormData.append('available_stock', formData.available_stock || 0);
         if (formData.unit_id) {
           submitFormData.append('unit_id', formData.unit_id);
@@ -264,6 +278,9 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
       if (formData.warehouse_id) {
         submitFormData.append('warehouse_id', formData.warehouse_id);
       }
+
+      // Al editar, el stock no se envía: solo cambia con movimientos de inventario
+      if (isEditing) submitFormData.delete('available_stock');
 
       onSubmit(submitFormData);
       return;
@@ -300,7 +317,7 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
 
     }
 
-    if (formData.product_type === 'ACCESORIO') {
+    if (isUnitProductType(formData.product_type)) {
       dataToSubmit.available_stock = formData.available_stock ? Number(formData.available_stock) : 0;
       if (formData.unit_id) {
         dataToSubmit.unit_id = Number(formData.unit_id);
@@ -311,12 +328,17 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
       dataToSubmit.warehouse_id = Number(formData.warehouse_id);
     }
 
+    // Al editar, el stock no se envía: solo cambia con movimientos de inventario
+    if (isEditing) delete dataToSubmit.available_stock;
+
     onSubmit(dataToSubmit);
   };
 
   const isBalon = formData.product_type === 'BALON_GAS';
   const isBidon = formData.product_type === 'BIDON_AGUA';
-  const isAccesorio = formData.product_type === 'ACCESORIO';
+  const isLimpieza = formData.product_type === 'LIMPIEZA_HOGAR';
+  // Accesorios y limpieza del hogar: sin envase, se venden por unidad de medida
+  const isUnitType = isUnitProductType(formData.product_type);
   const needsCapacity = isBalon || isBidon;
   const needsStockLlenosVacios = isBalon || isBidon;
 
@@ -424,6 +446,7 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
             <option value="BALON_GAS">Balon de Gas</option>
             <option value="BIDON_AGUA">Bidon de Agua</option>
             <option value="ACCESORIO">Accesorio</option>
+            <option value="LIMPIEZA_HOGAR">Limpieza del Hogar</option>
           </select>
           {errors.product_type && <span className="products-form-error">{errors.product_type}</span>}
         </div>
@@ -542,7 +565,7 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
           </div>
 
           <div className="products-form-group">
-            <label className="products-form-label">Costo (S/)</label>
+            <label className="products-form-label">Precio de Compra / Costo (S/)</label>
             <input
               type="number"
               name="cost"
@@ -606,7 +629,7 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
 
           <div className="products-form-grid" style={{ marginTop: 'var(--spacing-md)' }}>
             <div className="products-form-group">
-              <label className="products-form-label">Stock Llenos</label>
+              <label className="products-form-label">{isEditing ? 'Stock Llenos (total)' : 'Stock Llenos'}</label>
               <input
                 type="number"
                 name="available_stock"
@@ -614,17 +637,21 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
                 onChange={handleChange}
                 className="products-form-input"
                 placeholder="0"
+                {...stockInputProps}
               />
+              {stockHint}
             </div>
 
           </div>
         </div>
       )}
 
-      {/* Configuracion de Accesorios */}
-      {isAccesorio && (
+      {/* Configuracion de Accesorios y Limpieza del Hogar (por unidad de medida) */}
+      {isUnitType && (
         <div className="products-form-section">
-          <h4 className="products-form-section-title">Especificaciones del Accesorio</h4>
+          <h4 className="products-form-section-title">
+            {isLimpieza ? 'Especificaciones del Producto de Limpieza' : 'Especificaciones del Accesorio'}
+          </h4>
           <div className="products-form-grid">
             <div className="products-form-group">
               <label className="products-form-label">
@@ -645,12 +672,14 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
               </select>
               {errors.unit_id && <span className="products-form-error">{errors.unit_id}</span>}
               <span className="products-form-hint">
-                Ej: Metros para mangueras, Unidad para valvulas
+                {isLimpieza
+                  ? 'Ej: Unidad para detergentes y escobas, Litro para lejía a granel'
+                  : 'Ej: Metros para mangueras, Unidad para valvulas'}
               </span>
             </div>
 
             <div className="products-form-group">
-              <label className="products-form-label">Stock Disponible</label>
+              <label className="products-form-label">{isEditing ? 'Stock Disponible (total)' : 'Stock Disponible'}</label>
               <input
                 type="number"
                 step="any"
@@ -659,7 +688,9 @@ export const ProductForm = ({ initialData, onSubmit, onCancel, loading }) => {
                 onChange={handleChange}
                 className="products-form-input"
                 placeholder="0"
+                {...stockInputProps}
               />
+              {stockHint}
             </div>
           </div>
         </div>

@@ -2,6 +2,14 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { usePortalApi } from '../../hooks/useApi/usePortalApi';
 import { describeScheduledAt } from '../../utils/businessHours';
+
+// Estado del pago hecho desde la App (Yape / Plin / transferencia)
+const APP_PAYMENT_BADGES = {
+  PENDIENTE: { text: 'Falta enviar tu pago', tone: 'blue' },
+  EN_VERIFICACION: { text: 'Pago en verificación', tone: 'amber' },
+  OBSERVADO: { text: 'Pago observado: corrígelo', tone: 'red' },
+  PAGADO: { text: 'Pagado desde la App', tone: 'green' }
+};
 import './MyOrdersPage.css';
 
 const statusColors = {
@@ -197,6 +205,14 @@ export const MyOrdersPage = () => {
                       {order.items_count} items
                     </span>
                   </div>
+                  {APP_PAYMENT_BADGES[order.app_payment?.status] && (
+                    <div className="my-orders-page__item-detail">
+                      <span className="my-orders-page__item-label">Pago:</span>
+                      <span className={`my-orders-page__pay-badge my-orders-page__pay-badge--${APP_PAYMENT_BADGES[order.app_payment.status].tone}`}>
+                        {APP_PAYMENT_BADGES[order.app_payment.status].text}
+                      </span>
+                    </div>
+                  )}
                 </div>
 
                 <button

@@ -1758,3 +1758,63 @@
 .delivery-modal__field--risk .delivery-modal__select:focus {
   box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.2);
 }
+
+/* Pago del cliente desde su App (pagado / en verificación / observado) */
+.delivery-modal__app-pay {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding: 0.875rem 1rem;
+  border-radius: 12px;
+  border: 1.5px solid;
+}
+
+.delivery-modal__app-pay-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  font-size: 1.05rem;
+}
+
+.delivery-modal__app-pay-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.delivery-modal__app-pay-text strong {
+  font-size: 0.9375rem;
+}
+
+.delivery-modal__app-pay--pagado {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+  color: #065f46;
+}
+
+.delivery-modal__app-pay--pagado .delivery-modal__app-pay-icon { background: #10b981; }
+
+.delivery-modal__app-pay--en_verificacion {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #92400e;
+}
+
+.delivery-modal__app-pay--en_verificacion .delivery-modal__app-pay-icon { background: #f59e0b; }
+
+.delivery-modal__app-pay--observado {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.delivery-modal__app-pay--observado .delivery-modal__app-pay-icon { background: #ef4444; }

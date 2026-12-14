@@ -139,6 +139,17 @@ export const customerService = {
     return apiClient.delete(BASE_ENDPOINT + '/' + customerId + '/prices/' + priceId);
   },
 
+  // Balones que usa el cliente por cocina («BALÓN QUE USAS» en la tienda de la App)
+  /** { kitchens: [{ kitchen_name, product_id, label, product_status }], options, limits } */
+  async getKitchenBalloons(id) {
+    return apiClient.get(`${BASE_ENDPOINT}/${id}/kitchen-balloons`);
+  },
+
+  /** Reemplaza la lista completa (solo GERENTE): [{ kitchen_name, product_id }] */
+  async saveKitchenBalloons(id, kitchens) {
+    return apiClient.put(`${BASE_ENDPOINT}/${id}/kitchen-balloons`, { kitchens });
+  },
+
   async checkPendingLoans(id) {
     return apiClient.get(BASE_ENDPOINT + '/' + id + '/pending-loans');
   },

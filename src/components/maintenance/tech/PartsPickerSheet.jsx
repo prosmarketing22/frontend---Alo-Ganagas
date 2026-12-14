@@ -7,8 +7,9 @@ import { formatMoney } from '../../../utils/maintenanceLabels';
 const normalize = (text) => (text || '').toString().normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 /**
- * Selector de repuestos: accesorios activos del catálogo de productos con su costo y el
- * stock del almacén de repuestos configurado por Gerencia.
+ * Selector de repuestos: accesorios activos del catálogo de productos con su PRECIO DE VENTA
+ * (lo que se cobra al cliente, nunca el costo de compra) y el stock del almacén de repuestos
+ * configurado por Gerencia.
  */
 export const PartsPickerSheet = ({ open, onClose, catalog = [], selectedIds = [], warehouseName, onPick }) => {
   const [search, setSearch] = useState('');
@@ -74,7 +75,7 @@ export const PartsPickerSheet = ({ open, onClose, catalog = [], selectedIds = []
                       </span>
                     </span>
                     <span className="mt-picker__price">
-                      {formatMoney(product.unit_cost)}
+                      {formatMoney(product.unit_price)}
                       {selected && <span className="mt-picker__added"><MtIcon name="check" size={12} /> Agregado</span>}
                     </span>
                   </button>

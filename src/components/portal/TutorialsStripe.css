@@ -1,0 +1,102 @@
+/* ============================================================
+   FRANJA "Videotutoriales y Beneficios" (diseño 4.png)
+   Medidas del diseño en un celular de 360 px (franja de 348 px de
+   ancho) expresadas en --u, igual que "Compartir App por WhatsApp".
+   ============================================================ */
+
+.tuto-stripe {
+  container-type: inline-size;
+}
+
+.tuto-stripe__btn {
+  /* Respaldo sin container queries: ancho de pantalla / 360 */
+  --u: min(calc(100vw / 360), 1.45px);
+  position: relative;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  width: 100%;
+  height: calc(46 * var(--u));
+  margin: 0;
+  padding: 0 calc(14 * var(--u)) 0 calc(4 * var(--u));
+  border: calc(1.5 * var(--u)) solid rgba(255, 255, 255, 0.95);
+  border-radius: calc(13 * var(--u));
+  background:
+    linear-gradient(90deg, rgba(140, 200, 255, 0.35) 0%, rgba(140, 200, 255, 0) 4%, rgba(140, 200, 255, 0) 96%, rgba(140, 200, 255, 0.35) 100%),
+    linear-gradient(180deg, #4aa6fb 0%, #177ffe 7%, #0169fd 12%, #005af3 26%, #034ced 38%, #0a3fdc 52%, #022dc7 67%, #0027c0 83%, #0a2fc6 100%);
+  /* Resplandor celeste alrededor del borde blanco */
+  box-shadow:
+    0 0 calc(3.5 * var(--u)) calc(1 * var(--u)) rgba(90, 175, 255, 0.85),
+    0 calc(2 * var(--u)) calc(6 * var(--u)) rgba(0, 20, 90, 0.35);
+  color: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@supports (width: 1cqw) {
+  .tuto-stripe__btn {
+    --u: min(calc(100cqw / 348), 1.45px);
+  }
+}
+
+.tuto-stripe__btn:hover {
+  filter: brightness(1.08);
+}
+
+.tuto-stripe__btn:active {
+  transform: scale(0.98);
+}
+
+.tuto-stripe__btn:focus-visible {
+  outline: 3px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.tuto-stripe__icon {
+  flex-shrink: 0;
+  display: block;
+  width: calc(52 * var(--u));
+  height: calc(36.2 * var(--u));
+  filter: drop-shadow(0 calc(1 * var(--u)) calc(1.5 * var(--u)) rgba(0, 10, 60, 0.35));
+}
+
+.tuto-stripe__divider {
+  flex-shrink: 0;
+  width: calc(1.4 * var(--u));
+  height: calc(27 * var(--u));
+  margin: 0 calc(11.5 * var(--u)) 0 calc(11 * var(--u));
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.6);
+}
+
+.tuto-stripe__label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: calc(17.2 * var(--u));
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.025em;
+  /* Los <button> no heredan el ajuste óptico de .portal-home */
+  font-variation-settings: 'opsz' 32;
+  text-shadow: 0 calc(0.8 * var(--u)) calc(1 * var(--u)) rgba(0, 20, 90, 0.35);
+}
+
+.tuto-stripe__chevron {
+  flex-shrink: 0;
+  display: block;
+  width: calc(12 * var(--u));
+  height: calc(20 * var(--u));
+  margin-left: calc(8 * var(--u));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tuto-stripe__btn {
+    transition: none;
+  }
+}

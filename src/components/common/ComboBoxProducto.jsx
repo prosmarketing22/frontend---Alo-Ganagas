@@ -5,10 +5,11 @@ const categoriasLabels = {
   'BALON_GAS': 'Balones de Gas',
   'BIDON_AGUA': 'Bidones de Agua',
   'ACCESORIO': 'Accesorios',
+  'LIMPIEZA_HOGAR': 'Limpieza del Hogar',
   'OTROS': 'Otros'
 };
 
-const ordenCategorias = ['BALON_GAS', 'BIDON_AGUA', 'ACCESORIO', 'OTROS'];
+const ordenCategorias = ['BALON_GAS', 'BIDON_AGUA', 'ACCESORIO', 'LIMPIEZA_HOGAR', 'OTROS'];
 
 const BoxIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

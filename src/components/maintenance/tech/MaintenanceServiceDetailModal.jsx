@@ -264,7 +264,8 @@ export const MaintenanceServiceDetailModal = ({ serviceId, onClose, onChanged })
                       <li key={p.id}>
                         <span className="sdv-costs__name">
                           <span><b>{Number(p.quantity)} ×</b> {p.product_name}</span>
-                          <em>{formatMoney(p.unit_cost)} c/u{p.warehouse_name ? ` · ${p.warehouse_name}` : ''}</em>
+                          {/* Precio cobrado por unidad = subtotal ÷ cantidad (coincide con el subtotal también en servicios antiguos) */}
+                          <em>{formatMoney(Number(p.quantity) > 0 ? Number(p.subtotal) / Number(p.quantity) : p.unit_price)} c/u{p.warehouse_name ? ` · ${p.warehouse_name}` : ''}</em>
                         </span>
                         <span className="sdv-costs__amount">{formatMoney(p.subtotal)}</span>
                       </li>

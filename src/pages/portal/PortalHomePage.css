@@ -290,6 +290,23 @@
   }
 }
 
+/* Franja "Videotutoriales y Beneficios" (diseño 4.png): mismo ancho y aire que la de compartir */
+.portal-home__tutorials {
+  margin-bottom: 16px;
+}
+
+@media (min-width: 768px) {
+  .portal-home__tutorials {
+    max-width: 520px;
+  }
+}
+
+@media (max-width: 767px) {
+  .portal-home__tutorials {
+    margin-bottom: 9px;
+  }
+}
+
 /* Desktop actions: CTA + Maintenance */
 .portal-home__actions-desktop {
   display: flex;
@@ -322,6 +339,15 @@
 
 .portal-home__cta-icon {
   font-size: 24px;
+}
+
+/* Lavado de Cocina (Servicios a Domicilio, escritorio) */
+.portal-home__cta--services {
+  background: linear-gradient(135deg, #22a447 0%, #0f8434 100%);
+}
+
+.portal-home__cta--services:hover {
+  box-shadow: 0 8px 20px rgba(21, 145, 58, 0.35);
 }
 
 /* ========================================
@@ -563,6 +589,32 @@
     text-align: center;
     line-height: 17px;
     letter-spacing: -0.035em;
+  }
+
+  /* "Servicios a Domicilio" (diseño 9.png): una línea si entra, con la insignia NUEVO */
+  .portal-home__action-card--services {
+    position: relative;
+  }
+
+  .portal-home__action-label--services {
+    font-size: 14.6px;
+    line-height: 15px;
+  }
+
+  .portal-home__action-new {
+    position: absolute;
+    top: -7px;
+    right: 6px;
+    padding: 1.5px 7px;
+    border: 1.5px solid #ffffff;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #ff3b3b 0%, #e01f26 100%);
+    color: #ffffff;
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 13px;
+    letter-spacing: 0.04em;
+    box-shadow: 0 2px 5px rgba(224, 31, 38, 0.35);
   }
 
   /* "Solicitar / Mantenimiento" en dos líneas, algo más chico */

@@ -1,0 +1,339 @@
+/* ============================================================
+   PAGO DESDE LA APP DEL CLIENTE: piezas compartidas
+   (Hacer Pedido › Datos de Entrega y Pagar mi pedido)
+   Usa los tokens del flujo de pedido (CreateOrderPage.css: --of-*)
+   ============================================================ */
+
+.pyo-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #eef3ff;
+  color: #2d3a78;
+  font-size: 0.84rem;
+  line-height: 1.4;
+}
+
+.pyo-note .of-icon,
+.pyo-note svg { flex-shrink: 0; margin-top: 1px; }
+
+/* ---------- Destino Yape / Plin ---------- */
+.pyo-dest {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 12px;
+  border-radius: 14px;
+  background: #f6f2fd;
+  border: 1px solid #e2d4f7;
+}
+
+.pyo-dest--plin { background: #ecfafb; border-color: #c4eef1; }
+
+.pyo-dest__qr {
+  position: relative;
+  flex-shrink: 0;
+  width: 128px;
+  height: 128px;
+  padding: 6px;
+  border: none;
+  border-radius: 12px;
+  background: #fff;
+  cursor: zoom-in;
+  box-shadow: 0 2px 8px rgba(19, 26, 87, 0.1);
+}
+
+.pyo-dest__qr img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pyo-dest__qr span {
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--of-navy);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.pyo-dest__data {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.pyo-dest__label {
+  margin-top: 6px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--of-subtle);
+}
+
+.pyo-dest__label:first-child { margin-top: 0; }
+
+.pyo-dest__line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pyo-dest__phone {
+  font-size: 1.3rem;
+  letter-spacing: 0.03em;
+  color: var(--of-navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.pyo-dest__holder {
+  font-size: 0.92rem;
+  color: var(--of-ink);
+}
+
+.pyo-dest__amount {
+  font-size: 1.1rem;
+  color: var(--of-blue);
+}
+
+.pyo-copy {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border: 1px solid #c9d6fb;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--of-blue-2);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+/* ---------- Cuentas bancarias ---------- */
+.pyo-banks {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pyo-bank {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px;
+  border-radius: 14px;
+  border: 2px solid var(--of-line);
+  background: #fff;
+  cursor: pointer;
+}
+
+.pyo-bank.is-selected {
+  border-color: var(--of-blue-2);
+  background: #f4f7ff;
+}
+
+.pyo-bank input {
+  width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  accent-color: var(--of-blue);
+  flex-shrink: 0;
+}
+
+.pyo-bank__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.88rem;
+  color: var(--of-ink);
+}
+
+.pyo-bank__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pyo-bank__head strong { color: var(--of-navy); font-size: 0.98rem; }
+
+.pyo-bank__head span {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--of-blue-soft);
+  color: var(--of-blue);
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.pyo-bank__line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pyo-bank__line b { overflow-wrap: anywhere; }
+.pyo-bank small { color: var(--of-muted); }
+
+/* ---------- Campos ---------- */
+.pyo-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--of-ink);
+}
+
+.pyo-field em { color: var(--of-red); font-style: normal; }
+.pyo-field small { color: var(--of-subtle); font-weight: 500; }
+
+.pyo-field input {
+  height: 46px;
+  padding: 0 12px;
+  border: 1.5px solid var(--of-line);
+  border-radius: 12px;
+  background: #fff;
+  color: var(--of-ink);
+  font: inherit;
+  font-weight: 500;
+  font-size: 0.95rem;
+  box-sizing: border-box;
+}
+
+.pyo-field input:focus {
+  outline: none;
+  border-color: var(--of-blue-2);
+  box-shadow: 0 0 0 3px rgba(43, 93, 253, 0.14);
+}
+
+/* ---------- Contenedores ---------- */
+.pyo-destination {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pyo-destination__hint {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--of-muted);
+  line-height: 1.45;
+}
+
+.pyo-proof {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pyo-proof__error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--of-red);
+  font-size: 0.84rem;
+  font-weight: 700;
+}
+
+/* ---------- Hacer Pedido: ¿pagas ahora o al recibir? ---------- */
+.pyo-paynow {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.pyo-timing {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.pyo-timing__opt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 2px solid var(--of-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--of-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.pyo-timing__opt svg { flex-shrink: 0; color: var(--of-subtle); }
+
+.pyo-timing__opt span {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pyo-timing__opt strong { font-size: 0.92rem; color: var(--of-navy); }
+.pyo-timing__opt small { font-size: 0.74rem; color: var(--of-muted); line-height: 1.3; }
+
+.pyo-timing__opt.is-active {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.pyo-timing__opt.is-active svg { color: #16a34a; }
+
+.pyo-paynow__box {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border-radius: 16px;
+  background: #fff;
+  border: 1.5px solid var(--of-line);
+}
+
+.pyo-paynow.is-error .pyo-paynow__box { border-color: var(--of-red); }
+
+.pyo-paynow__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--of-navy);
+}
+
+.pyo-paynow__title b { margin-left: auto; color: var(--of-blue); font-variant-numeric: tabular-nums; }
+
+.pyo-paynow__subtitle {
+  margin: 4px 0 0;
+  font-size: 0.86rem;
+  font-weight: 800;
+  color: var(--of-navy);
+}
+
+@media (max-width: 380px) {
+  .pyo-dest { flex-direction: column; align-items: stretch; }
+  .pyo-dest__qr { align-self: center; }
+}

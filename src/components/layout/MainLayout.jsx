@@ -52,6 +52,7 @@ const gerenteMenuItems = [
   },
   { path: '/customer-credits', label: 'Créditos Clientes', icon: 'credits' },
   { path: '/maintenance', label: 'Mantenimiento', icon: 'maintenance' },
+  { path: '/home-services', label: 'Solicitudes de Servicios', icon: 'homeServices' },
   { path: '/ganagas', label: 'Mi GANAGAS', icon: 'ganagas' },
   { path: '/osinergmin', label: 'OSINERGMIN', icon: 'document' },
   { path: '/cash-registers', label: 'Cajas', icon: 'cash' },
@@ -64,8 +65,11 @@ const gerenteMenuItems = [
       { path: '/settings/customer-service', label: 'Horario y Atención' },
       { path: '/settings/credit-risk', label: 'Riesgo de Cobranza' },
       { path: '/settings/maintenance', label: 'Mantenimiento Técnico' },
+      { path: '/settings/home-services', label: 'Servicios a Domicilio' },
       { path: '/settings/expense-categories', label: 'Categorías de Gastos' },
       { path: '/settings/email', label: 'Correo de Envío' },
+      { path: '/settings/app-access', label: 'Plantillas de WhatsApp' },
+      { path: '/settings/tutorials', label: 'Videotutoriales' },
       { path: '/settings/legal', label: 'Políticas y Términos' }
     ]
   }
@@ -80,6 +84,7 @@ const baseMenuItems = [
   { path: '/customer-credits', label: 'Créditos Clientes', icon: 'credits' },
   { path: '/inventory', label: 'Inventario y Préstamos', icon: 'inventory' },
   { path: '/maintenance', label: 'Mantenimiento', icon: 'maintenance' },
+  { path: '/home-services', label: 'Solicitudes de Servicios', icon: 'homeServices' },
   { path: '/cash-registers', label: 'Cajas', icon: 'cash' },
   { path: '/catalogs/warehouses', label: 'Almacenes', icon: 'warehouse' },
   { path: '/catalogs/products', label: 'Productos', icon: 'inventory' }
@@ -92,8 +97,33 @@ const repartidorMenuItems = [
   { path: '/repartidor/entregas', label: 'Mis Entregas', icon: 'delivery' },
   { path: '/repartidor/cobros', label: 'Cobros', icon: 'credits' },
   { path: '/repartidor/mantenimiento', label: 'Mantenimiento', icon: 'maintenance' },
+  { path: '/repartidor/servicios', label: 'Servicios a Domicilio', icon: 'homeServices', newBadgeKey: 'rep-servicios-domicilio' },
+  { path: '/repartidor/inventario', label: 'Cuadre de Inventario', icon: 'database', newBadgeKey: 'rep-cuadre-inventario' },
   { path: '/repartidor/notificaciones', label: 'Notificaciones', icon: 'bell' }
 ];
+
+// Insignia "Nuevo" del menú: se muestra hasta que el usuario abre la opción.
+// Las opciones vistas se leen al montar el menú, así no desaparece mientras está en esa pantalla.
+const SEEN_MENU_STORAGE_KEY = 'menu-seen-items';
+
+const readSeenMenuItems = () => {
+  try {
+    const value = JSON.parse(localStorage.getItem(SEEN_MENU_STORAGE_KEY) || '[]');
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+const markMenuItemSeen = (key) => {
+  const seen = readSeenMenuItems();
+  if (seen.includes(key)) return;
+  try {
+    localStorage.setItem(SEEN_MENU_STORAGE_KEY, JSON.stringify([...seen, key]));
+  } catch {
+    /* almacenamiento no disponible: la insignia solo vuelve a mostrarse */
+  }
+};
 
 export const MainLayout = ({ children }) => {
   const navigate = useNavigate();
@@ -167,6 +197,16 @@ export const MainLayout = ({ children }) => {
         return baseMenuItems;
     }
   }, [getUserRole]);
+
+  // Opciones nuevas ya vistas cuando se montó el menú
+  const [seenMenuItems] = useState(readSeenMenuItems);
+
+  useEffect(() => {
+    const visited = menuItems.find(item => item.newBadgeKey && item.path === location.pathname);
+    if (visited) markMenuItemSeen(visited.newBadgeKey);
+  }, [location.pathname, menuItems]);
+
+  const showNewBadge = (item) => Boolean(item.newBadgeKey) && !seenMenuItems.includes(item.newBadgeKey);
 
   const handleLogout = () => {
     logout();
@@ -264,6 +304,24 @@ export const MainLayout = ({ children }) => {
         return (
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
             <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+          </svg>
+        );
+      case 'homeServices':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+            <rect x="3" y="9" width="18" height="12" rx="2" />
+            <path d="M3 13h18" />
+            <circle cx="8" cy="6" r="1.6" />
+            <circle cx="16" cy="6" r="1.6" />
+            <path d="M8 17h.01M12 17h.01M16 17h.01" />
+          </svg>
+        );
+      case 'database':
+        return (
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+            <ellipse cx="12" cy="5" rx="8" ry="3" />
+            <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5" />
+            <path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
           </svg>
         );
       case 'warehouse':
@@ -426,6 +484,9 @@ export const MainLayout = ({ children }) => {
                       {item.label}
                       {item.icon === 'bell' && unreadCount > 0 && (
                         <span className="main-layout__nav-badge">{unreadCount > 99 ? '99+' : unreadCount}</span>
+                      )}
+                      {showNewBadge(item) && (
+                        <span className="main-layout__nav-new">Nuevo</span>
                       )}
                     </span>
                   )}

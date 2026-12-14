@@ -86,6 +86,7 @@ export const WarehouseStockCards = ({
         const balones = stocks.filter(s => s.product_type === 'BALON_GAS');
         const bidones = stocks.filter(s => s.product_type === 'BIDON_AGUA');
         const accesorios = stocks.filter(s => s.product_type === 'ACCESORIO');
+        const limpieza = stocks.filter(s => s.product_type === 'LIMPIEZA_HOGAR');
 
         stocksByType[warehouse.id] = {
           balones: {
@@ -101,6 +102,10 @@ export const WarehouseStockCards = ({
           accesorios: {
             available: accesorios.reduce((sum, s) => sum + (parseFloat(s.available_stock) || 0), 0),
             lowStock: accesorios.filter(s => s.is_low_stock || parseFloat(s.available_stock) <= parseFloat(s.minimum_stock)).length
+          },
+          limpieza: {
+            available: limpieza.reduce((sum, s) => sum + (parseFloat(s.available_stock) || 0), 0),
+            lowStock: limpieza.filter(s => s.is_low_stock || parseFloat(s.available_stock) <= parseFloat(s.minimum_stock)).length
           }
         };
       }
@@ -134,6 +139,7 @@ export const WarehouseStockCards = ({
     const balones = globalStockData?.filter(s => s.product_type === 'BALON_GAS') || [];
     const bidones = globalStockData?.filter(s => s.product_type === 'BIDON_AGUA') || [];
     const accesorios = globalStockData?.filter(s => s.product_type === 'ACCESORIO') || [];
+    const limpieza = globalStockData?.filter(s => s.product_type === 'LIMPIEZA_HOGAR') || [];
 
     return {
       balones: {
@@ -149,6 +155,10 @@ export const WarehouseStockCards = ({
       accesorios: {
         available: accesorios.reduce((sum, s) => sum + (parseFloat(s.available_stock) || 0), 0),
         lowStock: accesorios.filter(s => s.is_low_stock || parseFloat(s.available_stock) <= parseFloat(s.minimum_stock)).length
+      },
+      limpieza: {
+        available: limpieza.reduce((sum, s) => sum + (parseFloat(s.available_stock) || 0), 0),
+        lowStock: limpieza.filter(s => s.is_low_stock || parseFloat(s.available_stock) <= parseFloat(s.minimum_stock)).length
       }
     };
   }, [globalStockData, emptyStockData]);
@@ -161,7 +171,8 @@ export const WarehouseStockCards = ({
     return warehouseStocksByType[selectedWarehouseId] || {
       balones: { available: 0, empty: 0, lowStock: 0 },
       bidones: { available: 0, empty: 0, lowStock: 0 },
-      accesorios: { available: 0, lowStock: 0 }
+      accesorios: { available: 0, lowStock: 0 },
+      limpieza: { available: 0, lowStock: 0 }
     };
   }, [selectedWarehouseId, globalProductTypeTotals, warehouseStocksByType]);
 
@@ -253,6 +264,26 @@ export const WarehouseStockCards = ({
             {productTypeTotals.accesorios.lowStock > 0 && (
               <div className="product-type-card__alert">
                 {productTypeTotals.accesorios.lowStock} bajo stock
+              </div>
+            )}
+          </div>
+        </div>
+
+        <div className="product-type-card product-type-card--limpieza">
+          <div className="product-type-card__header">
+            <span className="product-type-card__icon">🧴</span>
+            <span className="product-type-card__title">Limpieza del Hogar</span>
+          </div>
+          <div className="product-type-card__content">
+            <div className="product-type-card__stat product-type-card__stat--single">
+              <span className="product-type-card__stat-value product-type-card__stat-value--primary">
+                {formatStock(productTypeTotals.limpieza?.available)}
+              </span>
+              <span className="product-type-card__stat-label">Disponibles</span>
+            </div>
+            {productTypeTotals.limpieza?.lowStock > 0 && (
+              <div className="product-type-card__alert">
+                {productTypeTotals.limpieza.lowStock} bajo stock
               </div>
             )}
           </div>

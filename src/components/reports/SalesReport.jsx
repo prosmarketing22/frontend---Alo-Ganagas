@@ -14,7 +14,7 @@ import {
 
 const METHOD_ORDER = ['EFECTIVO', 'YAPE', 'PLIN', 'TRANSFERENCIA', 'MIXTO', 'VALE_FISE', 'FISE', 'CREDITO'];
 const STATUS_ORDER = ['ENTREGADO', 'EN_CAMINO', 'ASIGNADO', 'CONFIRMADO', 'PENDIENTE', 'CANCELADO'];
-const PRODUCT_TYPE_LABELS = { BALON_GAS: 'Balón de gas', BIDON_AGUA: 'Bidón de agua', ACCESORIO: 'Accesorio' };
+const PRODUCT_TYPE_LABELS = { BALON_GAS: 'Balón de gas', BIDON_AGUA: 'Bidón de agua', ACCESORIO: 'Accesorio', LIMPIEZA_HOGAR: 'Limpieza del hogar' };
 
 const formatMinutes = (minutes) => {
   if (minutes === null || minutes === undefined) return '—';

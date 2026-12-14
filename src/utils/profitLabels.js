@@ -6,7 +6,8 @@
 export const PRODUCT_TYPE_CONFIG = {
   BALON_GAS: { label: 'Balones de gas', tone: 'blue' },
   BIDON_AGUA: { label: 'Bidones de agua', tone: 'sky' },
-  ACCESORIO: { label: 'Accesorios', tone: 'purple' }
+  ACCESORIO: { label: 'Accesorios', tone: 'purple' },
+  LIMPIEZA_HOGAR: { label: 'Limpieza del hogar', tone: 'amber' }
 };
 
 export const PRODUCT_TYPE_OPTIONS = Object.entries(PRODUCT_TYPE_CONFIG)

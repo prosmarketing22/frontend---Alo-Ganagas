@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { OrderIcon } from './OrderIcons';
 import { ProductImage } from './ProductImage';
 import { ProductCard } from './ProductCard';
-import { matchesSearch } from '../../../utils/orderFlow';
+import { matchesSearch, countUsualKitchens } from '../../../utils/orderFlow';
 
 /**
  * Inicio de "Hacer Pedido": buscador + categorías (en el orden configurado por el GERENTE).
@@ -22,6 +22,7 @@ export const CatalogHome = ({
     () => (search.trim() ? products.filter(p => matchesSearch(p, search)) : []),
     [products, search]
   );
+  const showKitchens = useMemo(() => countUsualKitchens(products) > 1, [products]);
 
   return (
     <div className="of-catalog">
@@ -53,7 +54,14 @@ export const CatalogHome = ({
           </p>
           <div className="of-cards">
             {results.map((product, index) => (
-              <ProductCard key={product.id} product={product} cartItem={cartById.get(product.id)} index={index} {...cardHandlers} />
+              <ProductCard
+                key={product.id}
+                product={product}
+                cartItem={cartById.get(product.id)}
+                index={index}
+                showKitchens={showKitchens}
+                {...cardHandlers}
+              />
             ))}
           </div>
         </section>

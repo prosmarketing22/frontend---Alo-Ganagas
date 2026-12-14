@@ -278,11 +278,12 @@ export const RepartidorServicioMantenimientoPage = () => {
   const visibleSlots = PHOTO_SLOTS.filter((s) => type && type.photo_rules?.[s.key] !== 'HIDDEN');
   const photosRequired = visibleSlots.some((s) => type?.photo_rules?.[s.key] === 'REQUIRED');
 
+  // Repuestos a precio de venta (igual que el cierre en el backend), nunca al costo de compra
   const partsCost = useMemo(() => {
     if (!type?.parts_enabled) return 0;
     return round2(form.parts.reduce((sum, part) => {
       const product = catalogById.get(part.product_id);
-      return sum + (product ? Number(product.unit_cost) * (Number(part.quantity) || 0) : 0);
+      return sum + (product ? Number(product.unit_price) * (Number(part.quantity) || 0) : 0);
     }, 0));
   }, [form.parts, catalogById, type]);
   const laborCost = form.labor_cost === '' ? 0 : Math.max(0, Number(form.labor_cost) || 0);
@@ -883,7 +884,7 @@ export const RepartidorServicioMantenimientoPage = () => {
                           />
                           <button type="button" onClick={() => stepPart(part.product_id, 1)} aria-label="Sumar"><MtIcon name="plus" size={16} /></button>
                         </span>
-                        <span className="mt-part__price">{formatMoney(Number(product.unit_cost) * qty)}</span>
+                        <span className="mt-part__price">{formatMoney(Number(product.unit_price) * qty)}</span>
                         <button type="button" className="mt-part__remove" onClick={() => removePart(part.product_id)} aria-label={`Quitar ${product.name}`}>
                           <MtIcon name="trash" size={20} />
                         </button>

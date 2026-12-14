@@ -1,0 +1,868 @@
+/* ============================================================
+   SOLICITUDES DE SERVICIOS (Gerencia / Base) + Tarifas
+   Prefijo: hsa-
+   ============================================================ */
+
+.hsa-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px 24px 40px;
+  max-width: 1500px;
+  margin: 0 auto;
+  box-sizing: border-box;
+}
+
+.hsa-muted {
+  margin: 0;
+  color: #6b7392;
+  font-size: 0.86rem;
+}
+
+.hsa-alert {
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.hsa-alert--error {
+  border: 1px solid #fecaca;
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+.hsa-alert--ok {
+  border: 1px solid #bbf7d0;
+  background: #f0fdf4;
+  color: #166534;
+}
+
+.hsa-loading,
+.hsa-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 48px 16px;
+  color: #6b7392;
+  text-align: center;
+}
+
+.hsa-empty svg {
+  color: #94a3c4;
+}
+
+.hsa-spinner {
+  display: inline-block;
+  width: 22px;
+  height: 22px;
+  border: 3px solid rgba(29, 78, 216, 0.2);
+  border-top-color: #1d4ed8;
+  border-radius: 50%;
+  animation: hsa-spin 0.8s linear infinite;
+}
+
+@keyframes hsa-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Estados (chips) ---------- */
+.hsa-status-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hsa-status-chip {
+  --chip-fg: #1e2a5a;
+  --chip-bg: #eef2fb;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border: 1.5px solid #dde3f1;
+  border-radius: 999px;
+  background: #ffffff;
+  color: #39406a;
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hsa-status-chip--amber { --chip-fg: #b45309; --chip-bg: #fef3c7; }
+.hsa-status-chip--violet { --chip-fg: #6d28d9; --chip-bg: #ede9fe; }
+.hsa-status-chip--sky { --chip-fg: #0369a1; --chip-bg: #e0f2fe; }
+.hsa-status-chip--blue { --chip-fg: #1d4ed8; --chip-bg: #dbeafe; }
+.hsa-status-chip--purple { --chip-fg: #7e22ce; --chip-bg: #f3e8ff; }
+.hsa-status-chip--orange { --chip-fg: #c2410c; --chip-bg: #ffedd5; }
+.hsa-status-chip--green { --chip-fg: #15803d; --chip-bg: #dcfce7; }
+.hsa-status-chip--red { --chip-fg: #b91c1c; --chip-bg: #fee2e2; }
+.hsa-status-chip--navy { --chip-fg: #1e2a5a; --chip-bg: #e6ebf8; }
+
+.hsa-status-chip.is-active {
+  border-color: var(--chip-fg);
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+}
+
+.hsa-status-chip__count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.hsa-status-chip.is-active .hsa-status-chip__count {
+  background: #ffffff;
+}
+
+/* ---------- Filtros ---------- */
+.hsa-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.hsa-range {
+  flex: 0 0 280px;
+  max-width: 100%;
+}
+
+.hsa-search {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid #d6dcec;
+  border-radius: 10px;
+  background: #ffffff;
+  color: #6b7392;
+}
+
+.hsa-search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #1e2a5a;
+  font-family: inherit;
+  font-size: 0.92rem;
+}
+
+.hsa-input {
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 10px;
+  border: 1.5px solid #d6dcec;
+  border-radius: 9px;
+  background: #ffffff;
+  color: #1e2a5a;
+  font-family: inherit;
+  font-size: 0.9rem;
+  box-sizing: border-box;
+}
+
+.hsa-input:focus {
+  outline: none;
+  border-color: #1d4ed8;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.14);
+}
+
+.hsa-input--inline {
+  width: auto;
+  min-height: 42px;
+}
+
+.hsa-textarea {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.hsa-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #39406a;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ---------- Tarjetas de solicitudes ---------- */
+.hsa-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 14px;
+  transition: opacity 0.15s ease;
+}
+
+.hsa-cards.is-loading {
+  opacity: 0.6;
+}
+
+.hsa-card {
+  --accent: #94a3b8;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #e3e8f4;
+  border-left: 4px solid var(--accent);
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(19, 26, 87, 0.05);
+}
+
+.hsa-card--amber { --accent: #f59e0b; }
+.hsa-card--violet { --accent: #8b5cf6; }
+.hsa-card--sky { --accent: #0ea5e9; }
+.hsa-card--blue { --accent: #2563eb; }
+.hsa-card--purple { --accent: #a855f7; }
+.hsa-card--orange { --accent: #f97316; }
+.hsa-card--green { --accent: #16a34a; }
+.hsa-card--red { --accent: #dc2626; }
+
+.hsa-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hsa-card__code {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #1d4ed8;
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.hsa-card__date {
+  margin-left: auto;
+  color: #6b7392;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.hsa-card__main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 92px;
+  gap: 12px;
+  align-items: start;
+}
+
+.hsa-card__info {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hsa-card__facts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 0;
+}
+
+.hsa-card__facts div {
+  min-width: 0;
+}
+
+.hsa-card__facts dt {
+  color: #6b7392;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.hsa-card__facts dd {
+  margin: 1px 0 0;
+  color: #1e2a5a;
+  font-size: 0.86rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.hsa-card__price {
+  color: #1d4ed8 !important;
+}
+
+.hsa-card__notes {
+  margin: 0;
+  padding: 7px 10px;
+  border-radius: 9px;
+  background: #f5f7fc;
+  color: #39406a;
+  font-size: 0.84rem;
+  font-style: italic;
+  line-height: 1.35;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.hsa-card__photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #dde3f1;
+  border-radius: 12px;
+  background: #f1f4fa;
+  color: #a3acc6;
+  cursor: pointer;
+}
+
+.hsa-card__photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.hsa-card__photo--empty {
+  cursor: default;
+}
+
+.hsa-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 1px dashed #e3e8f4;
+}
+
+.hsa-card__open {
+  margin-left: auto;
+}
+
+.hsa-contact {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.hsa-contact__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hsa-contact__btn--call {
+  background: #e0ecff;
+  color: #1d4ed8 !important;
+}
+
+.hsa-contact__btn--wa {
+  background: #dcfce7;
+  color: #15803d !important;
+}
+
+/* ---------- Modal de detalle ---------- */
+.hsa-modal-title {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hsa-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(300px, 1fr);
+  gap: 14px;
+  align-items: start;
+  margin-top: 8px;
+}
+
+.hsa-detail__col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hsa-sec {
+  border: 1px solid #e3e8f4;
+  border-radius: 12px;
+  background: #ffffff;
+}
+
+.hsa-sec--blue { border-color: #c7d7fb; background: #f7f9ff; }
+.hsa-sec--green { border-color: #bbe5c9; background: #f7fdf9; }
+.hsa-sec--red { border-color: #fecaca; background: #fff7f7; }
+
+.hsa-sec__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 14px 0;
+}
+
+.hsa-sec__head h3 {
+  margin: 0;
+  color: #1e2a5a;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+.hsa-sec__body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px 14px 14px;
+}
+
+.hsa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px 14px;
+}
+
+.hsa-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hsa-field__label {
+  color: #6b7392;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.hsa-field__value {
+  color: #1e2a5a;
+  font-size: 0.9rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.hsa-quote {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f5f7fc;
+  color: #39406a;
+  font-size: 0.86rem;
+  line-height: 1.4;
+}
+
+.hsa-link {
+  color: #1d4ed8;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.hsa-link:hover {
+  text-decoration: underline;
+}
+
+.hsa-price {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hsa-price span {
+  color: #6b7392;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hsa-price strong {
+  color: #1d4ed8;
+  font-size: 1.7rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.hsa-price small {
+  color: #15803d;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hsa-inline-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed #dde3f1;
+}
+
+.hsa-inline-form__title {
+  color: #1e2a5a;
+  font-size: 0.88rem;
+}
+
+.hsa-label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #39406a;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.hsa-form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 10px;
+}
+
+.hsa-form-grid--1 {
+  grid-template-columns: 1fr;
+}
+
+.hsa-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hsa-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hsa-stack .ui-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.hsa-hint {
+  margin: 0;
+  color: #6b7392;
+  font-size: 0.78rem;
+  line-height: 1.35;
+}
+
+.hsa-hint--warn {
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #92400e;
+  font-weight: 600;
+}
+
+.hsa-danger-btn {
+  color: #b91c1c !important;
+}
+
+.hsa-danger-solid {
+  background: #dc2626 !important;
+  border-color: #dc2626 !important;
+}
+
+.hsa-table-wrap {
+  overflow-x: auto;
+}
+
+.hsa-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.hsa-table th {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e3e8f4;
+  color: #6b7392;
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hsa-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #f0f2f8;
+  color: #1e2a5a;
+  vertical-align: top;
+}
+
+.hsa-table td small {
+  color: #6b7392;
+}
+
+.hsa-table tr.is-void td {
+  color: #9aa1b9;
+  text-decoration: line-through;
+}
+
+.hsa-table tr.is-void td .hsa-void {
+  display: block;
+  text-decoration: none;
+  color: #b91c1c;
+}
+
+.hsa-table--edit td {
+  padding: 4px;
+}
+
+.hsa-num {
+  text-align: right !important;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.hsa-mini-btn {
+  align-self: flex-start;
+  padding: 4px 10px;
+  border: 1px solid #c7d2ee;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #1d4ed8;
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hsa-mini-btn--danger {
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.hsa-costs-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  color: #39406a;
+  font-size: 0.86rem;
+}
+
+.hsa-list {
+  margin: 0;
+  padding-left: 18px;
+  color: #1e2a5a;
+  font-size: 0.86rem;
+}
+
+.hsa-events {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 260px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.hsa-events li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 2px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #e3e8f4;
+}
+
+.hsa-events li:last-child {
+  border-bottom: 0;
+}
+
+.hsa-events__type {
+  grid-row: span 2;
+  align-self: start;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eef2fb;
+  color: #1e2a5a;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+
+.hsa-events__msg {
+  color: #1e2a5a;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.hsa-events__meta {
+  color: #6b7392;
+  font-size: 0.74rem;
+}
+
+/* ---------- Reportes ---------- */
+.hsa-reports {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hsa-report-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+  gap: 14px;
+}
+
+.hsa-report-card {
+  padding: 14px;
+  border: 1px solid #e3e8f4;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.hsa-report-card h3 {
+  margin: 0 0 8px;
+  color: #1e2a5a;
+  font-size: 0.95rem;
+  font-weight: 800;
+}
+
+/* ---------- Tarifas y opciones ---------- */
+.hsa-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hsa-settings__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  gap: 14px;
+}
+
+.hsa-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid #e3e8f4;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.hsa-panel h2 {
+  margin: 0;
+  color: #1e2a5a;
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.hsa-panel__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hsa-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 8px;
+  padding: 10px;
+  border: 1px solid #e8ecf6;
+  border-radius: 10px;
+  background: #fbfcff;
+}
+
+.hsa-item.is-inactive {
+  opacity: 0.6;
+}
+
+.hsa-item__fields {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.hsa-item__side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 6px;
+}
+
+.hsa-matrix th:first-child,
+.hsa-matrix td:first-child {
+  min-width: 150px;
+}
+
+.hsa-matrix td input {
+  min-width: 90px;
+  text-align: right;
+}
+
+.hsa-matrix td.is-quote input {
+  background: #fffaf0;
+}
+
+.hsa-save-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 12px 0;
+  background: linear-gradient(180deg, rgba(244, 246, 251, 0) 0%, #f4f6fb 35%);
+}
+
+@media (max-width: 900px) {
+  .hsa-page {
+    padding: 14px 12px 32px;
+  }
+
+  .hsa-detail {
+    grid-template-columns: 1fr;
+  }
+
+  .hsa-cards,
+  .hsa-report-grid,
+  .hsa-settings__grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .hsa-card__main {
+    grid-template-columns: minmax(0, 1fr) 72px;
+  }
+
+  .hsa-card__photo {
+    width: 72px;
+    height: 72px;
+  }
+
+  .hsa-form-grid {
+    grid-template-columns: 1fr;
+  }
+}

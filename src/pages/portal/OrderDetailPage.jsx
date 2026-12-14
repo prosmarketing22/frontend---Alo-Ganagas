@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { usePortalApi } from '../../hooks/useApi/usePortalApi';
 import { OrderTimeline } from '../../components/portal/OrderTimeline';
+import { AppPaymentCard } from '../../components/portal/AppPaymentCard';
 import { BASE_URL } from '../../config/api.config';
 import { formatScheduledAt } from '../../utils/businessHours';
 import './OrderDetailPage.css';
@@ -20,7 +21,10 @@ const paymentMethodLabels = {
   TRANSFERENCIA: 'Transferencia',
   YAPE: 'Yape',
   PLIN: 'Plin',
-  CREDITO: 'Crédito'
+  CREDITO: 'Crédito',
+  VALE_FISE: 'Vale FISE',
+  MIXTO: 'Pago mixto',
+  PENDIENTE: 'Al recibir el pedido'
 };
 
 const round2 = (value) => Math.round((Number(value) || 0) * 100) / 100;
@@ -134,6 +138,9 @@ export const OrderDetailPage = () => {
       </div>
 
       <div className="order-detail-page__content">
+        {/* Pagar desde la App (Yape / Plin / transferencia) o estado del pago */}
+        <AppPaymentCard orderId={order.id} />
+
         <div className="order-detail-page__section">
           <h2 className="order-detail-page__section-title">Información del Pedido</h2>
           <div className="order-detail-page__info-grid">
@@ -166,7 +173,9 @@ export const OrderDetailPage = () => {
             <div className="order-detail-page__info-item">
               <div className="order-detail-page__info-label">Método de Pago:</div>
               <div className="order-detail-page__info-value">
-                {paymentMethodLabels[order.payment_method]}
+                {order.app_payment?.status === 'PAGADO'
+                  ? `${paymentMethodLabels[order.app_payment.payment_method] || order.app_payment.payment_method} · Pagado desde la App`
+                  : (paymentMethodLabels[order.payment_method] || order.payment_method)}
               </div>
             </div>
             <div className="order-detail-page__info-item">
@@ -200,7 +209,8 @@ export const OrderDetailPage = () => {
                     style={{ display: item.image_path ? 'none' : 'flex' }}
                   >
                     {item.product_type === 'BALON_GAS' ? '🔥' :
-                     item.product_type === 'BIDON_AGUA' ? '💧' : '🔧'}
+                     item.product_type === 'BIDON_AGUA' ? '💧' :
+                     item.product_type === 'LIMPIEZA_HOGAR' ? '🧴' : '🔧'}
                   </div>
                 </div>
                 <div className="order-detail-page__product-info">

@@ -546,10 +546,12 @@
 
 .loan-accordion__history-row--prestamo {
   background: #fff5f5;
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .loan-accordion__history-row--devolucion {
   background: #f0fdf4;
+  --ui-row-hover-bg: transparent; /* resaltado global de filas: conserva el color de estado */
 }
 
 .loan-accordion__history-date {

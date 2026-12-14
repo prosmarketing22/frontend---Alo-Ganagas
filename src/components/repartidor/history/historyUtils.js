@@ -1,4 +1,5 @@
 import { PAYMENT_METHOD_LABELS, ORDER_ORIGIN_CONFIG } from '../../../utils/orderLabels';
+import { isUnitProductType } from '../../../utils/constants';
 
 /**
  * Utilidades del Historial de Pedidos del repartidor (solo lectura).
@@ -112,5 +113,5 @@ export const getPaymentIcon = (method) => {
 /** Vacíos a recoger de un pedido aún no entregado (intercambio sin envase) */
 export const getExpectedEmpties = (order) =>
   (order.details || [])
-    .filter((d) => d.is_exchange && !d.includes_container && d.product_type !== 'ACCESORIO')
+    .filter((d) => d.is_exchange && !d.includes_container && !isUnitProductType(d.product_type))
     .reduce((sum, d) => sum + (Number(d.quantity) || 0), 0);

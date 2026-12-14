@@ -20,3 +20,5 @@ export { KpiCard, KpiGrid } from './KpiCard';
 export { LineTabs } from './LineTabs';
 export { ColumnToggle } from './ColumnToggle';
 export { TopScrollContainer } from './TopScrollContainer';
+export { UiSwitch } from './UiSwitch';
+export { UiSegmented } from './UiSegmented';

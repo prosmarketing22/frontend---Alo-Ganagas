@@ -3,6 +3,8 @@ import { getUploadUrl } from '../../config/api.config';
 import { FilePreviewModal } from '../common/FilePreviewModal';
 import { formatScheduledAt } from '../../utils/businessHours';
 import { CustomerAddress } from '../common/CustomerIdentity';
+import { AppPaymentBadge } from '../common/AppPaymentBadge';
+import { appPaymentMethodLabel, appPaymentNextStep, blocksDelivererAssignment, APP_PAYMENT_ASSIGN_BLOCK } from '../../utils/appPaymentLabels';
 import './OrderDetail.css';
 
 const STATUS_CONFIG = {
@@ -32,7 +34,7 @@ const getVoucherUrl = (voucherPath) => {
   return getUploadUrl(voucherPath);
 };
 
-export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, onDeliver, onCancel }) => {
+export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, onDeliver, onCancel, onVerifyPayment }) => {
   const [previewFile, setPreviewFile] = useState(null);
 
   const openPreview = (url, title) => {
@@ -42,6 +44,13 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
   };
 
   if (!order) return null;
+
+  // Pago desde la App: se verifica antes de asignar repartidor (onVerifyPayment solo para Gerencia)
+  const appPayNext = appPaymentNextStep(order, { canVerify: Boolean(onVerifyPayment) });
+  const assignBlocked = blocksDelivererAssignment(order);
+  // Si el botón "Verificar pago" ya reemplaza a "Asignar Repartidor" abajo, no se repite en la sección
+  const verifyInActions = assignBlocked && Boolean(onVerifyPayment) && Boolean(onAssign)
+    && ['CONFIRMADO', 'ASIGNADO'].includes(order.order_status);
 
   const voucherUrl = getVoucherUrl(order.voucher_path);
   const deliveryVoucherUrl = getVoucherUrl(order.delivery_voucher_path);
@@ -278,6 +287,79 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
           </div>
         </div>
 
+        {/* Pago del cliente desde su App (Yape / Plin / transferencia) */}
+        {order.app_payment && (
+          <div className="order-detail__section">
+            <h3>Pago desde la App del Cliente</h3>
+            <div className="order-detail__payment-summary">
+              <div className="order-detail__payment-row">
+                <span>Estado:</span>
+                <AppPaymentBadge payment={order.app_payment} size="md" />
+              </div>
+              <div className="order-detail__payment-row">
+                <span>Método:</span>
+                <span>{appPaymentMethodLabel(order.app_payment.payment_method)}</span>
+              </div>
+              <div className="order-detail__payment-row">
+                <span>Monto:</span>
+                <span>{formatMoney(order.app_payment.amount)}</span>
+              </div>
+              {order.app_payment.operation_number && (
+                <div className="order-detail__payment-row">
+                  <span>N° de operación:</span>
+                  <span>{order.app_payment.operation_number}</span>
+                </div>
+              )}
+              {order.app_payment.submitted_at && (
+                <div className="order-detail__payment-row">
+                  <span>Enviado:</span>
+                  <span>{formatDate(order.app_payment.submitted_at)}</span>
+                </div>
+              )}
+              {order.app_payment.verified_at && (
+                <div className="order-detail__payment-row">
+                  <span>Verificado por Gerencia:</span>
+                  <span>{formatDate(order.app_payment.verified_at)}</span>
+                </div>
+              )}
+              {order.app_payment.status === 'OBSERVADO' && order.app_payment.review_note && (
+                <div className="order-detail__payment-row">
+                  <span>Observación:</span>
+                  <span>{order.app_payment.review_note}</span>
+                </div>
+              )}
+              {order.app_payment.voucher_path && (
+                <div className="order-detail__payment-row">
+                  <span>Comprobante:</span>
+                  <button
+                    type="button"
+                    className="order-detail__app-pay-voucher"
+                    onClick={() => openPreview(getUploadUrl(order.app_payment.voucher_path), 'Comprobante del pago desde la App')}
+                  >
+                    Ver comprobante
+                  </button>
+                </div>
+              )}
+            </div>
+            {appPayNext && (
+              <p className={`order-detail__app-pay-next order-detail__app-pay-next--${appPayNext.tone}`} role="status">
+                {appPayNext.text}
+              </p>
+            )}
+            {onVerifyPayment && !verifyInActions && (
+              <div className="order-detail__app-pay-actions">
+                <button
+                  type="button"
+                  className={`order-detail__app-pay-verify ${assignBlocked ? 'is-primary' : ''}`}
+                  onClick={() => onVerifyPayment(order)}
+                >
+                  {assignBlocked ? 'Verificar pago' : 'Ver detalle del pago'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
         {/* Información FISE */}
         {(order.payment_method === 'FISE' || order.actual_payment_method === 'FISE' || order.actual_payment_method === 'VALE_FISE') && (
           <div className="order-detail__section">
@@ -427,12 +509,25 @@ export const OrderDetail = ({ order, onClose, onConfirm, onAssign, onInTransit, 
         )}
 
         {(order.order_status === 'CONFIRMADO' || order.order_status === 'ASIGNADO') && onAssign && (
-          <button
-            className="order-detail__btn order-detail__btn--assign"
-            onClick={() => onAssign(order)}
-          >
-            Asignar Repartidor
-          </button>
+          assignBlocked && onVerifyPayment ? (
+            // Primero se verifica el pago; luego aparece "Asignar Repartidor"
+            <button
+              className="order-detail__btn order-detail__btn--verify-pay"
+              onClick={() => onVerifyPayment(order)}
+              title={APP_PAYMENT_ASSIGN_BLOCK}
+            >
+              Verificar pago
+            </button>
+          ) : (
+            <button
+              className="order-detail__btn order-detail__btn--assign"
+              onClick={() => onAssign(order)}
+              disabled={assignBlocked}
+              title={assignBlocked ? APP_PAYMENT_ASSIGN_BLOCK : undefined}
+            >
+              Asignar Repartidor
+            </button>
+          )
         )}
 
         {order.order_status === 'ASIGNADO' && onInTransit && (

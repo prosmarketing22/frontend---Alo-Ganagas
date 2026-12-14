@@ -1,0 +1,59 @@
+/* ============================================================
+   Mosaicos de marca de los métodos de pago (PaymentBrandIcon)
+   Compartido por Gerencia (configuración / registro) y la App del cliente.
+   ============================================================ */
+.pay-brand {
+  --pay-brand-size: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: var(--pay-brand-size);
+  height: var(--pay-brand-size);
+  border-radius: calc(var(--pay-brand-size) * 0.26);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.14);
+}
+
+.pay-brand--sm { --pay-brand-size: 32px; }
+.pay-brand--md { --pay-brand-size: 44px; }
+.pay-brand--lg { --pay-brand-size: 56px; }
+
+.pay-brand svg {
+  width: 56%;
+  height: 56%;
+}
+
+.pay-brand__word {
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: -0.02em;
+  font-size: calc(var(--pay-brand-size) * 0.34);
+  line-height: 1;
+  font-family: 'Trebuchet MS', 'Segoe UI', system-ui, sans-serif;
+}
+
+.pay-brand--yape {
+  background: linear-gradient(140deg, #8a2be2 0%, #6a1b9a 55%, #4a1366 100%);
+}
+
+.pay-brand--plin {
+  background: linear-gradient(140deg, #3ee0d0 0%, #12b5c9 55%, #0b8fb3 100%);
+}
+
+.pay-brand--plin .pay-brand__word {
+  font-style: normal;
+  font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+.pay-brand--bank {
+  background: linear-gradient(140deg, #2f80ff 0%, #1257e6 100%);
+}
+
+.pay-brand--fise {
+  background: linear-gradient(140deg, #34d399 0%, #059669 100%);
+}
+
+.pay-brand--generic {
+  background: linear-gradient(140deg, #64748b 0%, #334155 100%);
+}

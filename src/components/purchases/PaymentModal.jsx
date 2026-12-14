@@ -1,10 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { UiModal, UiButton, SelectField, StatusBadge } from '../ui';
+import { VoucherAttachField } from '../payments/VoucherAttachField';
 import { purchaseService } from '../../services/purchaseService';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import {
   PAYMENT_METHOD_OPTIONS,
   getDocumentLabel,
+  getPaymentMethodLabel,
+  methodTakesVoucher,
+  getVoucherHint,
   describeDue,
   todayLima,
   round2
@@ -15,6 +19,7 @@ import {
  *  - mode "purchase": abono a una compra concreta (purchase = compra con su saldo).
  *  - mode "supplier": pago a un proveedor que se aplica a sus compras pendientes, de la
  *    que vence primero a la última (supplier = fila de cuentas por pagar con sus compras).
+ * Si el método no es efectivo se puede adjuntar el comprobante (Yape, Plin, transferencia…).
  */
 export const PaymentModal = ({ open, onClose, onSaved, mode = 'purchase', purchase = null, supplier = null }) => {
   const isSupplier = mode === 'supplier';
@@ -24,6 +29,7 @@ export const PaymentModal = ({ open, onClose, onSaved, mode = 'purchase', purcha
   const [method, setMethod] = useState('');
   const [operation, setOperation] = useState('');
   const [notes, setNotes] = useState('');
+  const [voucher, setVoucher] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const today = todayLima();
@@ -35,6 +41,7 @@ export const PaymentModal = ({ open, onClose, onSaved, mode = 'purchase', purcha
     setMethod('');
     setOperation('');
     setNotes('');
+    setVoucher(null);
     setError('');
     setSaving(false);
   }, [open, maxAmount]);
@@ -58,6 +65,7 @@ export const PaymentModal = ({ open, onClose, onSaved, mode = 'purchase', purcha
   }, [isSupplier, supplier, value, paymentDate]);
 
   const purchaseDateLimit = !isSupplier ? purchase?.purchase_date : null;
+  const takesVoucher = methodTakesVoucher(method);
 
   const handleSave = async () => {
     if (!(value > 0)) return setError('Ingresa un monto mayor a 0.');
@@ -75,10 +83,12 @@ export const PaymentModal = ({ open, onClose, onSaved, mode = 'purchase', purcha
       operation_number: operation.trim() || null,
       notes: notes.trim() || null
     };
+    // El comprobante solo viaja si el método lo admite (si cambió a efectivo, se descarta)
+    const vouchers = takesVoucher && voucher ? { [method]: voucher } : null;
     try {
       const response = isSupplier
-        ? await purchaseService.paySupplier({ ...payload, supplier_id: supplier.supplier_id })
-        : await purchaseService.addPayment(purchase.id, payload);
+        ? await purchaseService.paySupplier({ ...payload, supplier_id: supplier.supplier_id }, vouchers)
+        : await purchaseService.addPayment(purchase.id, payload, vouchers);
       onSaved?.(response.data);
     } catch (err) {
       setError(err.message || 'No se pudo registrar el pago.');
@@ -167,6 +177,17 @@ export const PaymentModal = ({ open, onClose, onSaved, mode = 'purchase', purcha
               />
             </div>
           </label>
+          {takesVoucher && (
+            <div className="pm-grid__full">
+              <VoucherAttachField
+                label={`Comprobante de ${getPaymentMethodLabel(method)}`}
+                file={voucher}
+                onChange={setVoucher}
+                disabled={saving}
+                hint={`${getVoucherHint(method)}${isSupplier ? ' Queda en todas las compras que cubre este pago.' : ''}`}
+              />
+            </div>
+          )}
           <label className="pf-field pm-grid__full">
             <span className="pf-label">Nota</span>
             <div className="ui-control">

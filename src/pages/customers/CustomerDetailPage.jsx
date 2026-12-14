@@ -11,6 +11,8 @@ import { CustomerCreditsTab } from '../../components/customers/detail/CustomerCr
 import { CustomerOrdersTab } from '../../components/customers/detail/CustomerOrdersTab';
 import { CustomerWalletTab } from '../../components/customers/detail/CustomerWalletTab';
 import { CustomerLoansTab } from '../../components/customers/detail/CustomerLoansTab';
+import { CustomerBalloonsTab } from '../../components/customers/detail/CustomerBalloonsTab';
+import { CustomerServicesTab } from '../../components/customers/detail/CustomerServicesTab';
 import { BadgeNivel } from '../../components/customers/BadgeNivel';
 import { CustomerAddress } from '../../components/common/CustomerIdentity';
 import {
@@ -30,6 +32,8 @@ const TABS = [
   { id: 'orders', icon: '📦', label: 'Pedidos' },
   { id: 'wallet', icon: '👛', label: 'Billetera Ganagas' },
   { id: 'loans', icon: '🛢️', label: 'Préstamos de envases' },
+  { id: 'balloons', icon: '🔥', label: 'Balones que usa' },
+  { id: 'services', icon: '🧽', label: 'Historial de Servicios' },
   { id: 'history', icon: '🕘', label: 'Historial' }
 ];
 
@@ -224,6 +228,8 @@ export const CustomerDetailPage = () => {
           {activeTab === 'orders' && <CustomerOrdersTab customerId={customer.id} />}
           {activeTab === 'wallet' && <CustomerWalletTab customerId={customer.id} canOpenGanagas={role === 'GERENTE'} />}
           {activeTab === 'loans' && <CustomerLoansTab customerId={customer.id} customerName={customer.full_name} />}
+          {activeTab === 'balloons' && <CustomerBalloonsTab customerId={customer.id} canEdit={role === 'GERENTE'} />}
+          {activeTab === 'services' && <CustomerServicesTab customerId={customer.id} />}
           {activeTab === 'history' && (
             <section className="cd-card">
               <h3 className="cd-card-title">🕘 Historial de modificaciones</h3>
