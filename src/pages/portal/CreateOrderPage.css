@@ -425,6 +425,11 @@ body.of-flow-active .portal-layout__main {
   outline: none;
 }
 
+/* El foco se marca en todo el buscador (.of-search:focus-within); sin el recuadro global del input */
+.of-search input:focus-visible {
+  outline: none;
+}
+
 .of-search input::placeholder {
   color: #7d86a8;
 }
@@ -581,7 +586,7 @@ body.of-flow-active .portal-layout__main {
   filter: drop-shadow(0 6px 8px rgba(16, 30, 90, 0.18));
 }
 
-/* ===================== CATEGORÍA: MARCAS Y TARJETAS ===================== */
+/* ===================== CATEGORÍA: LISTA ÚNICA (todas las marcas) Y TARJETAS ===================== */
 .of-category {
   display: flex;
   flex-direction: column;
@@ -592,40 +597,23 @@ body.of-flow-active .portal-layout__main {
   display: none;
 }
 
-.of-brands {
-  display: flex;
-  gap: 8px;
-  overflow-x: auto;
-  scrollbar-width: none;
-  padding: 2px;
+/* Buscador dentro de la categoría (más bajo que el del inicio de "Hacer Pedido") */
+.of-search--compact {
+  height: 48px;
+  border-radius: 12px;
 }
 
-.of-brands::-webkit-scrollbar {
-  display: none;
+.of-search--compact input {
+  font-size: 0.95rem;
+  text-overflow: ellipsis;
 }
 
-.of-brands__tab {
-  flex: 1 0 auto;
-  min-width: 110px;
-  height: 46px;
-  padding: 0 16px;
-  border: 1.5px solid var(--of-line);
-  border-radius: 10px;
-  background: #fff;
-  color: #9aa3c0;
-  font-size: 1.02rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+.of-results__count--inline {
+  margin: -4px 2px 0;
 }
 
-.of-brands__tab.is-active {
-  background: var(--of-blue);
-  border-color: var(--of-blue);
-  color: #fff;
-  box-shadow: 0 6px 14px rgba(7, 70, 252, 0.28);
+.of-empty--search {
+  padding: 26px 16px;
 }
 
 .of-cards {
@@ -685,7 +673,6 @@ body.of-flow-active .portal-layout__main {
   font-size: 0.92rem;
   font-weight: 700;
   color: var(--of-navy);
-  text-transform: uppercase;
 }
 
 .of-card__brand {
@@ -712,39 +699,46 @@ body.of-flow-active .portal-layout__main {
   color: var(--of-muted);
 }
 
-/* Precio especial del cliente: franja verde destacada bajo el precio regular (azul) */
+/* Con precio especial, el precio general (azul) pasa a segundo plano: más pequeño */
+.of-card__price--regular {
+  margin-top: 3px;
+  font-size: 1.06rem;
+  font-weight: 700;
+}
+
+.of-card__price--regular small {
+  font-size: 0.72rem;
+}
+
+/* "Tu precio": el precio del cliente en verde, más grande y lo que más destaca de la tarjeta */
 .of-card__special {
   display: inline-flex;
-  align-items: center;
-  gap: 7px;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
   max-width: 100%;
-  margin-top: 6px;
-  padding: 6px 12px 6px 7px;
-  border-radius: 10px;
-  background: var(--of-price-green);
-  box-shadow: 0 4px 12px rgba(21, 128, 61, 0.28);
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 700;
-  line-height: 1.15;
+  margin-top: 2px;
+  color: var(--of-price-green);
+  font-size: 1.12rem;
+  font-weight: 800;
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 
 .of-card__special strong {
-  font-size: 1.08rem;
-  font-weight: 800;
+  font-size: 1.62rem;
+  font-weight: 900;
+  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 
-.of-card__special-icon {
-  color: #fff;
+.of-card__special small {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--of-muted);
 }
 
-.of-card__special-icon path {
-  stroke: var(--of-price-green);
-}
-
-/* Celulares angostos (360 px): la franja "Tu precio" cabe en una sola línea */
+/* Celulares angostos (360 px): "Tu precio: S/ 65.00" cabe en una sola línea */
 @media (max-width: 380px) {
   .of-card {
     grid-template-columns: 90px minmax(0, 1fr);
@@ -752,13 +746,12 @@ body.of-flow-active .portal-layout__main {
   }
 
   .of-card__special {
-    gap: 5px;
-    padding: 5px 9px 5px 6px;
-    font-size: 0.88rem;
+    column-gap: 5px;
+    font-size: 1.02rem;
   }
 
   .of-card__special strong {
-    font-size: 1rem;
+    font-size: 1.45rem;
   }
 }
 
@@ -2615,9 +2608,8 @@ body.of-flow-active .portal-layout__main {
     color: #fff;
   }
 
-  .of-brands__tab {
-    flex: 0 0 auto;
-    min-width: 150px;
+  .of-search--compact {
+    max-width: 560px;
   }
 
   .of-cards {

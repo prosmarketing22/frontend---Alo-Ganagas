@@ -12,6 +12,7 @@ import { ProfitByProductTable } from '../../components/profit/ProfitByProductTab
 import { ProfitOrdersTable } from '../../components/profit/ProfitOrdersTable';
 import { ProfitBonusesPanel } from '../../components/profit/ProfitBonusesPanel';
 import { ProfitExpensesPanel } from '../../components/profit/ProfitExpensesPanel';
+import { ProfitActivitiesTable } from '../../components/profit/ProfitActivitiesTable';
 import { ProfitOrderDetailModal } from '../../components/profit/ProfitOrderDetailModal';
 import { ProfitError } from '../../components/profit/ProfitStates';
 import { exportProfitReport } from '../../components/profit/exportProfitReport';
@@ -22,6 +23,7 @@ import '../../styles/components/profitReport.css';
 const PAGE_SIZE = 10;
 
 const TABS = [
+  { value: 'general', label: 'Utilidad General', short: 'General' },
   { value: 'products', label: 'Utilidad por Producto', short: 'Productos' },
   { value: 'orders', label: 'Detalle de Ventas', short: 'Ventas' },
   { value: 'bonuses', label: 'Bonos Ganagas', short: 'Bonos' },
@@ -50,7 +52,7 @@ export const ProfitReportPage = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const initialTab = TABS.some(t => t.value === searchParams.get('tab')) ? searchParams.get('tab') : 'products';
 
-  const { summary, byProduct, orders, bonuses, expenses, options, getOrderDetail, getExport } = useProfitReportApi();
+  const { summary, byProduct, orders, bonuses, expenses, activities, options, getOrderDetail, getExport } = useProfitReportApi();
   const { getCustomerList } = useCustomerApi();
 
   const [draft, setDraft] = useState(buildDefaultFilters);
@@ -84,8 +86,9 @@ export const ProfitReportPage = () => {
     if (tabValue === 'orders') return orders.load({ ...params, page, limit: PAGE_SIZE, sort });
     if (tabValue === 'bonuses') return bonuses.load({ ...params, page, limit: PAGE_SIZE });
     if (tabValue === 'expenses') return expenses.load(params);
+    if (tabValue === 'general') return activities.load(params);
     return null; // 'products' se carga siempre junto con las tarjetas
-  }, [orders, bonuses, expenses, ordersSort, refreshKey]);
+  }, [orders, bonuses, expenses, activities, ordersSort, refreshKey]);
 
   // Tarjetas + utilidad por producto + pestaña activa al aplicar filtros o actualizar
   useEffect(() => {
@@ -176,10 +179,11 @@ export const ProfitReportPage = () => {
     if (tab === 'orders') return pluralize(orders.pagination?.total || 0, 'pedido');
     if (tab === 'bonuses') return pluralize(bonuses.pagination?.total || 0, 'movimiento');
     if (tab === 'expenses') return pluralize(expenses.data?.totals?.registers || 0, 'caja');
+    if (tab === 'general') return pluralize((activities.data?.rows || []).filter(r => r.group !== 'AJUSTES').length, 'actividad', 'actividades');
     return pluralize(byProduct.data.length, 'producto');
   })();
 
-  const activeSection = { products: byProduct, orders, bonuses, expenses }[tab];
+  const activeSection = { general: activities, products: byProduct, orders, bonuses, expenses }[tab];
   const openOrder = useCallback((row) => setSelectedOrder(row), []);
 
   return (
@@ -249,6 +253,10 @@ export const ProfitReportPage = () => {
         <div className="profit-panel__body">
           {activeSection?.error && (
             <ProfitError message={activeSection.error} onRetry={() => (tab === 'products' ? byProduct.load(applied) : loadTab(tab, applied))} />
+          )}
+
+          {tab === 'general' && (
+            <ProfitActivitiesTable data={activities.data} loading={activities.loading} />
           )}
 
           {tab === 'products' && (

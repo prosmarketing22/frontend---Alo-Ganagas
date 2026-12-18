@@ -600,3 +600,300 @@
     height: 36px;
   }
 }
+
+/* ============================================================
+   Servicios del repartidor: Disponibles / Mis servicios / Historial
+   (Mantenimiento y Reparación · Lavado de Cocina, diseño 2.png)
+   ============================================================ */
+.hsw-tone--indigo { --tone-bg: #e0e7ff; --tone-fg: #4338ca; }
+.hsw-tone--teal { --tone-bg: #ccfbf1; --tone-fg: #0f766e; }
+.hsw-item--indigo { --accent: #6366f1; }
+.hsw-item--sky { --accent: #0ea5e9; }
+.hsw-item--violet { --accent: #8b5cf6; }
+.hsw-item--amber { --accent: #f59e0b; }
+
+.hsw-tabs--3 button {
+  position: relative;
+  font-size: 0.86rem;
+  padding: 0 4px;
+}
+
+.hsw-tab-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ef4444;
+}
+
+/* Tarjeta de servicio disponible */
+.hsw-offer {
+  overflow: hidden;
+  border: 1px solid #dbe4f3;
+  border-radius: 16px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.hsw-offer__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 9px 12px;
+  background: linear-gradient(90deg, #1d4ed8 0%, #2563eb 100%);
+  color: #ffffff;
+}
+
+.hsw-offer--cleaning .hsw-offer__head {
+  background: linear-gradient(90deg, #0369a1 0%, #0ea5e9 100%);
+}
+
+.hsw-offer__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.hsw-offer__code {
+  font-size: 0.85rem;
+  font-weight: 800;
+  opacity: 0.95;
+}
+
+.hsw-offer__body {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 11px 38px 8px 12px;
+  border: 0;
+  background: transparent;
+  color: #0f172a;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hsw-offer__facts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.hsw-offer__facts div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hsw-offer__facts dt {
+  display: inline-flex;
+  color: #1d4ed8;
+}
+
+.hsw-offer__facts dd {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.hsw-offer__facts dd span {
+  color: #475569;
+  font-weight: 700;
+}
+
+.hsw-offer__work {
+  margin: 2px 0 0;
+  color: #334155;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.hsw-offer__chevron {
+  position: absolute;
+  top: 50%;
+  right: 12px;
+  color: #64748b;
+  transform: translateY(-50%);
+}
+
+.hsw-offer__conflict {
+  margin: 0 12px 6px;
+  padding: 7px 10px;
+  border-radius: 10px;
+  background: var(--tone-bg);
+  color: var(--tone-fg);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.hsw-offer__actions {
+  display: flex;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+
+.hsw-offer__actions .hsw-btn {
+  min-height: 44px;
+  font-size: 0.92rem;
+}
+
+.hsw-offer__actions .hsw-btn--accept {
+  flex: 1.4;
+}
+
+.hsw-btn--accept {
+  background: linear-gradient(180deg, #16a34a 0%, #15803d 100%);
+  color: #ffffff;
+  box-shadow: 0 5px 14px rgba(21, 128, 61, 0.28);
+}
+
+.hsw-btn--danger {
+  background: linear-gradient(180deg, #dc2626 0%, #b91c1c 100%);
+  color: #ffffff;
+}
+
+.hsw-item__kind {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #1d4ed8;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.hsw-item__notes {
+  color: #475569;
+  font-size: 0.84rem;
+  font-style: italic;
+}
+
+.hsw-alert--warn {
+  border-color: #fde68a;
+  background: #fffbeb;
+  color: #92400e;
+}
+
+.hsw-card--muted {
+  background: #f8fafc;
+  box-shadow: none;
+  border: 1px dashed #cbd5e1;
+}
+
+.hsw-link-btn--danger {
+  color: #b91c1c !important;
+}
+
+/* Línea de tiempo de la atención */
+.hsw-timeline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 10px;
+  list-style: none;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.hsw-timeline li {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  column-gap: 6px;
+  align-items: center;
+  color: #94a3b8;
+}
+
+.hsw-timeline__dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid #cbd5e1;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.hsw-timeline li.is-done {
+  color: #0f172a;
+}
+
+.hsw-timeline li.is-done .hsw-timeline__dot {
+  border-color: #16a34a;
+  background: #16a34a;
+}
+
+.hsw-timeline__label {
+  font-size: 0.76rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.hsw-timeline__time {
+  grid-column: 2;
+  color: #64748b;
+  font-size: 0.68rem;
+}
+
+/* Productos e insumos */
+.hsw-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hsw-items__row {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+}
+
+.hsw-items__row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hsw-items__row.is-rejected {
+  opacity: 0.65;
+}
+
+.hsw-item-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #dbeafe;
+  border-radius: 12px;
+  background: #f8fbff;
+}
+
+.hsw-item-form__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.hsw-item-form__actions .hsw-btn {
+  flex: 1;
+  min-height: 46px;
+  font-size: 0.95rem;
+}
+
+@media (max-width: 380px) {
+  .hsw-timeline {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

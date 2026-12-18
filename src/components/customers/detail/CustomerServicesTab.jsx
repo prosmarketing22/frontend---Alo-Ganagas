@@ -8,7 +8,9 @@ import {
   PAYMENT_STATUS,
   formatDateTime,
   formatSoles,
+  kindLabel,
   kitchenText,
+  workText,
   serviceWhen,
   statusLabel,
   statusTone
@@ -68,7 +70,7 @@ export const CustomerServicesTab = ({ customerId }) => {
               return [
                 <tr key={r.id}>
                   <td>
-                    <Link to={`/home-services?id=${r.id}`} className="cd-link">🧽 {r.code}</Link>
+                    <Link to={`/home-services?id=${r.id}`} className="cd-link">{r.service_kind === 'MANTENIMIENTO_REPARACION' ? '🔧' : '🧽'} {r.code}</Link>
                     <span className="cp-cell-sub">Registrado {formatDateTime(r.date_time_registration)}</span>
                   </td>
                   <td>
@@ -76,8 +78,8 @@ export const CustomerServicesTab = ({ customerId }) => {
                     {r.status !== 'FINALIZADO' && <span className="cp-cell-sub">{r.scheduled_date ? 'Programado' : 'Fecha deseada'}</span>}
                   </td>
                   <td>
-                    {r.cleaning_type_label}
-                    <span className="cp-cell-sub">{kitchenText(r)}</span>
+                    {workText(r)}
+                    <span className="cp-cell-sub">{kindLabel(r.service_kind)}{r.kitchen_type_label ? ` · ${kitchenText(r)}` : ''}</span>
                   </td>
                   <td className="cp-num">
                     <strong>{r.final_price !== null ? formatSoles(r.final_price) : 'Por cotizar'}</strong>

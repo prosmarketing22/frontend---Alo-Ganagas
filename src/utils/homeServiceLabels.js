@@ -1,31 +1,87 @@
 // ============================================================
 // SERVICIOS A DOMICILIO - etiquetas y formatos compartidos
-// (App del cliente, Gerencia/Base y App del trabajador)
+// (App del cliente, Gerencia/Base y App del repartidor)
+//   · Mantenimiento y Reparación de cocina (MR-00001)
+//   · Lavado de Cocina (LC-00001)
 // ============================================================
+
+export const SERVICE_KINDS = {
+  MANTENIMIENTO_REPARACION: {
+    label: 'Mantenimiento y Reparación',
+    short: 'Mantenimiento',
+    noun: 'mantenimiento y reparación de cocina',
+    icon: 'build',
+    tone: 'teal'
+  },
+  LAVADO_COCINA: {
+    label: 'Lavado de Cocina',
+    short: 'Lavado',
+    noun: 'lavado de cocina',
+    icon: 'cleaning_services',
+    tone: 'sky'
+  }
+};
+export const SERVICE_KIND_CODES = Object.keys(SERVICE_KINDS);
+export const kindLabel = (kind) => SERVICE_KINDS[kind]?.label || 'Servicio';
+export const kindShort = (kind) => SERVICE_KINDS[kind]?.short || 'Servicio';
+export const kindIcon = (kind) => SERVICE_KINDS[kind]?.icon || 'home_repair_service';
+export const kindTone = (kind) => SERVICE_KINDS[kind]?.tone || 'gray';
 
 export const HOME_SERVICE_STATUS = {
   PENDIENTE: { label: 'Pendiente', tone: 'amber', hint: 'Solicitud recibida' },
-  EN_EVALUACION: { label: 'En evaluación', tone: 'violet', hint: 'Revisando la cocina y el precio' },
-  CONFIRMADO: { label: 'Confirmado', tone: 'sky', hint: 'Servicio aceptado por el cliente' },
-  ASIGNADO: { label: 'Asignado', tone: 'blue', hint: 'Trabajador designado' },
-  EN_CAMINO: { label: 'En camino', tone: 'purple', hint: 'El trabajador va al domicilio' },
-  EN_PROCESO: { label: 'En proceso', tone: 'orange', hint: 'Limpieza en ejecución' },
+  EN_EVALUACION: { label: 'En evaluación', tone: 'violet', hint: 'Revisando el trabajo y el precio' },
+  CONFIRMADO: { label: 'Confirmado', tone: 'sky', hint: 'Servicio coordinado con el cliente' },
+  ASIGNADO: { label: 'Asignado', tone: 'blue', hint: 'Repartidor designado' },
+  EN_CAMINO: { label: 'En camino', tone: 'purple', hint: 'El repartidor va al domicilio' },
+  EN_DOMICILIO: { label: 'En el domicilio', tone: 'indigo', hint: 'El repartidor llegó al domicilio' },
+  EN_PROCESO: { label: 'En proceso', tone: 'orange', hint: 'Servicio en ejecución' },
   FINALIZADO: { label: 'Finalizado', tone: 'green', hint: 'Servicio completado' },
   CANCELADO: { label: 'Cancelado', tone: 'red', hint: 'Servicio cancelado' }
 };
 
-export const HOME_SERVICE_STATUS_ORDER = ['PENDIENTE', 'EN_EVALUACION', 'CONFIRMADO', 'ASIGNADO', 'EN_CAMINO', 'EN_PROCESO', 'FINALIZADO', 'CANCELADO'];
+export const HOME_SERVICE_STATUS_ORDER = ['PENDIENTE', 'EN_EVALUACION', 'CONFIRMADO', 'ASIGNADO', 'EN_CAMINO', 'EN_DOMICILIO', 'EN_PROCESO', 'FINALIZADO', 'CANCELADO'];
 
 /** Pasos que ve el cliente (línea de tiempo) con la fecha de cada uno */
 export const CUSTOMER_STEPS = [
   { status: 'PENDIENTE', label: 'Solicitud recibida', at: 'created_at' },
   { status: 'EN_EVALUACION', label: 'En evaluación', at: null },
   { status: 'CONFIRMADO', label: 'Confirmado', at: 'confirmed_at' },
-  { status: 'ASIGNADO', label: 'Trabajador asignado', at: 'assigned_at' },
+  { status: 'ASIGNADO', label: 'Técnico asignado', at: 'assigned_at' },
   { status: 'EN_CAMINO', label: 'En camino', at: 'on_the_way_at' },
+  { status: 'EN_DOMICILIO', label: 'Llegó a tu domicilio', at: 'arrived_at' },
   { status: 'EN_PROCESO', label: 'Servicio iniciado', at: 'started_at' },
   { status: 'FINALIZADO', label: 'Finalizado', at: 'finished_at' }
 ];
+
+/** Pasos de atención del repartidor (marcas de tiempo de cada cambio) */
+export const WORKER_STEPS = [
+  { key: 'assigned', label: 'Asignado', at: 'assigned_at' },
+  { key: 'confirm', label: 'Atención confirmada', at: 'attention_confirmed_at' },
+  { key: 'way', label: 'En camino', at: 'on_the_way_at' },
+  { key: 'arrived', label: 'Llegó al domicilio', at: 'arrived_at' },
+  { key: 'started', label: 'Servicio iniciado', at: 'started_at' },
+  { key: 'finished', label: 'Finalizado', at: 'finished_at' }
+];
+
+export const APPROVAL_STATUS = {
+  PENDIENTE: { label: 'Esperando aprobación', tone: 'amber' },
+  APROBADO: { label: 'Aprobado', tone: 'green' },
+  RECHAZADO: { label: 'Rechazado', tone: 'red' }
+};
+
+export const ITEM_SOURCE_LABEL = { INVENTARIO: 'Del inventario', EXTERNO: 'Comprado afuera' };
+
+export const WORKER_NOW_STATUS = {
+  DISPONIBLE: { label: 'Disponible', tone: 'green' },
+  EN_SERVICIO: { label: 'En un servicio', tone: 'orange' },
+  EN_REPARTO: { label: 'En reparto', tone: 'purple' }
+};
+
+export const SLOT_STATUS = {
+  LIBRE: { label: 'Libre en ese horario', tone: 'green' },
+  POSIBLE_CRUCE: { label: 'Revisar: trabajo sin hora', tone: 'amber' },
+  OCUPADO: { label: 'Ocupado en ese horario', tone: 'red' }
+};
 
 export const SERVICE_PAYMENT_METHODS = [
   { value: 'EFECTIVO', label: 'Efectivo' },
@@ -98,6 +154,38 @@ export const serviceWhen = (request) => {
 
 export const kitchenText = (request) =>
   request?.kitchen_type_other ? `${request.kitchen_type_label}: ${request.kitchen_type_other}` : (request?.kitchen_type_label || '—');
+
+/** Qué se hará: tipo de mantenimiento o tipo de limpieza */
+export const workText = (request) => {
+  if (!request) return '—';
+  if (request.service_kind === 'MANTENIMIENTO_REPARACION') return request.work_type_label || 'Mantenimiento y reparación';
+  return request.cleaning_type_label || 'Lavado de cocina';
+};
+
+/** Línea corta para listas: "Lavado profundo · Cocina de 4 hornillas" */
+export const serviceSummary = (request) => {
+  if (!request) return '';
+  const kitchen = request.kitchen_type_label ? kitchenText(request) : '';
+  return [workText(request), kitchen].filter(Boolean).join(' · ');
+};
+
+/** "150" minutos → "2 h 30 min" */
+export const formatDuration = (minutes) => {
+  const n = Number(minutes);
+  if (!Number.isFinite(n) || n <= 0) return '';
+  const h = Math.floor(n / 60);
+  const m = n % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h} h ${m} min` : `${h} h`;
+};
+
+/** Mensaje amigable de un error de la API (con cruces de horario si los hay) */
+export const apiErrorMessage = (error, fallback = 'No se pudo completar la operación') =>
+  error?.response?.data?.message || error?.data?.message || error?.message || fallback;
+
+export const apiErrorCode = (error) => error?.response?.data?.code || error?.data?.code || error?.code || null;
+
+export const apiErrorDetails = (error) => error?.response?.data?.details || error?.data?.details || error?.details || null;
 
 export const fullAddress = (request) => [request?.address, request?.district].filter(Boolean).join(' - ');
 

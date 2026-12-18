@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { OrderTopBar } from '../../components/portal/order/OrderChrome';
-import { StoveIcon } from '../../components/homeServices/HomeServiceIcons';
+import { StoveIcon, ToolsIcon } from '../../components/homeServices/HomeServiceIcons';
 import { PhotoStrip } from '../../components/homeServices/PhotoStrip';
 import { UiIcon } from '../../components/ui/UiIcon';
 import { homeServiceService } from '../../services/homeServiceService';
@@ -14,10 +14,12 @@ import {
   formatDateTime,
   formatDay,
   formatSoles,
+  kindLabel,
   kitchenText,
   serviceWhen,
   slotShort,
-  telLink
+  telLink,
+  workText
 } from '../../utils/homeServiceLabels';
 import './CreateOrderPage.css';
 import './HomeServices.css';
@@ -55,7 +57,8 @@ const Row = ({ icon, label, children }) => (
 );
 
 /**
- * Detalle de una solicitud de Lavado de Cocina para el cliente: estado en tiempo real,
+ * Detalle de un servicio a domicilio para el cliente (Lavado de Cocina o Mantenimiento y
+ * Reparación generado por la oficina): estado en tiempo real,
  * precio (aceptar la cotización), programación, trabajador, fotos del antes y después.
  */
 export const HomeServiceDetailPage = () => {
@@ -137,12 +140,14 @@ export const HomeServiceDetailPage = () => {
     const status = HOME_SERVICE_STATUS[request.status] || {};
     const payment = PAYMENT_STATUS[request.payment_status];
     const workerPhone = telLink(request.worker_phone);
+    const isMaintenance = request.service_kind === 'MANTENIMIENTO_REPARACION';
+    const HeroIcon = isMaintenance ? ToolsIcon : StoveIcon;
     content = (
       <div className="hsv-detail">
         <section className={`hsv-hero hsv-tone--${status.tone || 'gray'}`}>
-          <span className="hsv-hero__icon"><StoveIcon size={28} strokeWidth={2.1} /></span>
+          <span className="hsv-hero__icon"><HeroIcon size={28} strokeWidth={2.1} /></span>
           <div className="hsv-hero__text">
-            <span className="hsv-hero__code">Lavado de Cocina · {request.code}</span>
+            <span className="hsv-hero__code">{kindLabel(request.service_kind)} · {request.code}</span>
             <strong>{status.label}</strong>
             <span>
               {request.status === 'PENDIENTE' && (request.requires_quote ? 'Recibimos tu solicitud. Te contactaremos con el precio.' : 'Recibimos tu solicitud. Pronto la confirmaremos.')}
@@ -150,8 +155,9 @@ export const HomeServiceDetailPage = () => {
               {request.status === 'CONFIRMADO' && 'Tu servicio está confirmado. Pronto te asignaremos un trabajador.'}
               {request.status === 'ASIGNADO' && `Te atenderá ${request.worker_name || 'nuestro trabajador'} el ${serviceWhen(request)}.`}
               {request.status === 'EN_CAMINO' && `${request.worker_name || 'Nuestro trabajador'} va en camino a tu domicilio.`}
-              {request.status === 'EN_PROCESO' && 'Estamos lavando tu cocina.'}
-              {request.status === 'FINALIZADO' && '¡Listo! Tu cocina quedó como nueva.'}
+              {request.status === 'EN_DOMICILIO' && `${request.worker_name || 'Nuestro trabajador'} llegó a tu domicilio.`}
+              {request.status === 'EN_PROCESO' && (isMaintenance ? 'Estamos trabajando en tu cocina.' : 'Estamos lavando tu cocina.')}
+              {request.status === 'FINALIZADO' && (isMaintenance ? '¡Listo! Terminamos el trabajo en tu cocina.' : '¡Listo! Tu cocina quedó como nueva.')}
               {request.status === 'CANCELADO' && (request.cancel_reason || 'La solicitud fue cancelada.')}
             </span>
           </div>
@@ -181,14 +187,14 @@ export const HomeServiceDetailPage = () => {
         <section className="hsv-card-block">
           <h3 className="hsv-card-block__title">Detalle del servicio</h3>
           <Row icon="pin" label="Dirección">{[request.address, request.district].filter(Boolean).join(' - ')}{request.reference ? <small>Ref.: {request.reference}</small> : null}</Row>
-          <Row icon="box" label="Cocina">{kitchenText(request)}</Row>
-          <Row icon="star" label="Limpieza">{request.cleaning_type_label}</Row>
-          <Row icon="calendar" label="Fecha deseada">{formatDay(request.preferred_date)} · {slotShort(request.preferred_slot_label)}</Row>
+          {request.kitchen_type_label && <Row icon="box" label="Cocina">{kitchenText(request)}</Row>}
+          <Row icon="star" label={isMaintenance ? 'Trabajo' : 'Limpieza'}>{workText(request)}{request.work_description ? <small>{request.work_description}</small> : null}</Row>
+          {request.preferred_date && <Row icon="calendar" label="Fecha deseada">{formatDay(request.preferred_date)}{request.preferred_slot_label ? ` · ${slotShort(request.preferred_slot_label)}` : ''}</Row>}
           {request.scheduled_date && <Row icon="clock" label="Programado">{serviceWhen(request)}</Row>}
           {request.worker_name && (
             <Row icon="user" label="Trabajador">
               {request.worker_name}
-              {workerPhone && ['ASIGNADO', 'EN_CAMINO', 'EN_PROCESO'].includes(request.status) && (
+              {workerPhone && ['ASIGNADO', 'EN_CAMINO', 'EN_DOMICILIO', 'EN_PROCESO'].includes(request.status) && (
                 <a className="hsv-link-btn" href={workerPhone}><UiIcon name="phone" size={14} /> Llamar</a>
               )}
             </Row>
@@ -217,8 +223,9 @@ export const HomeServiceDetailPage = () => {
         {request.status === 'FINALIZADO' && (request.before_photos?.length > 0 || request.after_photos?.length > 0) && (
           <section className="hsv-card-block">
             <h3 className="hsv-card-block__title">Antes y después</h3>
-            {request.before_photos?.length > 0 && <PhotoStrip label="Antes" photos={request.before_photos} title="Antes del lavado" />}
-            {request.after_photos?.length > 0 && <PhotoStrip label="Después" tone="green" photos={request.after_photos} title="Después del lavado" />}
+            {request.before_photos?.length > 0 && <PhotoStrip label="Antes" photos={request.before_photos} title="Antes del servicio" />}
+            {request.after_photos?.length > 0 && <PhotoStrip label="Después" tone="green" photos={request.after_photos} title="Después del servicio" />}
+            {request.work_done && <p className="hsv-note"><UiIcon name="check" size={15} /> {request.work_done}</p>}
             {request.worker_notes && <p className="hsv-note"><UiIcon name="info" size={15} /> {request.worker_notes}</p>}
           </section>
         )}
@@ -257,9 +264,11 @@ export const HomeServiceDetailPage = () => {
           </section>
         )}
 
-        <button type="button" className="hsv-btn hsv-btn--outline" onClick={() => navigate('/portal/services/kitchen-cleaning')}>
-          Solicitar otro lavado
-        </button>
+        {!isMaintenance && (
+          <button type="button" className="hsv-btn hsv-btn--outline" onClick={() => navigate('/portal/services/kitchen-cleaning')}>
+            Solicitar otro lavado
+          </button>
+        )}
       </div>
     );
   }

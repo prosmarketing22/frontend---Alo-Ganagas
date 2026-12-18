@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../features/auth/useAuth';
 import { useRepartidorApi } from '../../hooks/useApi/useRepartidorApi';
+import { homeServiceService } from '../../services/homeServiceService';
 import './RepartidorPage.css';
 
 export const RepartidorPage = () => {
@@ -10,6 +11,15 @@ export const RepartidorPage = () => {
   const { summary, loading, fetchSummary } = useRepartidorApi();
   const [selectedTask, setSelectedTask] = useState(null);
   const [currentTime, setCurrentTime] = useState(new Date());
+  const [serviceCounters, setServiceCounters] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    homeServiceService.getWorkerCounters()
+      .then((r) => { if (alive) setServiceCounters(r.data); })
+      .catch(() => {});
+    return () => { alive = false; };
+  }, []);
 
   useEffect(() => {
     loadSummary();
@@ -33,6 +43,8 @@ export const RepartidorPage = () => {
       navigate('/repartidor/cobros');
     } else if (taskId === 'mantenimiento') {
       navigate('/repartidor/mantenimiento');
+    } else if (taskId === 'servicios') {
+      navigate('/repartidor/servicios');
     }
   };
 
@@ -211,6 +223,33 @@ export const RepartidorPage = () => {
                 </svg>
               </span>
             </button>
+
+            {serviceCounters && (serviceCounters.enabled_kinds?.length > 0 || serviceCounters.mine > 0) && (
+              <button
+                onClick={() => handleTaskChange('servicios')}
+                className={`task-selector__btn task-selector__btn--violet ${selectedTask === 'servicios' ? 'task-selector__btn--active' : ''}`}
+              >
+                <div className="task-selector__btn-icon">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M11.42 15.17L17.25 21A2.652 2.652 0 0021 17.25l-5.877-5.877M11.42 15.17l2.496-3.03c.317-.384.74-.626 1.208-.766M11.42 15.17l-4.655 5.653a2.548 2.548 0 11-3.586-3.586l6.837-5.63m5.108-.233c.55-.164 1.163-.188 1.743-.14a4.5 4.5 0 004.486-6.336l-3.276 3.277a3.004 3.004 0 01-2.25-2.25l3.276-3.276a4.5 4.5 0 00-6.336 4.486c.091 1.076-.071 2.264-.904 2.95l-.102.085" />
+                  </svg>
+                </div>
+                <div className="task-selector__btn-content">
+                  <p className="task-selector__btn-label">Servicios</p>
+                  <p className="task-selector__btn-desc">
+                    {serviceCounters.available_total > 0
+                      ? `${serviceCounters.available_total} disponible(s) · ${serviceCounters.mine} en curso`
+                      : `Mantenimiento y lavado · ${serviceCounters.mine} en curso`}
+                  </p>
+                </div>
+                {serviceCounters.available_total > 0 && <span className="task-selector__btn-badge">{serviceCounters.available_total}</span>}
+                <span className="task-selector__btn-arrow">
+                  <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                  </svg>
+                </span>
+              </button>
+            )}
           </div>
         </div>
 

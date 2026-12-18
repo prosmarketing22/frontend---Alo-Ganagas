@@ -43,6 +43,7 @@ export const profitReportService = {
   getOrderDetail: (orderId) => apiClient.get(`${BASE_ENDPOINT}/orders/${orderId}`),
   getBonuses: (params) => apiClient.get(`${BASE_ENDPOINT}/bonuses${buildQuery(params)}`),
   getExpenses: (params) => apiClient.get(`${BASE_ENDPOINT}/expenses${buildQuery(params)}`),
+  getActivities: (params) => apiClient.get(`${BASE_ENDPOINT}/activities${buildQuery(params)}`),
   getExport: (params) => apiClient.get(`${BASE_ENDPOINT}/export${buildQuery(params)}`)
 };
 

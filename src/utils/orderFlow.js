@@ -148,21 +148,44 @@ export const saveStoredCart = (userId, items) => {
 export const normalizeText = (value) =>
   String(value || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
+// Palabras con las que el cliente busca cada tipo ("gas", "agua", "limpieza"…) aunque no estén en el nombre
+const TYPE_SEARCH_WORDS = {
+  BALON_GAS: 'gas balon cocina',
+  BIDON_AGUA: 'agua bidon',
+  ACCESORIO: 'accesorio cocina',
+  LIMPIEZA_HOGAR: 'limpieza hogar'
+};
+
+/** Busca por nombre, marca, tipo, capacidad ("10 kg" o "10kg"), código o descripción. */
 export const matchesSearch = (product, term) => {
   const q = normalizeText(term);
   if (!q) return true;
-  const haystack = normalizeText([product.name, product.brand, product.code, product.description, presentationLabel(product)].join(' '));
+  const capacity = capacityLabel(product);
+  const haystack = normalizeText([
+    product.name,
+    product.brand,
+    product.code,
+    product.description,
+    presentationLabel(product),
+    capacity ? capacity.replace(/\s+/g, '') : '',
+    TYPE_SEARCH_WORDS[product.product_type] || ''
+  ].join(' '));
   return q.split(/\s+/).every(word => haystack.includes(word));
 };
 
-export const uniqueBrands = (products) => {
-  const map = new Map();
-  products.forEach(p => {
-    const key = p.brand_id ?? p.brand ?? 'sin-marca';
-    if (!map.has(key)) map.set(key, { key: String(key), name: p.brand || 'Sin marca', count: 0 });
-    map.get(key).count += 1;
-  });
-  return [...map.values()].sort((a, b) => a.name.localeCompare(b.name, 'es'));
+/**
+ * Ejemplos reales para el buscador de una categoría: "progas, 10 kg, premium".
+ * Salen de los productos de la categoría (marca, capacidad y tipo de balón).
+ */
+export const searchExamples = (products = []) => {
+  const pick = (values) => values.find(Boolean) || null;
+  const brand = pick(products.map(p => p.brand && String(p.brand).toLowerCase()));
+  const capacity = pick(products.map(p => capacityLabel(p)));
+  const kind = pick(products.map(p => balloonTypeLabel(p)?.toLowerCase()));
+  const name = !capacity && !kind
+    ? pick(products.map(p => normalizeText(p.name).split(/\s+/).find(w => w.length > 3)))
+    : null;
+  return [...new Set([brand, capacity, kind, name].filter(Boolean))].slice(0, 3);
 };
 
 const joinHuman = (parts) => {
@@ -232,11 +255,25 @@ export const buildCategories = (products, catalogConfig) => {
     });
 };
 
-/** Orden dentro de una categoría: tipo de balón, capacidad y nombre. */
-export const sortProducts = (list) => [...list].sort((a, b) =>
-  String(a.balloon_type || '').localeCompare(String(b.balloon_type || ''))
-  || (Number(a.capacity) || 0) - (Number(b.capacity) || 0)
-  || String(a.name).localeCompare(String(b.name), 'es'));
+const compareText = (a, b) => String(a || '').localeCompare(String(b || ''), 'es', { sensitivity: 'base' });
+
+/**
+ * Orden de la lista única de una categoría (todas las marcas juntas) para comparar fácil:
+ * balones y bidones por capacidad, tipo (Normal → Premium) y marca ("10 kg Normal Progas",
+ * "10 kg Normal Solgas", "10 kg Premium Solgas"…); los demás productos por nombre y marca.
+ */
+const compareContainers = (a, b) =>
+  (Number(a.capacity) || 0) - (Number(b.capacity) || 0)
+  || compareText(a.balloon_type, b.balloon_type)
+  || compareText(a.brand, b.brand);
+
+export const sortProducts = (list) => [...list].sort((a, b) => {
+  const containers = isContainerType(a.product_type) && isContainerType(b.product_type);
+  return (containers ? compareContainers(a, b) : 0)
+    || compareText(a.name, b.name)
+    || compareText(a.brand, b.brand)
+    || (Number(a.id) || 0) - (Number(b.id) || 0);
+});
 
 // ------------------------------------------------------------
 // Pago y estado

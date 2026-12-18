@@ -10,7 +10,8 @@ import { SocketContext } from '../../features/socket';
 import {
   HOME_SERVICE_STATUS,
   formatSoles,
-  kitchenText,
+  kindLabel,
+  serviceSummary,
   serviceWhen
 } from '../../utils/homeServiceLabels';
 import maintenancePhoto from '../../assets/services/mantenimiento-cocina.webp';
@@ -22,17 +23,18 @@ import './HomeServices.css';
 const RequestRow = ({ request, onOpen }) => {
   const status = HOME_SERVICE_STATUS[request.status] || {};
   const price = request.final_price;
+  const Icon = request.service_kind === 'MANTENIMIENTO_REPARACION' ? ToolsIcon : StoveIcon;
   return (
     <button type="button" className="hsv-req" onClick={() => onOpen(request.id)}>
       <span className={`hsv-req__icon hsv-tone--${status.tone || 'gray'}`}>
-        <StoveIcon size={22} />
+        <Icon size={22} />
       </span>
       <span className="hsv-req__body">
         <span className="hsv-req__top">
-          <strong>Lavado de Cocina</strong>
+          <strong>{kindLabel(request.service_kind)}</strong>
           <span className={`hsv-chip hsv-tone--${status.tone || 'gray'}`}>{status.label || request.status}</span>
         </span>
-        <span className="hsv-req__line">{request.cleaning_type_label} · {kitchenText(request)}</span>
+        <span className="hsv-req__line">{serviceSummary(request)}</span>
         <span className="hsv-req__meta">
           <span><UiIcon name="calendar" size={13} /> {serviceWhen(request)}</span>
           <span className="hsv-req__price">{price !== null && price !== undefined ? formatSoles(price) : 'Por cotizar'}</span>

@@ -1260,3 +1260,15 @@
   font-weight: 700;
   white-space: nowrap;
 }
+
+/* Utilidad General: productos + servicios */
+.profit-activities__group td {
+  padding-top: 10px;
+  padding-bottom: 6px;
+  background: #f3f6fb;
+  color: #33507d;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}

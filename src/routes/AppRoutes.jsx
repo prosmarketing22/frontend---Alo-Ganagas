@@ -48,9 +48,12 @@ import { HomeServicesPage } from '../pages/portal/HomeServicesPage';
 import { KitchenCleaningRequestPage } from '../pages/portal/KitchenCleaningRequestPage';
 import { HomeServiceDetailPage } from '../pages/portal/HomeServiceDetailPage';
 import { HomeServicesAdminPage } from '../pages/homeServices/HomeServicesAdminPage';
+import { GenerateServicePage } from '../pages/homeServices/GenerateServicePage';
+import { HomeServiceHistoryPage, HomeServiceCostsPage } from '../pages/homeServices/HomeServiceHistoryPage';
+import { HomeServiceReportsPage } from '../pages/homeServices/HomeServiceReportsPage';
 import { HomeServiceSettingsPage } from '../pages/settings/HomeServiceSettingsPage';
 import { RepartidorServiciosPage } from '../pages/repartidor/RepartidorServiciosPage';
-import { RepartidorServicioLavadoPage } from '../pages/repartidor/RepartidorServicioLavadoPage';
+import { RepartidorServicioDetallePage } from '../pages/repartidor/RepartidorServicioDetallePage';
 
 // Modulos BASE - Dashboard, Historial Ventas, Mantenimiento
 import { DashboardPage } from '../pages/dashboard/DashboardPage';
@@ -196,13 +199,54 @@ export const AppRoutes = () => {
           }
         />
 
-        {/* Solicitudes de Servicios a Domicilio (Lavado de Cocina) - GERENTE y BASE */}
+        {/* Servicios a domicilio (Mantenimiento y Reparación · Lavado de Cocina) - GERENTE y BASE */}
         <Route
           path="/home-services"
           element={
             <ProtectedRoute roles={['GERENTE', 'BASE']}>
               <MainLayout>
                 <HomeServicesAdminPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/home-services/new"
+          element={
+            <ProtectedRoute roles={['GERENTE', 'BASE']}>
+              <MainLayout>
+                <GenerateServicePage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/home-services/costs"
+          element={
+            <ProtectedRoute roles={['GERENTE', 'BASE']}>
+              <MainLayout>
+                <HomeServiceCostsPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/home-services/history"
+          element={
+            <ProtectedRoute roles={['GERENTE', 'BASE']}>
+              <MainLayout>
+                <HomeServiceHistoryPage />
+              </MainLayout>
+            </ProtectedRoute>
+          }
+        />
+        {/* Reporte de servicios - Solo GERENTE */}
+        <Route
+          path="/home-services/reports"
+          element={
+            <ProtectedRoute roles={['GERENTE']}>
+              <MainLayout>
+                <HomeServiceReportsPage />
               </MainLayout>
             </ProtectedRoute>
           }
@@ -355,7 +399,7 @@ export const AppRoutes = () => {
           }
         />
 
-        {/* Servicios a Domicilio: tarifas y opciones del Lavado de Cocina - Solo GERENTE */}
+        {/* Servicios: tarifas, costos, mano de obra y repartidores habilitados - Solo GERENTE */}
         <Route
           path="/settings/home-services"
           element={
@@ -563,7 +607,7 @@ export const AppRoutes = () => {
           }
         />
 
-        {/* Repartidor / trabajador - Servicios a Domicilio asignados */}
+        {/* Repartidor - Servicios (disponibles para aceptar, mis servicios e historial) */}
         <Route
           path="/repartidor/servicios"
           element={
@@ -575,13 +619,13 @@ export const AppRoutes = () => {
           }
         />
 
-        {/* Repartidor / trabajador - Atención de un Lavado de Cocina */}
+        {/* Repartidor - Detalle y atención de un servicio (mantenimiento/reparación o lavado) */}
         <Route
           path="/repartidor/servicios/:id"
           element={
             <ProtectedRoute roles={['REPARTIDOR']}>
               <MainLayout>
-                <RepartidorServicioLavadoPage />
+                <RepartidorServicioDetallePage />
               </MainLayout>
             </ProtectedRoute>
           }

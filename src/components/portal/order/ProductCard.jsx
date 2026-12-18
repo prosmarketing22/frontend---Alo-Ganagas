@@ -7,6 +7,7 @@ import {
   presentationLabel,
   priceUnitLabel,
   capacityLabel,
+  balloonTypeLabel,
   simpleBalloonTitle,
   isUsualBalloon,
   usualKitchensText,
@@ -14,11 +15,19 @@ import {
   minQuantity
 } from '../../../utils/orderFlow';
 
+/** "10 KG · Normal", "20 L"; para el resto, la presentación de siempre ("Por metro"). */
+const cardPresentation = (product) => {
+  const capacity = capacityLabel(product);
+  if (!capacity) return presentationLabel(product);
+  return [capacity.toUpperCase(), balloonTypeLabel(product)].filter(Boolean).join(' · ');
+};
+
 /**
- * Tarjeta de producto: etiqueta «BALÓN QUE USAS» (si Gerencia lo configuró para alguna cocina
- * del cliente), imagen, nombre, presentación, precio regular en azul y "Tu precio" en una franja
- * verde si el cliente tiene precio especial, "Ver detalles" y "Agregar" (o el selector si ya está
- * en el carrito). Los balones muestran la descripción simplificada: "PROGAS NORMAL" / "10 KG".
+ * Tarjeta de producto de la lista única de cada categoría (todas las marcas juntas): etiqueta
+ * «BALÓN QUE USAS» (solo si Gerencia lo configuró para alguna cocina del cliente), imagen,
+ * nombre, presentación, marca, precio y "Ver detalles" / "Agregar" (o el selector si ya está en
+ * el carrito). Con precio especial del cliente, el precio general (azul) se achica y
+ * "Tu precio" (verde) es lo que más destaca; sin precio especial el precio azul queda grande.
  *
  * @param {boolean} showKitchens - el cliente tiene varias cocinas: la etiqueta dice cuál usa este balón
  */
@@ -27,9 +36,8 @@ export const ProductCard = ({ product, cartItem, onAdd, onChangeQty, onRemove, o
   const unit = priceUnitLabel(product);
   const usual = isUsualBalloon(product);
   const kitchens = usual && showKitchens ? usualKitchensText(product) : '';
-  const simpleTitle = simpleBalloonTitle(product);
-  const title = simpleTitle || product.name;
-  const presentation = simpleTitle ? capacityLabel(product) : presentationLabel(product);
+  const title = simpleBalloonTitle(product) || product.name;
+  const presentation = cardPresentation(product);
   const tagText = kitchens ? `Balón que usas: ${kitchens}` : 'Balón que usas';
 
   return (
@@ -55,15 +63,16 @@ export const ProductCard = ({ product, cartItem, onAdd, onChangeQty, onRemove, o
           {title}
         </button>
         {presentation && <span className="of-card__presentation">{presentation}</span>}
-        {!simpleTitle && product.brand && <span className="of-card__brand">Marca: <strong>{product.brand}</strong></span>}
+        {product.brand && <span className="of-card__brand">Marca: <strong>{product.brand}</strong></span>}
+        {/* Sin "Tu precio" se muestra lo que realmente se cobra (product.price, igual que el carrito) */}
         <span className={`of-card__price ${special ? 'of-card__price--regular' : ''}`}>
-          {formatMoney(product.regular_price ?? product.price)}
+          {formatMoney(special ? product.regular_price : product.price)}
           {unit && <small> {unit}</small>}
         </span>
         {special && (
           <span className="of-card__special">
-            <OrderIcon name="checkCircle" size={20} className="of-card__special-icon" />
-            <span>Tu precio: <strong>{formatMoney(product.price)}</strong></span>
+            Tu precio: <strong>{formatMoney(product.price)}</strong>
+            {unit && <small> {unit}</small>}
           </span>
         )}
       </div>

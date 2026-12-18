@@ -1,17 +1,24 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { UiModal, UiButton, StatusBadge } from '../../ui';
 import { CustomerIdentity } from '../../common/CustomerIdentity';
 import { PhotoStrip } from '../PhotoStrip';
 import { StoveIcon } from '../HomeServiceIcons';
+import { ServiceItemsSection } from './ServiceItemsSection';
+import { WorkerAvailabilityPanel } from './WorkerAvailabilityPanel';
 import { homeServiceService } from '../../../services/homeServiceService';
 import {
   PAYMENT_METHOD_LABEL,
   PAYMENT_STATUS,
   SERVICE_PAYMENT_METHODS,
+  apiErrorCode,
+  apiErrorDetails,
+  apiErrorMessage,
   formatDateTime,
   formatDay,
+  formatDuration,
   formatSoles,
+  kindLabel,
   kitchenText,
   limaToday,
   serviceWhen,
@@ -19,20 +26,27 @@ import {
   statusLabel,
   statusTone,
   telLink,
-  whatsappLink
+  whatsappLink,
+  workText
 } from '../../../utils/homeServiceLabels';
 
 const EVENT_LABELS = {
-  CREADO: 'Solicitud',
+  CREADO: 'Registro',
   ESTADO: 'Estado',
   PRECIO: 'Precio',
   PROGRAMACION: 'Programación',
   ASIGNACION: 'Asignación',
+  PUBLICADO: 'Publicado',
+  DEVUELTO: 'Devuelto',
+  ATENCION: 'Atención',
+  APROBACION: 'Aprobación',
+  INSUMO: 'Insumos',
+  DATOS: 'Datos',
   PAGO: 'Pago',
-  COSTOS: 'Gastos'
+  COSTOS: 'Costos'
 };
 
-const ROLE_LABELS = { CLIENTE: 'Cliente', BASE: 'Base', GERENTE: 'Gerencia', REPARTIDOR: 'Trabajador' };
+const ROLE_LABELS = { CLIENTE: 'Cliente', BASE: 'Base', GERENTE: 'Gerencia', REPARTIDOR: 'Repartidor' };
 
 const Section = ({ title, icon, children, actions, tone }) => (
   <section className={`hsa-sec ${tone ? `hsa-sec--${tone}` : ''}`}>
@@ -51,37 +65,50 @@ const Field = ({ label, children }) => (
   </div>
 );
 
+const modeOf = (detail) => {
+  if (detail.worker_id) return 'ASIGNAR';
+  return detail.is_published ? 'PUBLICAR' : 'GUARDAR';
+};
+
 /**
- * Detalle y coordinación de una solicitud de Lavado de Cocina.
- * Base: evalúa, coordina el precio, confirma, programa y asigna, cancela, registra pagos.
- * Gerencia: además corrige precios en atención, gastos del servicio y anula pagos.
+ * Detalle y coordinación de un servicio a domicilio (Mantenimiento y Reparación o Lavado de Cocina).
+ * Base: evalúa, coordina el precio, confirma, programa, publica o asigna, aprueba insumos,
+ *       cancela y registra pagos.
+ * Gerencia: además corrige precios en atención, costos (mano de obra y otros) y anula pagos.
  */
-export const RequestDetailModal = ({ requestId, role, settings, workers, liveTick = 0, onClose, onUpdated }) => {
+export const RequestDetailModal = ({ requestId, role, settings, liveTick = 0, initialNotice = null, onClose, onUpdated }) => {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
   const [actionError, setActionError] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const [conflict, setConflict] = useState(null);
+  const [notice, setNotice] = useState(initialNotice);
 
   const [price, setPrice] = useState('');
-  const [schedule, setSchedule] = useState({ scheduled_date: '', scheduled_slot: '', scheduled_time: '', worker_id: '' });
+  const [schedule, setSchedule] = useState({ scheduled_date: '', scheduled_slot: '', scheduled_time: '', estimated_minutes: '', service_zone: '', worker_id: '', mode: 'PUBLICAR' });
+  const [details, setDetails] = useState(null); // edición de datos del servicio
   const [cancelOpen, setCancelOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [notes, setNotes] = useState('');
   const [payment, setPayment] = useState({ amount: '', payment_method: 'EFECTIVO', cash_register_user_id: '', operation_number: '', notes: '' });
-  const [costs, setCosts] = useState({ materials: [], other_costs: '', other_costs_note: '' });
-  const [voiding, setVoiding] = useState(null); // { id, reason }
+  const [costs, setCosts] = useState(null);
+  const [voiding, setVoiding] = useState(null);
+  const [registerWorkers, setRegisterWorkers] = useState([]);
 
   const isGerente = role === 'GERENTE';
 
   const hydrate = (detail) => {
     setData(detail);
     setPrice(detail.agreed_price ?? detail.estimated_price ?? '');
+    const baseDate = detail.scheduled_date || detail.preferred_date;
     setSchedule({
-      scheduled_date: detail.scheduled_date || (detail.preferred_date >= limaToday() ? detail.preferred_date : limaToday()),
-      scheduled_slot: detail.scheduled_slot || detail.preferred_slot || '',
+      scheduled_date: baseDate && baseDate >= limaToday() ? baseDate : limaToday(),
+      scheduled_slot: detail.scheduled_slot || (detail.scheduled_time ? '' : detail.preferred_slot || ''),
       scheduled_time: detail.scheduled_time || '',
-      worker_id: detail.worker_id ? String(detail.worker_id) : ''
+      estimated_minutes: detail.estimated_minutes ? String(detail.estimated_minutes) : '',
+      service_zone: detail.service_zone || detail.district || '',
+      worker_id: detail.worker_id ? String(detail.worker_id) : '',
+      mode: modeOf(detail)
     });
     setNotes(detail.staff_notes || '');
     setPayment((prev) => ({
@@ -90,7 +117,10 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
       cash_register_user_id: detail.worker_id ? String(detail.worker_id) : ''
     }));
     setCosts({
-      materials: (detail.materials || []).map((m) => ({ ...m, cost: m.cost ?? '' })),
+      technician_labor_cost: String(detail.technician_labor_cost ?? ''),
+      helper_name: detail.helper_name || '',
+      helper_labor_cost: String(detail.helper_labor_cost ?? ''),
+      labor_hours: detail.labor_hours === null || detail.labor_hours === undefined ? '' : String(detail.labor_hours),
       other_costs: detail.other_costs ? String(detail.other_costs) : '',
       other_costs_note: detail.other_costs_note || ''
     });
@@ -108,15 +138,22 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
 
   useEffect(() => { load(); }, [requestId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Otro usuario (o el trabajador) cambió esta solicitud: se recarga sin perder lo que se escribe
+  // Otro usuario (o el repartidor) cambió esta solicitud: se recarga sin perder lo que se escribe
   useEffect(() => {
     if (!liveTick) return;
     homeServiceService.getDetail(requestId).then((r) => setData(r.data)).catch(() => {});
   }, [liveTick, requestId]);
 
+  // Cajas abiertas para registrar pagos (todos los repartidores)
+  useEffect(() => {
+    if (data?.status !== 'FINALIZADO' || !(data?.balance_due > 0)) return;
+    homeServiceService.getWorkers({ date: limaToday() }).then((r) => setRegisterWorkers(r.data?.workers || [])).catch(() => {});
+  }, [data?.status, data?.balance_due]);
+
   const run = async (key, fn, successMessage) => {
     setBusy(key);
     setActionError(null);
+    setConflict(null);
     setNotice(null);
     try {
       const response = await fn();
@@ -125,23 +162,20 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
       onUpdated?.();
       return true;
     } catch (err) {
-      setActionError(err.message || 'No se pudo completar la acción');
+      if (apiErrorCode(err) === 'SCHEDULE_CONFLICT') {
+        setConflict({ message: apiErrorMessage(err), details: apiErrorDetails(err), key });
+      } else {
+        setActionError(apiErrorMessage(err, 'No se pudo completar la acción'));
+      }
       return false;
     } finally {
       setBusy(null);
     }
   };
 
-  const slots = settings?.time_slots || [];
-  const selectedWorker = workers.find((w) => String(w.id) === String(schedule.worker_id));
-  const materialsTotal = useMemo(
-    () => costs.materials.reduce((sum, m) => sum + (Number(m.cost) || 0), 0),
-    [costs.materials]
-  );
-
   if (error) {
     return (
-      <UiModal open onClose={onClose} title="Solicitud" icon={<StoveIcon size={20} />} size="md">
+      <UiModal open onClose={onClose} title="Servicio" icon={<StoveIcon size={20} />} size="md">
         <div className="hsa-alert hsa-alert--error">{error}</div>
       </UiModal>
     );
@@ -149,20 +183,39 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
 
   if (!data) {
     return (
-      <UiModal open onClose={onClose} title="Cargando solicitud…" icon={<StoveIcon size={20} />} size="md">
+      <UiModal open onClose={onClose} title="Cargando servicio…" icon={<StoveIcon size={20} />} size="md">
         <div className="hsa-loading"><span className="hsa-spinner" /> Cargando…</div>
       </UiModal>
     );
   }
 
+  const slots = settings?.time_slots || [];
+  const zones = settings?.zone_suggestions || [];
   const status = data.status;
+  const isMaintenance = data.service_kind === 'MANTENIMIENTO_REPARACION';
   const canEditPrice = isGerente ? status !== 'CANCELADO' : ['PENDIENTE', 'EN_EVALUACION', 'CONFIRMADO', 'ASIGNADO'].includes(status);
   const canSchedule = ['CONFIRMADO', 'ASIGNADO'].includes(status);
   const canCancel = !['FINALIZADO', 'CANCELADO'].includes(status);
+  const canEditDetails = canCancel;
   const paymentStatus = PAYMENT_STATUS[data.payment_status];
   const phone = data.contact_phone || data.customer_phone;
-  const wa = whatsappLink(phone, `Hola ${data.customer_name?.split(' ')[0] || ''}, te escribimos de Aló Ganagas por tu solicitud de lavado de cocina ${data.code}.`);
+  const wa = whatsappLink(phone, `Hola ${data.customer_name?.split(' ')[0] || ''}, te escribimos de Aló Ganagas por tu servicio de ${kindLabel(data.service_kind).toLowerCase()} ${data.code}.`);
   const tel = telLink(phone);
+  const durationDefault = settings?.durations?.[data.service_kind] || (isMaintenance ? 120 : 180);
+  const scheduleMinutes = Number(schedule.estimated_minutes) || data.estimated_minutes || durationDefault;
+  const showAttention = data.worker_id || ['EN_CAMINO', 'EN_DOMICILIO', 'EN_PROCESO', 'FINALIZADO'].includes(status) || data.return_count > 0;
+  const showItems = !['PENDIENTE', 'EN_EVALUACION'].includes(status) || (data.items || []).length > 0;
+
+  const saveSchedule = (force = false) => run('schedule', () => homeServiceService.schedule(data.id, {
+    scheduled_date: schedule.scheduled_date,
+    scheduled_slot: schedule.scheduled_slot || null,
+    scheduled_time: schedule.scheduled_time || null,
+    estimated_minutes: schedule.estimated_minutes ? Number(schedule.estimated_minutes) : null,
+    service_zone: schedule.service_zone,
+    worker_id: schedule.mode === 'ASIGNAR' && schedule.worker_id ? Number(schedule.worker_id) : null,
+    publish: schedule.mode === 'PUBLICAR',
+    force
+  }));
 
   return (
     <UiModal
@@ -173,12 +226,14 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
       icon={<StoveIcon size={20} />}
       title={(
         <span className="hsa-modal-title">
-          Lavado de Cocina · {data.code}
+          {kindLabel(data.service_kind)} · {data.code}
           <StatusBadge tone={statusTone(status)} size="sm">{statusLabel(status)}</StatusBadge>
+          {data.is_available && <StatusBadge tone="sky" variant="outline" size="sm">Publicado</StatusBadge>}
+          {data.pending_approvals > 0 && <StatusBadge tone="amber" size="sm">{data.pending_approvals} por aprobar</StatusBadge>}
           {status === 'FINALIZADO' && paymentStatus && <StatusBadge tone={paymentStatus.tone} variant="outline" size="sm">{paymentStatus.label}</StatusBadge>}
         </span>
       )}
-      subtitle={`Registrada el ${formatDateTime(data.date_time_registration)}`}
+      subtitle={`${data.origin === 'OFICINA' ? 'Generado por la oficina' : 'Solicitado desde la App'} el ${formatDateTime(data.date_time_registration)}`}
       className="hsa-modal"
     >
       {notice && <div className="hsa-alert hsa-alert--ok">✓ {notice}</div>}
@@ -205,29 +260,151 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
             </div>
           </Section>
 
-          <Section title="Servicio solicitado" icon="🧽">
+          <Section
+            title="Servicio"
+            icon={isMaintenance ? '🔧' : '🧽'}
+            actions={canEditDetails && !details ? (
+              <button
+                type="button"
+                className="hsa-mini-btn"
+                onClick={() => setDetails({
+                  work_description: data.work_description || '',
+                  notes: data.notes || '',
+                  service_zone: data.service_zone || '',
+                  contact_phone: data.contact_phone || ''
+                })}
+              >Editar datos</button>
+            ) : null}
+          >
             <div className="hsa-grid">
-              <Field label="Tipo de cocina">{kitchenText(data)}</Field>
-              <Field label="Tipo de limpieza">{data.cleaning_type_label}</Field>
-              <Field label="Fecha deseada">{formatDay(data.preferred_date)} · {slotShort(data.preferred_slot_label)}</Field>
-              <Field label="Precio según tarifa">{data.estimated_price !== null ? formatSoles(data.estimated_price) : 'Por cotizar'}</Field>
+              <Field label="Tipo de servicio">{kindLabel(data.service_kind)}</Field>
+              <Field label={isMaintenance ? 'Tipo de trabajo' : 'Tipo de limpieza'}>{workText(data)}</Field>
+              {data.kitchen_type_label && <Field label="Tipo de cocina">{kitchenText(data)}</Field>}
+              <Field label="Zona de atención">{data.service_zone || data.district}</Field>
+              <Field label="Duración estimada">{formatDuration(data.estimated_minutes || durationDefault)}</Field>
+              {data.preferred_date && data.origin !== 'OFICINA' && <Field label="Fecha deseada">{formatDay(data.preferred_date)} · {slotShort(data.preferred_slot_label)}</Field>}
+              {data.origin !== 'OFICINA' && <Field label="Precio según tarifa">{data.estimated_price !== null ? formatSoles(data.estimated_price) : 'Por cotizar'}</Field>}
             </div>
-            {data.notes && <p className="hsa-quote">“{data.notes}”</p>}
+            {data.work_description && <p className="hsa-quote">Trabajo a realizar: “{data.work_description}”</p>}
+            {data.notes && <p className="hsa-quote">{data.origin === 'OFICINA' ? 'Observaciones para el repartidor' : 'Comentario del cliente'}: “{data.notes}”</p>}
             {data.photo_path && <PhotoStrip photos={[{ url: data.photo_path }]} label="Foto del cliente" title={`Cocina ${data.code}`} />}
+
+            {details && (
+              <div className="hsa-inline-form">
+                <label className="hsa-label">Descripción del trabajo
+                  <textarea className="hsa-input hsa-textarea" rows={2} maxLength={1500} value={details.work_description} onChange={(e) => setDetails({ ...details, work_description: e.target.value })} />
+                </label>
+                <label className="hsa-label">Observaciones para el repartidor
+                  <textarea className="hsa-input hsa-textarea" rows={2} maxLength={1000} value={details.notes} onChange={(e) => setDetails({ ...details, notes: e.target.value })} />
+                </label>
+                <div className="hsa-form-grid">
+                  <label className="hsa-label">Zona de atención
+                    <input className="hsa-input" list="hsa-zones-detail" maxLength={80} value={details.service_zone} onChange={(e) => setDetails({ ...details, service_zone: e.target.value })} />
+                  </label>
+                  <label className="hsa-label">Celular de contacto
+                    <input className="hsa-input" maxLength={20} value={details.contact_phone} onChange={(e) => setDetails({ ...details, contact_phone: e.target.value })} />
+                  </label>
+                </div>
+                <div className="hsa-row-actions">
+                  <UiButton variant="ghost" size="sm" onClick={() => setDetails(null)}>Volver</UiButton>
+                  <UiButton
+                    size="sm"
+                    loading={busy === 'details'}
+                    onClick={async () => {
+                      const ok = await run('details', () => homeServiceService.updateDetails(data.id, details), 'Datos del servicio guardados');
+                      if (ok) setDetails(null);
+                    }}
+                  >Guardar datos</UiButton>
+                </div>
+              </div>
+            )}
           </Section>
 
-          {(data.worker_id || ['EN_CAMINO', 'EN_PROCESO', 'FINALIZADO'].includes(status)) && (
+          {showAttention && (
             <Section title="Atención" icon="🛠️">
               <div className="hsa-grid">
-                <Field label="Trabajador">{data.worker_name}</Field>
+                <Field label="Repartidor">{data.worker_name}{data.accepted_via === 'APP' ? ' (aceptó desde la App)' : ''}</Field>
                 <Field label="Programado">{data.scheduled_date ? serviceWhen(data) : '—'}</Field>
+                <Field label="Asignado">{data.assigned_at ? formatDateTime(data.assigned_at) : '—'}</Field>
+                <Field label="Atención confirmada">{data.attention_confirmed_at ? formatDateTime(data.attention_confirmed_at) : '—'}</Field>
                 <Field label="En camino">{data.on_the_way_at ? formatDateTime(data.on_the_way_at) : '—'}</Field>
+                <Field label="Llegó al domicilio">{data.arrived_at ? formatDateTime(data.arrived_at) : '—'}</Field>
                 <Field label="Iniciado">{data.started_at ? formatDateTime(data.started_at) : '—'}</Field>
                 <Field label="Finalizado">{data.finished_at ? formatDateTime(data.finished_at) : '—'}</Field>
               </div>
+              {data.return_count > 0 && (
+                <p className="hsa-hint hsa-hint--warn">
+                  ↩️ Devuelto {data.return_count} vez(es). Último: {data.last_returned_by_name || 'repartidor'} · {formatDateTime(data.last_returned_at)} · “{data.last_return_reason}”
+                </p>
+              )}
               {data.before_photos?.length > 0 && <PhotoStrip label="Antes" photos={data.before_photos} title={`Antes ${data.code}`} />}
               {data.after_photos?.length > 0 && <PhotoStrip label="Después" tone="green" photos={data.after_photos} title={`Después ${data.code}`} />}
-              {data.worker_notes && <p className="hsa-quote">Observaciones del trabajador: “{data.worker_notes}”</p>}
+              {data.work_done && <p className="hsa-quote">Trabajo realizado: “{data.work_done}”</p>}
+              {data.worker_notes && <p className="hsa-quote">Observaciones del repartidor: “{data.worker_notes}”</p>}
+            </Section>
+          )}
+
+          {showItems && (
+            <Section
+              title="Productos e insumos"
+              icon="🧰"
+              tone={data.pending_approvals > 0 ? 'amber' : undefined}
+              actions={data.pending_approvals > 0 ? <StatusBadge tone="amber" size="sm">{data.pending_approvals} esperando aprobación</StatusBadge> : null}
+            >
+              <ServiceItemsSection request={data} role={role} run={run} busy={busy} />
+            </Section>
+          )}
+
+          {isGerente && costs && status !== 'CANCELADO' && (
+            <Section title="Costos y utilidad del servicio" icon="📊" tone="green">
+              <table className="hsa-table hsx-cost-table">
+                <tbody>
+                  <tr><td>Productos e insumos</td><td className="hsa-num">{formatSoles(data.items_cost)}</td></tr>
+                  <tr>
+                    <td>
+                      Mano de obra
+                      <small className="hsx-item-meta">
+                        Técnico {formatSoles(data.technician_labor_cost)}{data.helper_name ? ` · Ayudante ${data.helper_name} ${formatSoles(data.helper_labor_cost)}` : ''}{data.labor_hours !== null ? ` · ${data.labor_hours} h` : ''}{data.labor_set_by_manager ? ' · fijada por Gerencia' : ''}
+                      </small>
+                    </td>
+                    <td className="hsa-num">{formatSoles(data.labor_cost)}</td>
+                  </tr>
+                  <tr><td>Otros costos directos{data.other_costs_note ? <small className="hsx-item-meta">{data.other_costs_note}</small> : null}</td><td className="hsa-num">{formatSoles(data.other_costs)}</td></tr>
+                  <tr className="hsx-cost-table__total"><td>Costo total del servicio</td><td className="hsa-num">{formatSoles(data.total_cost)}</td></tr>
+                  <tr><td>Precio de venta al cliente</td><td className="hsa-num">{data.final_price !== null ? formatSoles(data.final_price) : 'Por cotizar'}</td></tr>
+                  <tr className={`hsx-cost-table__profit ${data.profit !== null && data.profit < 0 ? 'is-negative' : ''}`}>
+                    <td>Utilidad del servicio{data.margin !== null ? <small className="hsx-item-meta">Margen {data.margin}%</small> : null}</td>
+                    <td className="hsa-num">{data.profit !== null ? formatSoles(data.profit) : '—'}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <details className="hsx-costs-edit">
+                <summary>Corregir mano de obra y otros costos</summary>
+                <div className="hsa-form-grid hsx-form-grid--3">
+                  <label className="hsa-label">Mano de obra técnico (S/)
+                    <input className="hsa-input" type="number" min="0" step="0.50" value={costs.technician_labor_cost} onChange={(e) => setCosts({ ...costs, technician_labor_cost: e.target.value })} />
+                  </label>
+                  <label className="hsa-label">Ayudante
+                    <input className="hsa-input" maxLength={120} value={costs.helper_name} onChange={(e) => setCosts({ ...costs, helper_name: e.target.value })} placeholder="Nombre (opcional)" />
+                  </label>
+                  <label className="hsa-label">Mano de obra ayudante (S/)
+                    <input className="hsa-input" type="number" min="0" step="0.50" value={costs.helper_labor_cost} onChange={(e) => setCosts({ ...costs, helper_labor_cost: e.target.value })} />
+                  </label>
+                  <label className="hsa-label">Horas trabajadas
+                    <input className="hsa-input" type="number" min="0" max="48" step="0.25" value={costs.labor_hours} onChange={(e) => setCosts({ ...costs, labor_hours: e.target.value })} />
+                  </label>
+                  <label className="hsa-label">Otros costos directos (S/)
+                    <input className="hsa-input" type="number" min="0" step="0.50" value={costs.other_costs} onChange={(e) => setCosts({ ...costs, other_costs: e.target.value })} />
+                  </label>
+                  <label className="hsa-label">Detalle de otros costos
+                    <input className="hsa-input" maxLength={200} value={costs.other_costs_note} onChange={(e) => setCosts({ ...costs, other_costs_note: e.target.value })} placeholder="Movilidad, pasajes…" />
+                  </label>
+                </div>
+                <p className="hsa-hint">Al guardar, la mano de obra queda fijada por Gerencia y no se recalcula con las tarifas al finalizar.</p>
+                <div className="hsa-row-actions">
+                  <UiButton size="sm" variant="outline" loading={busy === 'costs'} onClick={() => run('costs', () => homeServiceService.saveCosts(data.id, costs), 'Costos guardados')}>Guardar costos</UiButton>
+                </div>
+              </details>
             </Section>
           )}
 
@@ -239,24 +416,26 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
                 <Field label="Pendiente">{data.balance_due ? formatSoles(data.balance_due) : 'S/ 0.00'}</Field>
               </div>
               {(data.payments || []).length > 0 ? (
-                <table className="hsa-table">
-                  <thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>Caja / recibió</th><th /></tr></thead>
-                  <tbody>
-                    {data.payments.map((p) => (
-                      <tr key={p.id} className={p.status === 'void' ? 'is-void' : ''}>
-                        <td>{formatDateTime(p.paid_at)}</td>
-                        <td>{PAYMENT_METHOD_LABEL[p.payment_method] || p.payment_method}{p.operation_number ? <small> · Op. {p.operation_number}</small> : null}</td>
-                        <td className="hsa-num">{formatSoles(p.amount)}</td>
-                        <td>{p.register_number ? `${p.register_number} · ${p.received_by_name || ''}` : 'Directo a la empresa'}{p.status === 'void' && <small className="hsa-void">Anulado: {p.void_reason}</small>}</td>
-                        <td>
-                          {isGerente && p.status === 'active' && (
-                            <button type="button" className="hsa-mini-btn hsa-mini-btn--danger" onClick={() => setVoiding({ id: p.id, reason: '' })}>Anular</button>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                <div className="hsa-table-wrap">
+                  <table className="hsa-table">
+                    <thead><tr><th>Fecha</th><th>Método</th><th>Monto</th><th>Caja / recibió</th><th /></tr></thead>
+                    <tbody>
+                      {data.payments.map((p) => (
+                        <tr key={p.id} className={p.status === 'void' ? 'is-void' : ''}>
+                          <td>{formatDateTime(p.paid_at)}</td>
+                          <td>{PAYMENT_METHOD_LABEL[p.payment_method] || p.payment_method}{p.operation_number ? <small> · Op. {p.operation_number}</small> : null}</td>
+                          <td className="hsa-num">{formatSoles(p.amount)}</td>
+                          <td>{p.register_number ? `${p.register_number} · ${p.received_by_name || ''}` : 'Directo a la empresa'}<small className="hsx-item-meta">Registró: {p.registered_by_name || '—'}</small>{p.status === 'void' && <small className="hsa-void">Anulado: {p.void_reason}</small>}</td>
+                          <td>
+                            {isGerente && p.status === 'active' && (
+                              <button type="button" className="hsa-mini-btn hsa-mini-btn--danger" onClick={() => setVoiding({ id: p.id, reason: '' })}>Anular</button>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               ) : <p className="hsa-muted">Sin pagos registrados.</p>}
 
               {voiding && (
@@ -293,7 +472,7 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
                     <label className="hsa-label">¿A qué caja entra?
                       <select className="hsa-input" value={payment.cash_register_user_id} onChange={(e) => setPayment({ ...payment, cash_register_user_id: e.target.value })}>
                         <option value="">Directo a la empresa (sin caja)</option>
-                        {workers.map((w) => (
+                        {registerWorkers.map((w) => (
                           <option key={w.id} value={w.id} disabled={!w.has_open_register}>
                             Caja de {w.full_name}{w.has_open_register ? '' : ' (cerrada)'}
                           </option>
@@ -322,68 +501,9 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
               )}
             </Section>
           )}
-
-          {(status === 'FINALIZADO' || costs.materials.length > 0) && (
-            <Section title="Materiales y gastos" icon="🧴">
-              {isGerente ? (
-                <>
-                  <table className="hsa-table hsa-table--edit">
-                    <thead><tr><th>Material</th><th>Cantidad</th><th>Costo (S/)</th><th /></tr></thead>
-                    <tbody>
-                      {costs.materials.map((m, i) => (
-                        <tr key={i}>
-                          <td><input className="hsa-input" value={m.name} maxLength={80} onChange={(e) => setCosts((c) => ({ ...c, materials: c.materials.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)) }))} /></td>
-                          <td><input className="hsa-input" value={m.quantity || ''} maxLength={30} onChange={(e) => setCosts((c) => ({ ...c, materials: c.materials.map((x, j) => (j === i ? { ...x, quantity: e.target.value } : x)) }))} /></td>
-                          <td><input className="hsa-input" type="number" min="0" step="0.10" value={m.cost} onChange={(e) => setCosts((c) => ({ ...c, materials: c.materials.map((x, j) => (j === i ? { ...x, cost: e.target.value } : x)) }))} /></td>
-                          <td><button type="button" className="hsa-mini-btn hsa-mini-btn--danger" onClick={() => setCosts((c) => ({ ...c, materials: c.materials.filter((_, j) => j !== i) }))}>Quitar</button></td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                  <button type="button" className="hsa-mini-btn" onClick={() => setCosts((c) => ({ ...c, materials: [...c.materials, { name: '', quantity: '', cost: '' }] }))}>+ Agregar material</button>
-                  <div className="hsa-form-grid">
-                    <label className="hsa-label">Otros costos (S/)
-                      <input className="hsa-input" type="number" min="0" step="0.10" value={costs.other_costs} onChange={(e) => setCosts({ ...costs, other_costs: e.target.value })} placeholder="Movilidad, pago al trabajador…" />
-                    </label>
-                    <label className="hsa-label">Detalle de otros costos
-                      <input className="hsa-input" maxLength={200} value={costs.other_costs_note} onChange={(e) => setCosts({ ...costs, other_costs_note: e.target.value })} />
-                    </label>
-                  </div>
-                  <div className="hsa-costs-summary">
-                    <span>Materiales: <strong>{formatSoles(materialsTotal)}</strong></span>
-                    <span>Otros: <strong>{formatSoles(Number(costs.other_costs) || 0)}</strong></span>
-                    {data.final_price !== null && (
-                      <span>Utilidad: <strong>{formatSoles((data.final_price || 0) - materialsTotal - (Number(costs.other_costs) || 0))}</strong></span>
-                    )}
-                  </div>
-                  <div className="hsa-row-actions">
-                    <UiButton
-                      size="sm"
-                      variant="outline"
-                      loading={busy === 'costs'}
-                      onClick={() => run('costs', () => homeServiceService.saveCosts(data.id, {
-                        materials: costs.materials.filter((m) => m.name?.trim()),
-                        other_costs: costs.other_costs,
-                        other_costs_note: costs.other_costs_note
-                      }), 'Gastos guardados')}
-                    >Guardar gastos</UiButton>
-                  </div>
-                </>
-              ) : (
-                <>
-                  {(data.materials || []).length > 0 ? (
-                    <ul className="hsa-list">
-                      {data.materials.map((m, i) => <li key={i}>{m.name}{m.quantity ? ` · ${m.quantity}` : ''}{Number(m.cost) ? ` · ${formatSoles(m.cost)}` : ''}</li>)}
-                    </ul>
-                  ) : <p className="hsa-muted">Sin materiales registrados.</p>}
-                </>
-              )}
-            </Section>
-          )}
         </div>
 
         <div className="hsa-detail__col hsa-detail__col--side">
-          {/* Precio */}
           <Section title="Precio" icon="💲" tone="blue">
             <div className="hsa-price">
               <span>{data.agreed_price !== null ? 'Precio coordinado' : (data.estimated_price !== null ? 'Precio según tarifa' : 'Sin precio aún')}</span>
@@ -392,7 +512,7 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
             </div>
             {canEditPrice && (
               <div className="hsa-inline-form">
-                <label className="hsa-label">{status === 'PENDIENTE' ? 'Cotizar y enviar al cliente (S/)' : 'Precio para esta solicitud (S/)'}
+                <label className="hsa-label">{status === 'PENDIENTE' ? 'Cotizar y enviar al cliente (S/)' : 'Precio para este servicio (S/)'}
                   <input className="hsa-input" type="number" min="0" step="0.50" value={price} onChange={(e) => setPrice(e.target.value)} />
                 </label>
                 <div className="hsa-row-actions">
@@ -400,12 +520,11 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
                     {['PENDIENTE', 'EN_EVALUACION'].includes(status) ? 'Enviar precio al cliente' : 'Guardar precio'}
                   </UiButton>
                 </div>
-                <p className="hsa-hint">Este precio es solo para esta solicitud. Las tarifas generales las define Gerencia.</p>
+                <p className="hsa-hint">Este precio es solo para este servicio. Las tarifas generales las define Gerencia.</p>
               </div>
             )}
           </Section>
 
-          {/* Siguiente paso */}
           {['PENDIENTE', 'EN_EVALUACION'].includes(status) && (
             <Section title="Coordinación" icon="📋">
               <p className="hsa-hint">Comunícate con el cliente, confirma disponibilidad y el precio.</p>
@@ -428,48 +547,77 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
           )}
 
           {canSchedule && (
-            <Section title={status === 'ASIGNADO' ? 'Programación y trabajador' : 'Programar y asignar'} icon="📅">
+            <Section title={status === 'ASIGNADO' ? 'Programación y repartidor' : 'Programar, publicar o asignar'} icon="📅">
               <div className="hsa-form-grid hsa-form-grid--1">
-                <label className="hsa-label">Fecha de atención
-                  <input className="hsa-input" type="date" min={limaToday()} value={schedule.scheduled_date} onChange={(e) => setSchedule({ ...schedule, scheduled_date: e.target.value })} />
-                </label>
                 <div className="hsa-form-grid">
-                  <label className="hsa-label">Horario
+                  <label className="hsa-label">Fecha de atención
+                    <input className="hsa-input" type="date" min={limaToday()} value={schedule.scheduled_date} onChange={(e) => setSchedule({ ...schedule, scheduled_date: e.target.value })} />
+                  </label>
+                  <label className="hsa-label">Hora
+                    <input className="hsa-input" type="time" step="900" value={schedule.scheduled_time} onChange={(e) => setSchedule({ ...schedule, scheduled_time: e.target.value })} />
+                  </label>
+                </div>
+                <div className="hsa-form-grid">
+                  <label className="hsa-label">Horario (si no hay hora)
                     <select className="hsa-input" value={schedule.scheduled_slot} onChange={(e) => setSchedule({ ...schedule, scheduled_slot: e.target.value })}>
-                      <option value="">Selecciona…</option>
+                      <option value="">Según la hora</option>
                       {slots.map((s) => <option key={s.code} value={s.code}>{s.label}{s.range ? ` (${s.range})` : ''}</option>)}
                     </select>
                   </label>
-                  <label className="hsa-label">Hora (opcional)
-                    <input className="hsa-input" type="time" value={schedule.scheduled_time} onChange={(e) => setSchedule({ ...schedule, scheduled_time: e.target.value })} />
+                  <label className="hsa-label">Duración (min)
+                    <input className="hsa-input" type="number" min="15" max="720" step="15" value={schedule.estimated_minutes} placeholder={String(durationDefault)} onChange={(e) => setSchedule({ ...schedule, estimated_minutes: e.target.value })} />
                   </label>
                 </div>
-                <label className="hsa-label">Trabajador responsable
-                  <select className="hsa-input" value={schedule.worker_id} onChange={(e) => setSchedule({ ...schedule, worker_id: e.target.value })}>
-                    <option value="">Sin asignar</option>
-                    {workers.map((w) => (
-                      <option key={w.id} value={w.id}>
-                        {w.full_name}{w.active_services ? ` · ${w.active_services} servicio(s) en curso` : ''}
-                      </option>
-                    ))}
-                  </select>
+                <label className="hsa-label">Zona de atención
+                  <input className="hsa-input" list="hsa-zones-detail" maxLength={80} value={schedule.service_zone} onChange={(e) => setSchedule({ ...schedule, service_zone: e.target.value })} />
                 </label>
-                {selectedWorker && !selectedWorker.has_open_register && (
-                  <p className="hsa-hint hsa-hint--warn">⚠️ {selectedWorker.full_name} tiene la caja cerrada: para registrar el cobro al finalizar deberá abrirla.</p>
+                <div className="hsx-dispatch hsx-dispatch--compact" role="radiogroup" aria-label="Asignación">
+                  {[
+                    { value: 'PUBLICAR', label: 'Publicar para que un repartidor lo tome' },
+                    { value: 'ASIGNAR', label: 'Asignar a un repartidor' },
+                    { value: 'GUARDAR', label: 'Sin asignar (solo programar)' }
+                  ].map((option) => (
+                    <label key={option.value} className={`hsx-dispatch__option ${schedule.mode === option.value ? 'is-active' : ''}`}>
+                      <input type="radio" name={`hsa-mode-${data.id}`} checked={schedule.mode === option.value} onChange={() => setSchedule({ ...schedule, mode: option.value })} />
+                      <span><strong>{option.label}</strong></span>
+                    </label>
+                  ))}
+                </div>
+                {schedule.mode === 'ASIGNAR' && (
+                  <WorkerAvailabilityPanel
+                    date={schedule.scheduled_date}
+                    kind={data.service_kind}
+                    time={schedule.scheduled_time}
+                    minutes={scheduleMinutes}
+                    excludeRequestId={data.id}
+                    selectedId={schedule.worker_id}
+                    onSelect={(w) => setSchedule((prev) => ({ ...prev, worker_id: w ? String(w.id) : '' }))}
+                    title="Elige al repartidor"
+                  />
                 )}
               </div>
+
+              {conflict?.key === 'schedule' && (
+                <div className="hsa-alert hsa-alert--error hsx-conflict">
+                  <div>
+                    <strong>⚠️ Cruce de horario</strong>
+                    <p>{conflict.message}</p>
+                  </div>
+                  <div className="hsa-row-actions">
+                    <UiButton size="sm" variant="ghost" onClick={() => setConflict(null)}>Revisar</UiButton>
+                    <UiButton size="sm" className="hsa-danger-solid" loading={busy === 'schedule'} onClick={() => saveSchedule(true)}>Asignar de todos modos</UiButton>
+                  </div>
+                </div>
+              )}
+
               <div className="hsa-row-actions">
                 <UiButton
                   icon="calendar"
                   loading={busy === 'schedule'}
-                  onClick={() => run('schedule', () => homeServiceService.schedule(data.id, {
-                    scheduled_date: schedule.scheduled_date,
-                    scheduled_slot: schedule.scheduled_slot,
-                    scheduled_time: schedule.scheduled_time || null,
-                    worker_id: schedule.worker_id ? Number(schedule.worker_id) : null
-                  }), schedule.worker_id ? 'Programado y asignado: el trabajador ya lo ve en su App' : 'Programación guardada')}
+                  disabled={schedule.mode === 'ASIGNAR' && !schedule.worker_id}
+                  onClick={() => saveSchedule(false)}
                 >
-                  {schedule.worker_id ? 'Guardar y asignar' : 'Guardar programación'}
+                  {schedule.mode === 'ASIGNAR' ? 'Guardar y asignar' : (schedule.mode === 'PUBLICAR' ? 'Guardar y publicar' : 'Guardar programación')}
                 </UiButton>
               </div>
             </Section>
@@ -483,7 +631,7 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
           )}
 
           <Section title="Notas internas" icon="🗒️">
-            <textarea className="hsa-input hsa-textarea" rows={3} maxLength={1500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Coordinación con el cliente (no lo ve el cliente)" />
+            <textarea className="hsa-input hsa-textarea" rows={3} maxLength={1500} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Coordinación interna (no la ven el cliente ni el repartidor)" />
             <div className="hsa-row-actions">
               <UiButton size="sm" variant="ghost" loading={busy === 'notes'} onClick={() => run('notes', () => homeServiceService.saveNotes(data.id, notes), 'Notas guardadas')}>Guardar notas</UiButton>
             </div>
@@ -492,7 +640,7 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
           {canCancel && (
             <Section title="Cancelar servicio" icon="✖️">
               {!cancelOpen ? (
-                <UiButton variant="ghost" className="hsa-danger-btn" onClick={() => setCancelOpen(true)}>Cancelar solicitud…</UiButton>
+                <UiButton variant="ghost" className="hsa-danger-btn" onClick={() => setCancelOpen(true)}>Cancelar servicio…</UiButton>
               ) : (
                 <div className="hsa-inline-form">
                   <label className="hsa-label">Motivo (lo verá el cliente)
@@ -505,7 +653,7 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
                       className="hsa-danger-solid"
                       loading={busy === 'cancel'}
                       onClick={async () => {
-                        const ok = await run('cancel', () => homeServiceService.cancel(data.id, cancelReason), 'Solicitud cancelada');
+                        const ok = await run('cancel', () => homeServiceService.cancel(data.id, cancelReason), 'Servicio cancelado');
                         if (ok) setCancelOpen(false);
                       }}
                     >Confirmar cancelación</UiButton>
@@ -528,6 +676,7 @@ export const RequestDetailModal = ({ requestId, role, settings, workers, liveTic
           </Section>
         </div>
       </div>
+      <datalist id="hsa-zones-detail">{zones.map((z) => <option key={z} value={z} />)}</datalist>
     </UiModal>
   );
 };

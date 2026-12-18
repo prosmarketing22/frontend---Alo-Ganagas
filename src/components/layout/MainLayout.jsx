@@ -51,8 +51,18 @@ const gerenteMenuItems = [
     ]
   },
   { path: '/customer-credits', label: 'Créditos Clientes', icon: 'credits' },
+  {
+    label: 'Servicios',
+    icon: 'homeServices',
+    children: [
+      { path: '/home-services', label: 'Solicitudes / Programación' },
+      { path: '/home-services/new', label: 'Generar servicio' },
+      { path: '/home-services/costs', label: 'Costos (Insumos y Mano de obra)' },
+      { path: '/home-services/history', label: 'Historial de servicios' },
+      { path: '/home-services/reports', label: 'Reporte de servicios' }
+    ]
+  },
   { path: '/maintenance', label: 'Mantenimiento', icon: 'maintenance' },
-  { path: '/home-services', label: 'Solicitudes de Servicios', icon: 'homeServices' },
   { path: '/ganagas', label: 'Mi GANAGAS', icon: 'ganagas' },
   { path: '/osinergmin', label: 'OSINERGMIN', icon: 'document' },
   { path: '/cash-registers', label: 'Cajas', icon: 'cash' },
@@ -65,7 +75,7 @@ const gerenteMenuItems = [
       { path: '/settings/customer-service', label: 'Horario y Atención' },
       { path: '/settings/credit-risk', label: 'Riesgo de Cobranza' },
       { path: '/settings/maintenance', label: 'Mantenimiento Técnico' },
-      { path: '/settings/home-services', label: 'Servicios a Domicilio' },
+      { path: '/settings/home-services', label: 'Servicios (Tarifas y Costos)' },
       { path: '/settings/expense-categories', label: 'Categorías de Gastos' },
       { path: '/settings/email', label: 'Correo de Envío' },
       { path: '/settings/app-access', label: 'Plantillas de WhatsApp' },
@@ -83,8 +93,17 @@ const baseMenuItems = [
   { path: '/sales-history', label: 'Historial Ventas/Cobros', icon: 'sales' },
   { path: '/customer-credits', label: 'Créditos Clientes', icon: 'credits' },
   { path: '/inventory', label: 'Inventario y Préstamos', icon: 'inventory' },
+  {
+    label: 'Servicios',
+    icon: 'homeServices',
+    children: [
+      { path: '/home-services', label: 'Solicitudes / Programación' },
+      { path: '/home-services/new', label: 'Generar servicio' },
+      { path: '/home-services/costs', label: 'Aprobaciones e Insumos' },
+      { path: '/home-services/history', label: 'Historial de servicios' }
+    ]
+  },
   { path: '/maintenance', label: 'Mantenimiento', icon: 'maintenance' },
-  { path: '/home-services', label: 'Solicitudes de Servicios', icon: 'homeServices' },
   { path: '/cash-registers', label: 'Cajas', icon: 'cash' },
   { path: '/catalogs/warehouses', label: 'Almacenes', icon: 'warehouse' },
   { path: '/catalogs/products', label: 'Productos', icon: 'inventory' }
@@ -97,7 +116,7 @@ const repartidorMenuItems = [
   { path: '/repartidor/entregas', label: 'Mis Entregas', icon: 'delivery' },
   { path: '/repartidor/cobros', label: 'Cobros', icon: 'credits' },
   { path: '/repartidor/mantenimiento', label: 'Mantenimiento', icon: 'maintenance' },
-  { path: '/repartidor/servicios', label: 'Servicios a Domicilio', icon: 'homeServices', newBadgeKey: 'rep-servicios-domicilio' },
+  { path: '/repartidor/servicios', label: 'Servicios', icon: 'homeServices', newBadgeKey: 'rep-servicios-disponibles' },
   { path: '/repartidor/inventario', label: 'Cuadre de Inventario', icon: 'database', newBadgeKey: 'rep-cuadre-inventario' },
   { path: '/repartidor/notificaciones', label: 'Notificaciones', icon: 'bell' }
 ];

@@ -82,3 +82,9 @@
 .hs-photos__remove:disabled {
   opacity: 0.5;
 }
+
+/* Tonos adicionales de Servicios (En el domicilio y tipo de servicio) */
+.ui-badge--indigo { --tone-bg: #e0e7ff; --tone-fg: #4338ca; }
+.ui-badge--teal { --tone-bg: #ccfbf1; --tone-fg: #0f766e; }
+.hsa-status-chip--indigo { --chip-fg: #4338ca; --chip-bg: #e0e7ff; }
+.hsa-card--indigo { --accent: #6366f1; }

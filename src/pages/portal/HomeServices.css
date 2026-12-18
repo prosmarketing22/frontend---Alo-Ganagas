@@ -1237,3 +1237,4 @@ select.hsv-input--select {
     font-size: 0.9rem;
   }
 }
+.hsv-tone--indigo { --tone-bg: #e0e7ff; --tone-fg: #4338ca; }

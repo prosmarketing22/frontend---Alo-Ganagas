@@ -36,7 +36,7 @@ const useSection = (fetcher, initialData) => {
 };
 
 /**
- * Reporte de utilidad: tarjetas, utilidad por producto, detalle de ventas,
+ * Reporte de utilidad: tarjetas, utilidad general (productos + servicios), utilidad por producto, detalle de ventas,
  * bonos Ganagas, otros costos y gastos, catálogos de filtros y exportación.
  */
 export const useProfitReportApi = () => {
@@ -46,6 +46,7 @@ export const useProfitReportApi = () => {
   const bonuses = useSection(profitReportService.getBonuses, null);
   const expenses = useSection(profitReportService.getExpenses, null);
   const options = useSection(profitReportService.getFilterOptions, null);
+  const activities = useSection(profitReportService.getActivities, null);
 
   const getOrderDetail = useCallback(async (orderId) => {
     const response = await profitReportService.getOrderDetail(orderId);
@@ -57,7 +58,7 @@ export const useProfitReportApi = () => {
     return response.data;
   }, []);
 
-  return { summary, byProduct, orders, bonuses, expenses, options, getOrderDetail, getExport };
+  return { summary, byProduct, orders, bonuses, expenses, activities, options, getOrderDetail, getExport };
 };
 
 export default useProfitReportApi;

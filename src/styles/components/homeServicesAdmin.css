@@ -866,3 +866,612 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ============================================================
+   Servicios (Mantenimiento y Reparación · Lavado de Cocina) - diseño 2.png
+   Generar servicio, disponibilidad de repartidores, colas, aprobaciones y costos
+   ============================================================ */
+.hsa-sec--amber { border-color: #fde68a; background: #fffcf2; }
+.hsx-negative { color: #b91c1c !important; }
+.hsx-item-meta {
+  display: block;
+  margin-top: 2px;
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.76rem;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.hsx-form-grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.hsx-inline-label { display: inline-flex; align-items: center; gap: 8px; }
+.hsx-clickable { cursor: pointer; }
+.hsx-report-note { margin: -4px 0 12px; font-size: 0.82rem; }
+
+/* --- Generar servicio --- */
+.hsx-generate__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(320px, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.hsx-generate__form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hsx-generate__side {
+  position: sticky;
+  top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hsx-step {
+  border: 1px solid #dfe7f5;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--ui-card-shadow);
+}
+
+.hsx-step__head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px 0;
+}
+
+.hsx-step__head h3 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  color: var(--ui-navy, #0b2a66);
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.hsx-step__head h3 small {
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.hsx-step__n {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--ui-primary, #1565e6);
+  color: #ffffff;
+  font-size: 0.85rem;
+  font-weight: 800;
+}
+
+.hsx-step__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px 14px;
+}
+
+.hsx-customer-card {
+  padding: 10px 12px;
+  border: 1px solid #d6e4fb;
+  border-radius: 12px;
+  background: #f5f9ff;
+}
+
+.hsx-kind-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hsx-kind-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 112px;
+  padding: 12px;
+  border: 2px solid #dbe3f0;
+  border-radius: 14px;
+  background: #ffffff;
+  color: var(--ui-navy, #0b2a66);
+  font-family: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+}
+
+.hsx-kind-card strong {
+  font-size: 0.95rem;
+  line-height: 1.25;
+}
+
+.hsx-kind-card:hover {
+  border-color: #93b4f5;
+}
+
+.hsx-kind-card.is-active {
+  border-color: var(--ui-primary, #1565e6);
+  background: var(--ui-primary-softer, #f2f7ff);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.hsx-kind-card__check {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--ui-primary, #1565e6);
+  color: #ffffff;
+}
+
+.hsx-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.hsx-dispatch {
+  display: grid;
+  gap: 8px;
+}
+
+.hsx-dispatch__option {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1.5px solid #dbe3f0;
+  border-radius: 12px;
+  background: #ffffff;
+  cursor: pointer;
+}
+
+.hsx-dispatch__option input {
+  margin-top: 3px;
+}
+
+.hsx-dispatch__option span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hsx-dispatch__option strong {
+  color: var(--ui-text, #1d2f4f);
+  font-size: 0.9rem;
+}
+
+.hsx-dispatch__option small {
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.8rem;
+}
+
+.hsx-dispatch__option.is-active {
+  border-color: var(--ui-primary, #1565e6);
+  background: var(--ui-primary-softer, #f2f7ff);
+}
+
+.hsx-dispatch--compact .hsx-dispatch__option {
+  padding: 7px 10px;
+}
+
+.hsx-selected-worker {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: #ecfdf3;
+  color: #166534;
+  font-size: 0.88rem;
+}
+
+.hsx-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hsx-conflict p {
+  margin: 4px 0 0;
+}
+
+.hsx-generate__submit {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.hsx-generate__submit .ui-btn {
+  min-width: 240px;
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+.hsx-summary {
+  padding: 12px 14px;
+  border: 1px solid #dfe7f5;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: var(--ui-card-shadow);
+}
+
+.hsx-summary h3 {
+  margin: 0 0 8px;
+  color: var(--ui-navy, #0b2a66);
+  font-size: 1rem;
+}
+
+.hsx-summary dl {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+}
+
+.hsx-summary dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.86rem;
+}
+
+.hsx-summary dt {
+  color: var(--ui-text-muted, #5a6a86);
+}
+
+.hsx-summary dd {
+  margin: 0;
+  color: var(--ui-text, #1d2f4f);
+  font-weight: 700;
+  text-align: right;
+}
+
+/* --- Disponibilidad de repartidores --- */
+.hsx-avail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #dfe7f5;
+  border-radius: 14px;
+  background: #ffffff;
+}
+
+.hsx-avail__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.hsx-avail__head > div:first-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.hsx-avail__head strong {
+  color: var(--ui-navy, #0b2a66);
+  font-size: 0.95rem;
+}
+
+.hsx-avail__head small {
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.78rem;
+}
+
+.hsx-avail__tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hsx-avail__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 460px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.hsx-worker {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1.5px solid #e3e9f4;
+  border-radius: 12px;
+  background: #ffffff;
+  color: inherit;
+  font-family: inherit;
+  text-align: left;
+}
+
+button.hsx-worker {
+  cursor: pointer;
+}
+
+button.hsx-worker:hover {
+  border-color: #93b4f5;
+}
+
+.hsx-worker.is-selected {
+  border-color: var(--ui-primary, #1565e6);
+  background: var(--ui-primary-softer, #f2f7ff);
+  box-shadow: var(--ui-focus-ring);
+}
+
+.hsx-worker.is-disabled {
+  opacity: 0.6;
+}
+
+.hsx-worker.is-busy {
+  border-color: #fecaca;
+}
+
+.hsx-worker__main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hsx-worker__name {
+  color: var(--ui-text, #1d2f4f);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.hsx-worker__badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.hsx-worker__radio {
+  width: 16px;
+  height: 16px;
+  border: 2px solid #94a3b8;
+  border-radius: 50%;
+}
+
+.hsx-worker__radio.is-on {
+  border-color: var(--ui-primary, #1565e6);
+  background: radial-gradient(circle, var(--ui-primary, #1565e6) 45%, #ffffff 50%);
+}
+
+.hsx-worker__agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 0.78rem;
+}
+
+.hsx-agenda-item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.hsx-agenda-item.is-conflict {
+  padding: 2px 6px;
+  border-radius: 8px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-weight: 700;
+}
+
+.hsx-avail-page {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* --- Colas de trabajo --- */
+.hsx-queues {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.hsx-queue {
+  --q-fg: #1d4ed8;
+  --q-bg: #eff6ff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1.5px solid transparent;
+  border-radius: 12px;
+  background: var(--q-bg);
+  color: var(--q-fg);
+  font-family: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hsx-queue span {
+  flex: 1;
+}
+
+.hsx-queue strong {
+  font-size: 1.15rem;
+}
+
+.hsx-queue.is-active {
+  border-color: var(--q-fg);
+  box-shadow: 0 0 0 3px rgba(21, 101, 230, 0.1);
+}
+
+.hsx-queue--sky { --q-fg: #0369a1; --q-bg: #e0f2fe; }
+.hsx-queue--amber { --q-fg: #b45309; --q-bg: #fef3c7; }
+.hsx-queue--red { --q-fg: #b91c1c; --q-bg: #fee2e2; }
+.hsx-queue--violet { --q-fg: #6d28d9; --q-bg: #ede9fe; }
+
+.hsx-queue-note {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-size: 0.88rem;
+}
+
+.hsx-returned {
+  color: #b91c1c !important;
+}
+
+/* --- Productos e insumos / costos --- */
+.hsx-item-actions {
+  white-space: nowrap;
+}
+
+.hsx-item-actions .hsa-mini-btn + .hsa-mini-btn {
+  margin-left: 4px;
+}
+
+.hsx-mini-btn--ok {
+  border-color: #86efac !important;
+  background: #f0fdf4 !important;
+  color: #166534 !important;
+}
+
+.hsx-source-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.hsx-items-footer {
+  justify-content: space-between;
+}
+
+.hsx-cost-table td {
+  padding: 7px 10px;
+}
+
+.hsx-cost-table__total td {
+  background: #eef3fb;
+  font-weight: 800;
+}
+
+.hsx-cost-table__profit td {
+  background: #e8f8ee;
+  color: #166534;
+  font-size: 1.02rem;
+  font-weight: 800;
+}
+
+.hsx-cost-table__profit.is-negative td {
+  background: #fdecec;
+  color: #b91c1c;
+}
+
+.hsx-costs-edit {
+  margin-top: 8px;
+}
+
+.hsx-costs-edit summary {
+  color: var(--ui-primary, #1565e6);
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.hsx-costs-edit[open] summary {
+  margin-bottom: 8px;
+}
+
+.hsx-approvals {
+  margin: 10px 0;
+}
+
+.hsx-approval-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hsx-approval-list button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 1px solid #fde68a;
+  border-radius: 10px;
+  background: #ffffff;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hsx-approval-list button span {
+  flex: 1;
+  color: var(--ui-text-muted, #5a6a86);
+  font-size: 0.86rem;
+}
+
+.hsx-services-table td {
+  vertical-align: top;
+}
+
+.hsx-services-table tfoot td {
+  background: var(--ui-table-foot, #e7effb);
+  font-weight: 800;
+}
+
+@media (max-width: 1100px) {
+  .hsx-generate__grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hsx-generate__side {
+    position: static;
+  }
+
+  .hsx-queues {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .hsx-kind-cards,
+  .hsx-form-grid--3 {
+    grid-template-columns: 1fr;
+  }
+
+  .hsx-queues {
+    grid-template-columns: 1fr;
+  }
+
+  .hsx-generate__submit .ui-btn {
+    width: 100%;
+  }
+}

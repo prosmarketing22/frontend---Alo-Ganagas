@@ -138,8 +138,38 @@ export const exportProfitReport = (data, { periodLabel, filterLines = [] } = {})
     'Asignado al reporte': money(e.allocated_amount)
   }));
 
+  // Utilidad general: productos + servicios (Mantenimiento y Reparación, Lavado de Cocina)
+  const activityRows = (data.activities?.rows || []).map(row => ({
+    Actividad: row.label,
+    Cantidad: row.group === 'AJUSTES' ? '' : row.count,
+    Ingresos: money(row.income),
+    'Costo de productos': money(row.product_cost),
+    'Mano de obra': money(row.labor_cost),
+    'Otros costos y bonos': money(row.other_costs),
+    'Costo total': money(row.total_cost),
+    Utilidad: money(row.profit),
+    'Margen %': marginValue(row.margin)
+  }));
+  if (data.activities?.total && activityRows.length > 0) {
+    const t = data.activities.total;
+    activityRows.push({
+      Actividad: 'UTILIDAD GENERAL',
+      Cantidad: '',
+      Ingresos: money(t.income),
+      'Costo de productos': money(t.product_cost),
+      'Mano de obra': money(t.labor_cost),
+      'Otros costos y bonos': money(t.other_costs),
+      'Costo total': money(t.total_cost),
+      Utilidad: money(t.profit),
+      'Margen %': marginValue(t.margin)
+    });
+  }
+
   const workbook = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(workbook, summarySheet, 'Resumen');
+  if (activityRows.length > 0) {
+    XLSX.utils.book_append_sheet(workbook, sheetFromRows(activityRows, [42, 10, 13, 15, 13, 16, 13, 13, 10]), 'Utilidad general');
+  }
   XLSX.utils.book_append_sheet(workbook, sheetFromRows(productRows, [28, 16, 16, 16, 12, 9, 10, 12, 12, 12, 12, 13, 13, 13, 13, 13, 11]), 'Utilidad por producto');
   XLSX.utils.book_append_sheet(workbook, sheetFromRows(orderRows, [16, 20, 12, 10, 28, 36, 22, 16, 40, 12, 12, 12, 12, 13, 13, 13, 13, 13, 11, 14]), 'Detalle de ventas');
   XLSX.utils.book_append_sheet(workbook, sheetFromRows(bonusRows, [20, 28, 36, 30, 20, 16, 16, 14, 24, 40, 11, 13, 10]), 'Bonos Ganagas');

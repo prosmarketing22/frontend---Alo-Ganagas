@@ -1,10 +1,11 @@
 import { apiClient } from './apiClient.js';
 
 // ============================================================
-// SERVICIOS A DOMICILIO (Lavado de Cocina)
+// SERVICIOS A DOMICILIO (Mantenimiento y Reparación · Lavado de Cocina)
 // Cliente: catálogo, solicitar, consultar, aceptar precio, cancelar.
-// Gerencia / Base: solicitudes, coordinación, pagos, reportes y tarifas.
-// Trabajador (REPARTIDOR): servicios asignados, estados, fotos y cierre.
+// Gerencia / Base: generar servicio, publicar/asignar, aprobaciones, pagos, reportes.
+// GERENTE: tarifas, costos y repartidores habilitados.
+// Repartidor: servicios disponibles, aceptar/devolver, atención, insumos, fotos y cierre.
 // ============================================================
 
 const BASE = '/home-services';
@@ -31,7 +32,17 @@ export const homeServiceService = {
   // ---------- Gerencia / Base ----------
   list: (params) => apiClient.get(`${BASE}${toQuery(params)}`),
   getDetail: (id) => apiClient.get(`${BASE}/${id}`),
-  getWorkers: () => apiClient.get(`${BASE}/workers`),
+  /** Disponibilidad: { date, kind, time, minutes, exclude_request_id } */
+  getWorkers: (params = {}) => apiClient.get(`${BASE}/workers${toQuery(params)}`),
+  /** Generar servicio (Gerencia / Base) */
+  create: (data) => apiClient.post(BASE, data),
+  updateDetails: (id, data) => apiClient.put(`${BASE}/${id}/details`, data),
+  addItem: (id, data) => apiClient.post(`${BASE}/${id}/items`, data),
+  decideItem: (id, itemId, data) => apiClient.post(`${BASE}/${id}/items/${itemId}/decision`, data),
+  voidItem: (id, itemId, reason) => apiClient.post(`${BASE}/${id}/items/${itemId}/void`, { reason }),
+  getItemsCatalog: () => apiClient.get(`${BASE}/items-catalog`),
+  getTechnicians: () => apiClient.get(`${BASE}/technicians`),
+  saveTechnician: (userId, data) => apiClient.put(`${BASE}/technicians/${userId}`, data),
   getCustomerHistory: (customerId) => apiClient.get(`${BASE}/customers/${customerId}`),
   evaluate: (id) => apiClient.post(`${BASE}/${id}/evaluate`, {}),
   setPrice: (id, agreedPrice) => apiClient.put(`${BASE}/${id}/price`, { agreed_price: agreedPrice }),
@@ -47,9 +58,18 @@ export const homeServiceService = {
   saveSettings: (data) => apiClient.put(`${BASE}/settings`, data),
 
   // ---------- Trabajador ----------
+  /** scope: available (para aceptar) | active (mis servicios) | history */
   getWorkerRequests: (scope = 'active') => apiClient.get(`${BASE}/worker/requests${toQuery({ scope })}`),
+  getWorkerCounters: () => apiClient.get(`${BASE}/worker/counters`),
   getWorkerRequest: (id) => apiClient.get(`${BASE}/worker/requests/${id}`),
+  getWorkerItemsCatalog: () => apiClient.get(`${BASE}/worker/items-catalog`),
+  acceptService: (id) => apiClient.post(`${BASE}/worker/requests/${id}/accept`, {}),
+  returnService: (id, reason) => apiClient.post(`${BASE}/worker/requests/${id}/return`, { reason }),
+  confirmAttention: (id) => apiClient.post(`${BASE}/worker/requests/${id}/confirm-attention`, {}),
   markOnTheWay: (id) => apiClient.post(`${BASE}/worker/requests/${id}/on-the-way`, {}),
+  markArrived: (id) => apiClient.post(`${BASE}/worker/requests/${id}/arrived`, {}),
+  addWorkerItem: (id, data) => apiClient.post(`${BASE}/worker/requests/${id}/items`, data),
+  voidWorkerItem: (id, itemId, reason) => apiClient.post(`${BASE}/worker/requests/${id}/items/${itemId}/void`, { reason }),
   startService: (id) => apiClient.post(`${BASE}/worker/requests/${id}/start`, {}),
   uploadPhoto: (id, slot, file) => {
     const formData = new FormData();

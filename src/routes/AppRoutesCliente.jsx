@@ -29,7 +29,7 @@ import { HomeServicesPage } from '../pages/portal/HomeServicesPage';
 import { KitchenCleaningRequestPage } from '../pages/portal/KitchenCleaningRequestPage';
 import { HomeServiceDetailPage } from '../pages/portal/HomeServiceDetailPage';
 import { RepartidorServiciosPage } from '../pages/repartidor/RepartidorServiciosPage';
-import { RepartidorServicioLavadoPage } from '../pages/repartidor/RepartidorServicioLavadoPage';
+import { RepartidorServicioDetallePage } from '../pages/repartidor/RepartidorServicioDetallePage';
 
 // Módulo REPARTIDOR
 import { RepartidorPage } from '../pages/repartidor/RepartidorPage';
@@ -116,7 +116,7 @@ export const AppRoutesCliente = () => {
         <Route path="/repartidor/mantenimiento" element={repartidorRoute(<RepartidorMantenimientoPage />)} />
         <Route path="/repartidor/mantenimiento/:scheduleId/servicio" element={repartidorRoute(<RepartidorServicioMantenimientoPage />)} />
         <Route path="/repartidor/servicios" element={repartidorRoute(<RepartidorServiciosPage />)} />
-        <Route path="/repartidor/servicios/:id" element={repartidorRoute(<RepartidorServicioLavadoPage />)} />
+        <Route path="/repartidor/servicios/:id" element={repartidorRoute(<RepartidorServicioDetallePage />)} />
         <Route path="/repartidor/caja" element={repartidorRoute(<RepartidorCajaPage />)} />
         <Route path="/repartidor/inventario" element={repartidorRoute(<RepartidorInventarioPage />)} />
         <Route path="/repartidor/notificaciones" element={repartidorRoute(<RepartidorNotificacionesPage />)} />

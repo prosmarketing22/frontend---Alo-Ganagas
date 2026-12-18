@@ -80,8 +80,8 @@ export const ProductDetailSheet = ({ product, cartItem, onClose, onConfirm }) =>
 
         <div className="of-detail__prices">
           <div className={`of-detail__price ${special ? 'is-regular' : ''}`}>
-            <span>Precio regular</span>
-            <strong>{formatMoney(product.regular_price ?? product.price)}{unit && <small> {unit}</small>}</strong>
+            <span>{special || Number(product.price) === Number(product.regular_price) ? 'Precio regular' : 'Precio'}</span>
+            <strong>{formatMoney(special ? product.regular_price : product.price)}{unit && <small> {unit}</small>}</strong>
           </div>
           {special && (
             <div className="of-detail__price is-special">

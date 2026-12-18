@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
-import { PageHeader, UiButton, StatusBadge, LineTabs, TablePagination, UiIcon } from '../../components/ui';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
+import { PageHeader, UiButton, StatusBadge, LineTabs, TablePagination, UiIcon, UiSegmented } from '../../components/ui';
 import { CustomerIdentity } from '../../components/common/CustomerIdentity';
 import { DateRangePicker } from '../../components/common/DateRangePicker';
 import { StoveIcon } from '../../components/homeServices/HomeServiceIcons';
 import { RequestDetailModal } from '../../components/homeServices/admin/RequestDetailModal';
-import { HomeServiceReports } from '../../components/homeServices/admin/HomeServiceReports';
+import { WorkerAvailabilityPanel } from '../../components/homeServices/admin/WorkerAvailabilityPanel';
 import { homeServiceService } from '../../services/homeServiceService';
 import { useAuth } from '../../features/auth/useAuth';
 import { useSocket } from '../../features/socket/SocketContext';
@@ -16,13 +16,17 @@ import {
   formatDateTime,
   formatDay,
   formatSoles,
+  kindLabel,
+  kindTone,
   kitchenText,
+  limaToday,
   serviceWhen,
   slotShort,
   statusLabel,
   statusTone,
   telLink,
-  whatsappLink
+  whatsappLink,
+  workText
 } from '../../utils/homeServiceLabels';
 import '../../styles/components/homeServices.css';
 import '../../styles/components/homeServicesAdmin.css';
@@ -33,18 +37,37 @@ const STATUS_FILTERS = [
   { value: 'TODAS', label: 'Todas' }
 ];
 
+const QUEUES = [
+  { value: 'DISPONIBLES', label: 'Publicados (esperan repartidor)', tone: 'sky', icon: 'send' },
+  { value: 'POR_ASIGNAR', label: 'Por asignar', tone: 'amber', icon: 'users' },
+  { value: 'DEVUELTOS', label: 'Devueltos', tone: 'red', icon: 'rotate' },
+  { value: 'APROBACIONES', label: 'Aprobaciones de insumos', tone: 'violet', icon: 'checkCircle' }
+];
+
+const KIND_OPTIONS = [
+  { value: '', label: 'Todos' },
+  { value: 'MANTENIMIENTO_REPARACION', label: 'Mantenimiento' },
+  { value: 'LAVADO_COCINA', label: 'Lavado' }
+];
+
 const RequestCard = ({ request, onOpen }) => {
   const phone = request.contact_phone || request.customer_phone;
   const tel = telLink(phone);
-  const wa = whatsappLink(phone, `Hola ${request.customer_name?.split(' ')[0] || ''}, te escribimos de Aló Ganagas por tu solicitud de lavado de cocina ${request.code}.`);
+  const wa = whatsappLink(phone, `Hola ${request.customer_name?.split(' ')[0] || ''}, te escribimos de Aló Ganagas por tu servicio de ${kindLabel(request.service_kind).toLowerCase()} ${request.code}.`);
   const payment = request.status === 'FINALIZADO' ? PAYMENT_STATUS[request.payment_status] : null;
+  const isMaintenance = request.service_kind === 'MANTENIMIENTO_REPARACION';
   return (
     <article className={`hsa-card hsa-card--${statusTone(request.status)}`}>
       <header className="hsa-card__head">
         <button type="button" className="hsa-card__code" onClick={onOpen}>{request.code}</button>
+        <StatusBadge tone={kindTone(request.service_kind)} variant="outline" size="sm">{kindLabel(request.service_kind)}</StatusBadge>
         <StatusBadge tone={statusTone(request.status)} size="sm">{statusLabel(request.status)}</StatusBadge>
+        {request.is_available && <StatusBadge tone="sky" variant="outline" size="sm">Publicado</StatusBadge>}
+        {request.needs_assignment && <StatusBadge tone="amber" variant="outline" size="sm">Por asignar</StatusBadge>}
+        {request.return_count > 0 && request.status === 'CONFIRMADO' && <StatusBadge tone="red" variant="outline" size="sm">Devuelto</StatusBadge>}
+        {request.pending_approvals > 0 && <StatusBadge tone="violet" size="sm">{request.pending_approvals} por aprobar</StatusBadge>}
         {payment && <StatusBadge tone={payment.tone} variant="outline" size="sm">{payment.label}</StatusBadge>}
-        <span className="hsa-card__date" title="Fecha y hora de registro">{formatDateTime(request.date_time_registration)}</span>
+        <span className="hsa-card__date" title="Fecha y hora de registro">{request.origin === 'OFICINA' ? 'Oficina' : 'App'} · {formatDateTime(request.date_time_registration)}</span>
       </header>
 
       <div className="hsa-card__main">
@@ -57,14 +80,20 @@ const RequestCard = ({ request, onOpen }) => {
             details={[phone ? `📱 ${phone}` : null, request.reference ? `Ref.: ${request.reference}` : null]}
           />
           <dl className="hsa-card__facts">
-            <div><dt>Cocina</dt><dd>{kitchenText(request)}</dd></div>
-            <div><dt>Limpieza</dt><dd>{request.cleaning_type_label}</dd></div>
-            <div><dt>Fecha solicitada</dt><dd>{formatDay(request.preferred_date)} · {slotShort(request.preferred_slot_label)}</dd></div>
-            {request.scheduled_date && <div><dt>Programado</dt><dd>{serviceWhen(request)}</dd></div>}
-            {request.worker_name && <div><dt>Trabajador</dt><dd>{request.worker_name}</dd></div>}
+            <div><dt>{isMaintenance ? 'Trabajo' : 'Limpieza'}</dt><dd>{workText(request)}</dd></div>
+            {request.kitchen_type_label && <div><dt>Cocina</dt><dd>{kitchenText(request)}</dd></div>}
+            {request.scheduled_date
+              ? <div><dt>Programado</dt><dd>{serviceWhen(request)}</dd></div>
+              : <div><dt>Fecha solicitada</dt><dd>{formatDay(request.preferred_date)} · {slotShort(request.preferred_slot_label)}</dd></div>}
+            {(request.service_zone || request.district) && <div><dt>Zona</dt><dd>{request.service_zone || request.district}</dd></div>}
+            {request.worker_name && <div><dt>Repartidor</dt><dd>{request.worker_name}</dd></div>}
             <div><dt>Precio</dt><dd className="hsa-card__price">{request.final_price !== null ? formatSoles(request.final_price) : 'Por cotizar'}</dd></div>
           </dl>
-          {request.notes && <p className="hsa-card__notes">“{request.notes}”</p>}
+          {request.work_description && <p className="hsa-card__notes">“{request.work_description}”</p>}
+          {!request.work_description && request.notes && <p className="hsa-card__notes">“{request.notes}”</p>}
+          {request.return_count > 0 && request.status === 'CONFIRMADO' && request.last_return_reason && (
+            <p className="hsa-card__notes hsx-returned">↩️ Devuelto: “{request.last_return_reason}”</p>
+          )}
         </div>
         {request.photo_path ? (
           <button type="button" className="hsa-card__photo" onClick={onOpen} title="Foto enviada por el cliente">
@@ -85,19 +114,23 @@ const RequestCard = ({ request, onOpen }) => {
 };
 
 /**
- * Solicitudes de Servicios (Lavado de Cocina a domicilio) para Gerencia y Base.
- * Gerencia ve además los Reportes y entra a las tarifas generales.
+ * Servicios › Solicitudes / Programación (Gerencia y Base).
+ * Solicitudes de la App y servicios generados por la oficina de Mantenimiento y Reparación y de
+ * Lavado de Cocina: coordinar, publicar o asignar, aprobar insumos y ver la disponibilidad.
  */
 export const HomeServicesAdminPage = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { getUserRole } = useAuth();
   const role = getUserRole();
   const isGerente = role === 'GERENTE';
   const { socket } = useSocket() || {};
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const [tab, setTab] = useState(searchParams.get('tab') === 'reports' && isGerente ? 'reports' : 'requests');
+  const [tab, setTab] = useState(searchParams.get('tab') === 'availability' ? 'availability' : 'requests');
   const [status, setStatus] = useState('ABIERTAS');
+  const [queue, setQueue] = useState('');
+  const [kind, setKind] = useState('');
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
   const [range, setRange] = useState({ start: '', end: '' });
@@ -105,6 +138,8 @@ export const HomeServicesAdminPage = () => {
   const [onlyPending, setOnlyPending] = useState(false);
   const [sort, setSort] = useState('recent');
   const [page, setPage] = useState(1);
+  const [availDate, setAvailDate] = useState(limaToday());
+  const [availKind, setAvailKind] = useState('');
 
   const [result, setResult] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -112,23 +147,31 @@ export const HomeServicesAdminPage = () => {
   const [settings, setSettings] = useState(null);
   const [workers, setWorkers] = useState([]);
   const [liveTick, setLiveTick] = useState(0);
-
   const openId = Number(searchParams.get('id')) || null;
+  // Mensaje de «Generar servicio»: solo para el servicio recién creado
+  const [initial] = useState({ id: openId, notice: location.state?.notice || null });
   const openIdRef = useRef(openId);
   openIdRef.current = openId;
+
+  // Enlaces antiguos a los reportes
+  useEffect(() => {
+    if (searchParams.get('tab') === 'reports' && isGerente) navigate('/home-services/reports', { replace: true });
+  }, [searchParams, isGerente, navigate]);
 
   useEffect(() => {
     const timer = setTimeout(() => setDebouncedSearch(search.trim()), 350);
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => { setPage(1); }, [status, debouncedSearch, range.start, range.end, workerId, onlyPending, sort]);
+  useEffect(() => { setPage(1); }, [status, queue, kind, debouncedSearch, range.start, range.end, workerId, onlyPending, sort]);
 
   const load = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setLoading(true);
     try {
       const response = await homeServiceService.list({
-        status,
+        status: queue ? 'ABIERTAS' : status,
+        queue: queue || undefined,
+        service_kind: kind || undefined,
         q: debouncedSearch || undefined,
         date_from: range.start || undefined,
         date_to: range.end || undefined,
@@ -145,20 +188,16 @@ export const HomeServicesAdminPage = () => {
     } finally {
       setLoading(false);
     }
-  }, [status, debouncedSearch, range.start, range.end, workerId, onlyPending, sort, page]);
+  }, [status, queue, kind, debouncedSearch, range.start, range.end, workerId, onlyPending, sort, page]);
 
   useEffect(() => { if (tab === 'requests') load(); }, [load, tab]);
 
-  const loadWorkers = useCallback(() => {
-    homeServiceService.getWorkers().then((r) => setWorkers(r.data || [])).catch(() => {});
-  }, []);
-
   useEffect(() => {
     homeServiceService.getSettings().then((r) => setSettings(r.data)).catch(() => {});
-    loadWorkers();
-  }, [loadWorkers]);
+    homeServiceService.getWorkers({ date: limaToday() }).then((r) => setWorkers(r.data?.workers || [])).catch(() => {});
+  }, []);
 
-  // Tiempo real: nuevas solicitudes, acciones del cliente y avances del trabajador
+  // Tiempo real: nuevas solicitudes, acciones del cliente y avances del repartidor
   const loadRef = useRef(load);
   loadRef.current = load;
   useEffect(() => {
@@ -180,7 +219,6 @@ export const HomeServicesAdminPage = () => {
     const next = new URLSearchParams(searchParams);
     next.set('id', String(id));
     setSearchParams(next);
-    loadWorkers();
   };
 
   const closeRequest = () => {
@@ -192,11 +230,12 @@ export const HomeServicesAdminPage = () => {
   const changeTab = (value) => {
     setTab(value);
     const next = new URLSearchParams(searchParams);
-    if (value === 'reports') next.set('tab', 'reports'); else next.delete('tab');
+    if (value === 'availability') next.set('tab', 'availability'); else next.delete('tab');
     setSearchParams(next, { replace: true });
   };
 
   const counts = result?.counts || {};
+  const queues = result?.queues || {};
   const requests = result?.data || [];
   const pagination = result?.pagination
     ? { ...result.pagination, totalPages: result.pagination.pages }
@@ -206,53 +245,84 @@ export const HomeServicesAdminPage = () => {
     <div className="hsa-page">
       <PageHeader
         icon={<StoveIcon size={30} strokeWidth={1.9} />}
-        title="Solicitudes de Servicios"
-        subtitle="Lavado de cocinas a domicilio: recibe, coordina el precio, programa y asigna al trabajador."
+        title="Solicitudes / Programación"
+        subtitle="Mantenimiento y Reparación · Lavado de Cocina: coordina, publica o asigna al repartidor y sigue la atención."
         actions={(
           <>
+            <UiButton icon="plus" onClick={() => navigate('/home-services/new')}>Generar servicio</UiButton>
             <UiButton variant="outline" icon="refresh" onClick={() => load()} disabled={loading}>Actualizar</UiButton>
-            {isGerente && <UiButton variant="outline" icon="settings" onClick={() => navigate('/settings/home-services')}>Tarifas y opciones</UiButton>}
+            {isGerente && <UiButton variant="outline" icon="settings" onClick={() => navigate('/settings/home-services')}>Tarifas y costos</UiButton>}
           </>
         )}
       />
 
-      {isGerente && (
-        <LineTabs
-          value={tab}
-          onChange={changeTab}
-          tabs={[
-            { value: 'requests', label: 'Solicitudes' },
-            { value: 'reports', label: 'Reportes' }
-          ]}
-        />
-      )}
+      <LineTabs
+        value={tab}
+        onChange={changeTab}
+        tabs={[
+          { value: 'requests', label: 'Solicitudes y servicios' },
+          { value: 'availability', label: 'Disponibilidad de repartidores' }
+        ]}
+      />
 
-      {tab === 'reports' && isGerente ? (
-        <HomeServiceReports />
+      {tab === 'availability' ? (
+        <div className="hsx-avail-page">
+          <div className="hsa-toolbar">
+            <label className="hsa-label hsx-inline-label">Fecha
+              <input className="hsa-input hsa-input--inline" type="date" value={availDate} onChange={(e) => setAvailDate(e.target.value || limaToday())} />
+            </label>
+            <UiSegmented size="sm" value={availKind} onChange={setAvailKind} options={KIND_OPTIONS} ariaLabel="Tipo de servicio" />
+          </div>
+          <WorkerAvailabilityPanel date={availDate} kind={availKind || undefined} />
+        </div>
       ) : (
         <>
-          <div className="hsa-status-chips" role="tablist" aria-label="Estados">
-            {STATUS_FILTERS.map((f) => (
+          <div className="hsx-queues">
+            {QUEUES.map((q) => (
               <button
-                key={f.value}
+                key={q.value}
                 type="button"
-                role="tab"
-                aria-selected={status === f.value}
-                className={`hsa-status-chip ${status === f.value ? 'is-active' : ''} hsa-status-chip--${f.value === 'ABIERTAS' || f.value === 'TODAS' ? 'navy' : statusTone(f.value)}`}
-                onClick={() => setStatus(f.value)}
+                className={`hsx-queue hsx-queue--${q.tone} ${queue === q.value ? 'is-active' : ''}`}
+                onClick={() => setQueue(queue === q.value ? '' : q.value)}
               >
-                {f.label}
-                <span className="hsa-status-chip__count">{counts[f.value] ?? 0}</span>
+                <UiIcon name={q.icon} size={16} />
+                <span>{q.label}</span>
+                <strong>{queues[q.value] ?? 0}</strong>
               </button>
             ))}
           </div>
 
+          {!queue && (
+            <div className="hsa-status-chips" role="tablist" aria-label="Estados">
+              {STATUS_FILTERS.map((f) => (
+                <button
+                  key={f.value}
+                  type="button"
+                  role="tab"
+                  aria-selected={status === f.value}
+                  className={`hsa-status-chip ${status === f.value ? 'is-active' : ''} hsa-status-chip--${f.value === 'ABIERTAS' || f.value === 'TODAS' ? 'navy' : statusTone(f.value)}`}
+                  onClick={() => setStatus(f.value)}
+                >
+                  {f.label}
+                  <span className="hsa-status-chip__count">{counts[f.value] ?? 0}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          {queue && (
+            <p className="hsx-queue-note">
+              Mostrando: <strong>{QUEUES.find((q) => q.value === queue)?.label}</strong>
+              <button type="button" className="hsa-mini-btn" onClick={() => setQueue('')}>Quitar filtro</button>
+            </p>
+          )}
+
           <div className="hsa-toolbar">
+            <UiSegmented size="sm" value={kind} onChange={setKind} options={KIND_OPTIONS} ariaLabel="Tipo de servicio" />
             <label className="hsa-search">
               <UiIcon name="search" size={16} />
               <input
                 type="search"
-                placeholder="Buscar por código, cliente, celular o dirección"
+                placeholder="Buscar por código, cliente, celular, dirección o zona"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
               />
@@ -265,8 +335,8 @@ export const HomeServicesAdminPage = () => {
                 onChange={({ startDate, endDate }) => setRange({ start: startDate || '', end: endDate || startDate || '' })}
               />
             </div>
-            <select className="hsa-input hsa-input--inline" value={workerId} onChange={(e) => setWorkerId(e.target.value)} aria-label="Trabajador">
-              <option value="">Todos los trabajadores</option>
+            <select className="hsa-input hsa-input--inline" value={workerId} onChange={(e) => setWorkerId(e.target.value)} aria-label="Repartidor">
+              <option value="">Todos los repartidores</option>
               {workers.map((w) => <option key={w.id} value={w.id}>{w.full_name}</option>)}
             </select>
             <select className="hsa-input hsa-input--inline" value={sort} onChange={(e) => setSort(e.target.value)} aria-label="Orden">
@@ -286,7 +356,8 @@ export const HomeServicesAdminPage = () => {
           ) : requests.length === 0 ? (
             <div className="hsa-empty">
               <StoveIcon size={40} />
-              <p>{status === 'ABIERTAS' ? 'No hay solicitudes en curso.' : 'No hay solicitudes con estos filtros.'}</p>
+              <p>{status === 'ABIERTAS' && !queue ? 'No hay servicios en curso.' : 'No hay servicios con estos filtros.'}</p>
+              <UiButton size="sm" variant="outline" icon="plus" onClick={() => navigate('/home-services/new')}>Generar servicio</UiButton>
             </div>
           ) : (
             <div className={`hsa-cards ${loading ? 'is-loading' : ''}`}>
@@ -294,7 +365,7 @@ export const HomeServicesAdminPage = () => {
             </div>
           )}
 
-          <TablePagination pagination={pagination} onPageChange={setPage} itemLabel="solicitudes" disabled={loading} />
+          <TablePagination pagination={pagination} onPageChange={setPage} itemLabel="servicios" disabled={loading} />
         </>
       )}
 
@@ -304,10 +375,10 @@ export const HomeServicesAdminPage = () => {
           requestId={openId}
           role={role}
           settings={settings}
-          workers={workers}
           liveTick={liveTick}
+          initialNotice={initial.id === openId ? initial.notice : null}
           onClose={closeRequest}
-          onUpdated={() => { load({ silent: true }); loadWorkers(); }}
+          onUpdated={() => load({ silent: true })}
         />
       )}
     </div>

@@ -103,8 +103,8 @@ export const CashRegisterMovementsModal = ({ cashRegisterId, onClose }) => {
       type: 'service',
       id: `service-${s.id}`,
       date: s.paid_at,
-      description: `Servicio de Lavado · ${s.code}`,
-      detail: [s.customer_name || 'Cliente', s.cleaning_type_label].filter(Boolean).join(' · '),
+      description: `${s.service_kind === 'MANTENIMIENTO_REPARACION' ? 'Servicio de Mantenimiento' : 'Servicio de Lavado'} · ${s.code}`,
+      detail: [s.customer_name || 'Cliente', s.service_kind === 'MANTENIMIENTO_REPARACION' ? s.work_type_label : s.cleaning_type_label].filter(Boolean).join(' · '),
       address: [s.address, s.district].filter(Boolean).join(' - '),
       method: s.payment_method,
       amount: parseFloat(s.amount)

@@ -135,10 +135,10 @@ export const CashRegisterDetailModal = ({
       type: 'service',
       id: `service-${s.id}`,
       date: s.paid_at,
-      title: `Servicio de Lavado · ${s.code}`,
+      title: `${s.service_kind === 'MANTENIMIENTO_REPARACION' ? 'Servicio de Mantenimiento' : 'Servicio de Lavado'} · ${s.code}`,
       customer: s.customer_name || 'Cliente',
       address: [s.address, s.district].filter(Boolean).join(' - '),
-      detail: s.cleaning_type_label || '',
+      detail: (s.service_kind === 'MANTENIMIENTO_REPARACION' ? s.work_type_label : s.cleaning_type_label) || '',
       method: s.payment_method,
       amount: parseFloat(s.amount || 0)
     })),

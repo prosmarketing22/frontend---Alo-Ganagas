@@ -305,6 +305,26 @@
 .task-selector__btn--blue:not(.task-selector__btn--active) .task-selector__btn-icon { color: #3b82f6; }
 .task-selector__btn--green:not(.task-selector__btn--active) .task-selector__btn-icon { color: #22c55e; }
 .task-selector__btn--orange:not(.task-selector__btn--active) .task-selector__btn-icon { color: #f97316; }
+.task-selector__btn--violet:not(.task-selector__btn--active) .task-selector__btn-icon { color: #7c3aed; }
+
+.task-selector__btn--violet.task-selector__btn--active {
+  background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+  box-shadow: 0 4px 12px rgba(124, 58, 237, 0.35);
+}
+
+.task-selector__btn-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.5rem;
+  height: 1.5rem;
+  padding: 0 0.4rem;
+  border-radius: 999px;
+  background: #ef4444;
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
 
 .task-selector__btn--active .task-selector__btn-icon {
   background: rgba(255, 255, 255, 0.2);
